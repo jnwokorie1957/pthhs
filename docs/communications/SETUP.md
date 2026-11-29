@@ -1,0 +1,94 @@
+# Communications setup and operations
+
+The protected dashboard is in **Primetime → Messages & Alerts → Agency communications**.
+The API, dashboard and scheduled worker share the same office-scoped domain service.
+Source status and provider delivery remain separate observations.
+
+## Local walkthrough
+
+```text
+npm ci
+npm ci --prefix functions
+npm run build:primetime
+npm run communications:demo
+```
+
+Open `http://127.0.0.1:4188`. Its complete backend uses synthetic contacts, HHA
+responses, messages and receipts. It binds to loopback and calls no provider.
+It is independent of production Firebase credentials and production data.
+
+## Readiness and missing configuration
+
+Open Setup or use the authenticated API `GET /primetime/api/communications/readiness`.
+The JSON reports missing configuration, disabled releases, source coverage and
+worker progress. `POST /readiness/probe` checks access to the fixed provider secret
+without sending a message. It never returns secret values or proves phone delivery.
+
+1. Retain the configured HHA office and existing approved source credentials.
+2. Review/enable the source methods listed by readiness. Existing source limits
+   and backoff apply; the resumable baseline must finish before claiming coverage.
+3. Record verified patient status names. Unmapped statuses remain unknown.
+4. An authorized personnel reviewer enables birthday recognition. The projection
+   supplies month/day and eligible employment fields, without exposing birth year.
+5. Review phone numbers, purpose permission, templates, office-local times, postal
+   addresses and mailing responsibility. Professional birthdays are not inferred.
+6. Configure the business sender and designated test recipient through Setup.
+7. Store the provider JSON in Google Secret Manager secret `primetime-sms-credentials`
+   in `primetimehomehealthservices`. Grant the runtime access to that specific secret.
+   Expected fields: `accountSid`, `authToken`, and exactly one of `from` or
+   `messagingServiceSid`. Keep the values out of source, browser files and chat.
+8. Configure incoming messages to the readiness `callbacks.inbound` URL and
+   delivery status through the per-message callback supplied by the backend.
+   Use Twilio's default account-token webhook signature configuration. The inbound
+   sender/account and configured public URL are verified. Provider opt-out/help
+   configuration must agree with the office's selected messaging workflow.
+9. Use `functions/communications-deployment.json` for the three separately reviewed
+   runtime switches. All start false: automation, SMS submission and report email.
+   Test/live recipient selection remains a private office setting, independent of
+   EVV reminders, matching texts and HHA write approvals.
+
+## Designated-number acceptance
+
+Set delivery to **Designated test number only**. The test recipient is the number
+ending 0094 from the private call. Prepare one message, send it, confirm receipt,
+reply and verify the thread. Check the existing delivery state. Exercise STOP
+and confirm future sends are blocked. A synthetic receipt is not a real test.
+
+An accepted send means the provider accepted it. A delivered receipt is distinct
+from a person reading it. Unknown sends and expired claims require reconciliation;
+never create a new send simply because a POST timed out.
+
+## Scheduled work and reports
+
+`primetimeCommunications` runs every five minutes with bounded resumable work.
+It rotates source reads, recognizes due birthdays (including weekends), creates
+mail tasks, handles due outbox work and advances the weekly report. It reuses
+fresh cached caregiver profiles for the baseline and directly verifies due
+caregivers before planning. Background work preserves operator HHA capacity.
+
+Friday reports close their event window at office-local midnight on the selected
+Friday; the configured Friday report time controls when building starts. A missed
+invocation catches up to the latest due Friday. Source events cover that period;
+mail/delivery/birthday sections are labeled current-at-build observations. Partial
+source baselines and unavailable data remain visible in the source coverage.
+
+For emailed report links, configure the existing `WORKFORCE_DOCUMENT_MAIL_TENANT`
+and `WORKFORCE_DOCUMENT_MAIL_CLIENT` federated Microsoft Graph identity, choose the
+reviewed recipient, and enable the independent report-mail switch. The backend
+sends a count summary and protected workspace link, not personnel files. A lost
+submission response is retained as unknown and is not automatically resent.
+
+## Stop and recovery
+
+Set office delivery to Disabled to stop new sends. Close `COMMUNICATIONS_SMS_ENABLED`
+to stop provider submission independently. Valid signed incoming opt-outs and
+receipts remain processable. Close `COMMUNICATIONS_AUTOMATION_ENABLED` to stop
+scheduled communications work. These changes do not erase existing attempts.
+
+The mailing queue records review, preparation and actual mailing separately.
+Review changed addresses/statuses before preparing a pending letter. Printing
+does not mark a letter mailed. No postal-fulfillment vendor is configured.
+
+Every request rechecks current identity and office. Workforce and Primetime
+authorities remain separate. Do not grant broader personnel access to fix a
+missing birthday permission. Consult the source-specific readiness action.

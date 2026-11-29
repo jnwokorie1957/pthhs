@@ -14,7 +14,7 @@ setup and the designated-number test are ready.
 - [x] 4. HHA contact projections, resumable source changes and recognition permissions.
 - [x] 5. Birthday jobs, physical-mail tasks and weekly reports.
 - [x] 6. Protected communications dashboard and complete synthetic walkthrough.
-- [ ] 7. Scheduled execution, setup diagnostics and AI/API handoff.
+- [x] 7. Scheduled execution, setup diagnostics and AI/API handoff.
   - Scheduled worker, source-cache reuse, delivery recovery, report notices and
     independently closed deployment controls are implemented and tested.
 - [ ] 8. Deployment verification, full regression checks and release evidence.

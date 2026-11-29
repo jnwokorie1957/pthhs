@@ -6,8 +6,8 @@ import {spawnSync} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const compile=spawnSync(process.execPath,[path.join(root,'functions/node_modules/typescript/bin/tsc')],{cwd:path.join(root,'functions'),stdio:'inherit'});if(compile.status!==0)process.exit(compile.status??1);
-const [{MemoryCommunicationsStore},{CommunicationsService},{SourceSync},{Outreach},{Messaging},{communicationsRoute},{officeClock,addDays}]=await Promise.all([
- import('../functions/lib/communications/store.js'),import('../functions/lib/communications/service.js'),import('../functions/lib/communications/sources.js'),import('../functions/lib/communications/outreach.js'),import('../functions/lib/communications/messaging.js'),import('../functions/lib/communications/routes.js'),import('../functions/lib/communications/calendar.js')]);
+const [{MemoryCommunicationsStore},{CommunicationsService},{SourceSync},{Outreach},{Messaging},{communicationsRoute},{officeClock,addDays},{readiness}]=await Promise.all([
+ import('../functions/lib/communications/store.js'),import('../functions/lib/communications/service.js'),import('../functions/lib/communications/sources.js'),import('../functions/lib/communications/outreach.js'),import('../functions/lib/communications/messaging.js'),import('../functions/lib/communications/routes.js'),import('../functions/lib/communications/calendar.js'),import('../functions/lib/communications/readiness.js')]);
 const store=new MemoryCommunicationsStore(),actor={id:'synthetic-owner',office:'100',permissions:['read','manage','send','recognition']},today=officeClock(new Date(),'America/Chicago').date;
 let seedTime=new Date();const service=new CommunicationsService(store,actor,()=>seedTime??new Date());
 await service.configure({revision:0,recognitionEnabled:true,clientMonitoringEnabled:true,deliveryMode:'test',senderNumber:'+12025550199',testRecipient:'+12025550120',activeClientStatuses:['Active'],inactiveClientStatuses:['Inactive'],dischargedClientStatuses:['Discharged']});
@@ -30,7 +30,8 @@ const server=createServer(async(req,res)=>{try{
  if(!url.pathname.startsWith('/api/communications/')){res.writeHead(404);res.end();return}
  let body='';for await(const part of req){body+=part;if(body.length>24000)throw Error('Request too large')}
  const input=req.method==='GET'?Object.fromEntries(url.searchParams):JSON.parse(body||'{}'),route=url.pathname.slice('/api/communications'.length);let result;
- if(route==='/demo/reply'&&req.method==='POST'){const thread=await store.get('100','threads',input.threadId);if(!thread)throw Error('Choose an existing conversation');result={ok:true,message:await new Messaging(service).incoming({sid:sid(randomUUID()),account:'AC'+'1'.repeat(32),from:thread.phone,to:thread.sender,body:'Thank you! This was a lovely surprise.'})};}
+ if(route==='/readiness'||route==='/readiness/probe'){const status=await readiness(service,workspace,false);for(const check of status.checks)if(check.id==='provider_credentials'){check.state='ready';check.action='Synthetic provider only. No secret or external service was accessed.'}result={ok:true,...status,providerDelivery:'simulated'};}
+ else if(route==='/demo/reply'&&req.method==='POST'){const thread=await store.get('100','threads',input.threadId);if(!thread)throw Error('Choose an existing conversation');result={ok:true,message:await new Messaging(service).incoming({sid:sid(randomUUID()),account:'AC'+'1'.repeat(32),from:thread.phone,to:thread.sender,body:'Thank you! This was a lovely surprise.'})};}
  else result=await communicationsRoute(store,actor,req.method,route,input,transport,workspace);
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify({...result,officeId:'100',permissions:actor.permissions}));
  }catch(error){res.writeHead(error.status||400,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:error.code||error.message}))}});

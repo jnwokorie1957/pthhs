@@ -1,0 +1,66 @@
+# Communications API for staff tools and AI callers
+
+Base URL: `https://pthhs.net/primetime/api/communications`.
+Use a current agency-approved Firebase ID token as `Authorization: Bearer …` and
+`X-Primetime-Data-Mode: live`. JSON writes require `Content-Type: application/json`.
+The server selects the office; clients cannot choose an arbitrary tenant/project.
+Workforce adapters, when available to a granted staff identity, use the staff API
+boundary rather than inheriting clinical/admin permissions.
+
+The CLI caller reads `PTHHS_ID_TOKEN` only from environment memory:
+
+```text
+node scripts/communications-api.mjs --path /readiness
+node scripts/communications-api.mjs --demo --path /contacts
+node scripts/communications-api.mjs --demo --method POST --path /messages --body-file synthetic-message.json
+```
+
+Use the full JSON readiness response for setup handoff. No language-model API key
+is required for calendar matching, source changes, report counts or API operation.
+
+| Method/path | Action |
+| --- | --- |
+| `GET /settings` | Office communications settings and available permissions |
+| `POST /settings` | Reviewed configuration with expected `revision` |
+| `GET /readiness` | Redacted setup/source/worker status |
+| `POST /readiness/probe` | Check credential access/shape without sending |
+| `GET /contacts?cursor=…` | Stable paginated contact records |
+| `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
+| `GET /threads?cursor=…` | Conversations ordered by latest activity |
+| `GET /threads/:id/messages?cursor=…` | Messages in chronological order |
+| `POST /messages` | Prepare draft: `contactId`, contact `revision`, `body`, unique `key` |
+| `POST /messages/:id/send` | Submit existing draft/job with expected message `revision` |
+| `POST /messages/:id/cancel` | Suppress an unsent draft/job with expected revision |
+| `POST /messages/:id/reconcile` | Check the existing provider receipt; creates no message |
+| `GET /sync` | Redacted baseline/checkpoint progress |
+| `POST /sync` | Advance one bounded `kind`: caregivers, clients or referrals |
+| `GET /birthdays?cursor=…` | Authorized upcoming birthday projection |
+| `POST /birthdays/plan` | Plan bounded due jobs; pass returned `next` as `cursor` |
+| `GET /mail?cursor=…` | Mailing tasks |
+| `POST /mail` | Create task: `contactId`, unique `key`, optional source `eventId` |
+| `POST /mail/:id` | Revise state/content/assignee/note with expected `revision` |
+| `GET /reports?cursor=…` | Persisted report metadata |
+| `POST /reports` | Start closed period: ISO `from` included, `to` excluded |
+| `POST /reports/:id/advance` | Continue building; repeat until `state=complete` |
+| `GET /reports/:id/rows?cursor=…` | Scoped report rows; birthday rows need recognition authority |
+| `POST /reports/:id/notify` | Attempt configured report email once; uncertain attempts stay held |
+
+All list `next` values are opaque cursors. Continue until null before claiming
+coverage. An empty page with a continuation is not a whole-office empty result.
+Source sync and birthday planning may need several requests; keep their returned
+progress. Never substitute a partial visit-page cache for the client baseline.
+
+Draft keys are idempotent for the authenticated actor and office. Reusing a key
+with changed content is rejected. A send consumes the message revision and claims
+one attempt. Returned states include draft, queued, claimed, accepted, delivered,
+failed, unknown, suppressed and received. Retry reads and known deferred work;
+reconcile uncertain attempts rather than preparing another send.
+
+Contact review fields are `id` (omit for new office contacts), `revision`, `name`,
+`firstName`, `kind`, `phone`, `smsAllowed`, `reviewReference`, `address`, and `status`
+(only for office-owned records). Source identities/statuses are not overwritten.
+Source candidate phone/address fields remain distinct from reviewed values.
+
+Provider-only `/provider/inbound` and `/provider/status` use signed Twilio form
+requests, not user bearer authentication. They are not general agent write APIs.
+The local walkthrough alone adds `/demo/reply` to simulate an incoming message.

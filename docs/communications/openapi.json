@@ -1,0 +1,1143 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PTHHS office communications API",
+    "version": "1.0.0",
+    "description": "Authenticated, office-scoped operations used by staff and AI. Provider webhooks are excluded from this caller schema."
+  },
+  "servers": [
+    {
+      "url": "https://pthhs.net/primetime/api/communications"
+    },
+    {
+      "url": "http://127.0.0.1:4188/api/communications",
+      "description": "Synthetic loopback walkthrough only"
+    }
+  ],
+  "security": [
+    {
+      "FirebaseBearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "FirebaseBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Firebase ID token"
+      }
+    }
+  },
+  "paths": {
+    "/settings": {
+      "get": {
+        "summary": "Read office settings",
+        "operationId": "get_settings",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        }
+      },
+      "post": {
+        "summary": "Update reviewed office settings",
+        "operationId": "post_settings",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "deliveryMode": {
+                    "enum": [
+                      "disabled",
+                      "test",
+                      "live"
+                    ]
+                  },
+                  "senderNumber": {
+                    "type": "string"
+                  },
+                  "testRecipient": {
+                    "type": "string"
+                  },
+                  "recognitionEnabled": {
+                    "type": "boolean"
+                  },
+                  "clientMonitoringEnabled": {
+                    "type": "boolean"
+                  },
+                  "birthdayTime": {
+                    "type": "string"
+                  },
+                  "reportTime": {
+                    "type": "string"
+                  },
+                  "birthdayTemplate": {
+                    "type": "string"
+                  },
+                  "mailTemplate": {
+                    "type": "string"
+                  },
+                  "reportRecipient": {
+                    "type": "string"
+                  },
+                  "leapDay": {
+                    "enum": [
+                      "exact",
+                      "feb28",
+                      "mar1"
+                    ]
+                  },
+                  "activeClientStatuses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inactiveClientStatuses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dischargedClientStatuses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readiness": {
+      "get": {
+        "summary": "Read redacted setup and source readiness",
+        "operationId": "get_readiness",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        }
+      }
+    },
+    "/readiness/probe": {
+      "post": {
+        "summary": "Check fixed provider secret access without sending",
+        "operationId": "post_readiness_probe",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts": {
+      "get": {
+        "summary": "Page contact records",
+        "operationId": "get_contacts",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create or review a contact",
+        "operationId": "post_contacts",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "firstName": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "caregiver",
+                      "client",
+                      "professional"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "smsAllowed": {
+                    "type": "boolean"
+                  },
+                  "reviewReference": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "inactive",
+                      "discharged",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "revision",
+                  "name",
+                  "kind",
+                  "smsAllowed"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads": {
+      "get": {
+        "summary": "Page conversations",
+        "operationId": "get_threads",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/threads/{id}/messages": {
+      "get": {
+        "summary": "Page messages chronologically",
+        "operationId": "get_threads_record_messages",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/messages": {
+      "post": {
+        "summary": "Prepare an idempotent draft",
+        "operationId": "post_messages",
+        "x-permission": "send",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "contactId": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 1600
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "contactId",
+                  "revision",
+                  "body",
+                  "key"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sync": {
+      "get": {
+        "summary": "Read source baseline progress",
+        "operationId": "get_sync",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Advance bounded source synchronization",
+        "operationId": "post_sync",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "caregivers",
+                      "clients",
+                      "referrals"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/birthdays": {
+      "get": {
+        "summary": "Page authorized upcoming birthdays",
+        "operationId": "get_birthdays",
+        "x-permission": "recognition",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/birthdays/plan": {
+      "post": {
+        "summary": "Plan bounded due birthday jobs",
+        "operationId": "post_birthdays_plan",
+        "x-permission": "recognition",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mail": {
+      "get": {
+        "summary": "Page physical mailing tasks",
+        "operationId": "get_mail",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a mailing task",
+        "operationId": "post_mail",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "contactId": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "eventId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "contactId",
+                  "key"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mail/{id}": {
+      "post": {
+        "summary": "Review mailing task state/content",
+        "operationId": "post_mail_record",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "state": {
+                    "enum": [
+                      "needs_review",
+                      "ready",
+                      "prepared",
+                      "mailed",
+                      "cancelled"
+                    ]
+                  },
+                  "assignee": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "state"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "get": {
+        "summary": "Page report metadata",
+        "operationId": "get_reports",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Start a closed reporting period",
+        "operationId": "post_reports",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/{id}/advance": {
+      "post": {
+        "summary": "Resume a report build",
+        "operationId": "post_reports_record_advance",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/{id}/rows": {
+      "get": {
+        "summary": "Page permitted report rows",
+        "operationId": "get_reports_record_rows",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/reports/{id}/notify": {
+      "post": {
+        "summary": "Attempt the configured report notice once",
+        "operationId": "post_reports_record_notify",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/{id}/send": {
+      "post": {
+        "summary": "Send an existing message attempt",
+        "operationId": "post_messages_record_send",
+        "x-permission": "send",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/{id}/cancel": {
+      "post": {
+        "summary": "Cancel an existing message attempt",
+        "operationId": "post_messages_record_cancel",
+        "x-permission": "send",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages/{id}/reconcile": {
+      "post": {
+        "summary": "Reconcile an existing message attempt",
+        "operationId": "post_messages_record_reconcile",
+        "x-permission": "send",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,150}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
