@@ -1,3 +1,4 @@
+import {smsOptedOut} from '../communications/smsPreferences.js';
 import { workforceCommunicationsHttp } from '../communications/staffHttp.js';
 import {resources} from "../portalResources.js";
 import {AdmissionPackets} from './admissionPackets.js';
@@ -95,7 +96,7 @@ function matching(){return new OpportunityMatching({
  profile:async(id,uid)=>(await hhaEnrollment()).inspect(await new WorkforceStore().actor(uid),id),
  maps:new MatchingMaps(matchingMapsApproved.value()==='true'&&placesApproved.value()==='true'),
  hours:(uid,office,id,shifts)=>matchingCommitments(hhaWorkspace('background'),uid,office,id,shifts),
- sms:()=>opportunitySms(matchingSmsApproved.value()==='true'),
+ sms:()=>opportunitySms(matchingSmsApproved.value()==='true',fetch,smsOptedOut),
  portalOpen:async uid=>caregiverWindow(portalPreviewUntil.value(),portalLaunchAt.value()).open||!!await caregiverEarlyAccess(uid),
 });}
 async function hhaEnrollment(lane:"interactive"|"background"="interactive"){

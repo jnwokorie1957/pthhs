@@ -56,6 +56,7 @@ import { visitCallRead } from "./operations/visitCalls.js";
 import { WorkflowError } from "./operations/reads.js";
 import { RevisionBackend, type RevisionActor, type RevisionApprovals } from "./revisions/service.js";
 import { revisionRoute } from "./revisions/routes.js";
+import {smsOptedOut} from "./communications/smsPreferences.js";
 import { createSmsAdapter, handleSmsCallback } from "./revisions/sms.js";
 import type { NotificationDeliveryAdapter } from "./revisions/notifications.js";
 
@@ -112,7 +113,7 @@ function revisionBackend(actor: RevisionActor) {
       let provider;
       try {
         const configuration = await backend.smsConfiguration(actor);
-        provider = await createSmsAdapter(configuration.config, configuration.context);
+        provider = await createSmsAdapter(configuration.config, configuration.context, {isOptedOut: smsOptedOut});
         const fresh = await backend.smsConfiguration(actor);
         if (!provider || fresh.fingerprint !== configuration.fingerprint || !fresh.config.policyApproved || !fresh.config.sourceApproved
           || !await backend.smsDispatchAllowed(actor, configuration.context.officeId)) return { state: "not_submitted", providerId: null, errorCode: "sms_policy_deferred_before_dispatch" };
@@ -120,7 +121,7 @@ function revisionBackend(actor: RevisionActor) {
       return provider.submit(input);
     },
     reconcile: async input => {
-      const configuration = await backend.smsConfiguration(actor), provider = await createSmsAdapter(configuration.config, configuration.context);
+      const configuration = await backend.smsConfiguration(actor), provider = await createSmsAdapter(configuration.config, configuration.context, {isOptedOut: smsOptedOut});
       return provider ? provider.reconcile(input) : { state: "unknown", providerId: input.providerId, errorCode: "sms_reconciliation_not_configured" };
     },
   };

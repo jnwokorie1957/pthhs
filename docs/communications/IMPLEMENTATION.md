@@ -45,3 +45,8 @@ receipt. Full backend regression runs reported during development are local.
 Staff navigation and purpose-grant controls add less than 1 KB of markup. The
 workforce management/raw allowance is 84 KB (21 KB gzip) and the shared workforce
 allowance is 393 KB (134 KB gzip). Both remain bounded; no gzip allowance grew.
+
+Signed STOP/START preferences use a private sender/recipient registry shared
+across offices. Communications, visit reminders and opening alerts check that
+registry before provider submission. A preference lookup failure holds the
+attempt without posting; existing delivery receipts remain reconcilable.

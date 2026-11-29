@@ -14,7 +14,7 @@ export function audit(tx:Transaction,actor:string,action:string,target:string,at
 export function changed<T extends Entity>(prior:T|null,expected:number,next:T):T{if((prior?.revision??0)!==expected)throw new CommunicationsError('communications_revision_conflict',409);return {...next,revision:expected+1}}
 export class FirestoreCommunicationsStore implements Store {
  constructor(private db:Firestore=getFirestore(),private guard=true,private authority?:(transaction:FirebaseFirestore.Transaction)=>Promise<void>){}
- private rows(office:string,collection:string){return this.db.collection('communicationsOffices').doc(identifier(office)).collection(collectionName(collection))}
+ private rows(office:string,collection:string){identifier(office);collectionName(collection);return collection==='preferences'?this.db.collection('communicationsSmsPreferences'):this.db.collection('communicationsOffices').doc(office).collection(collection)}
  async get<T>(office:string,collection:string,id:string){const row=await this.rows(office,collection).doc(identifier(id)).get();return row.exists?row.data() as T:null}
  async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc',filter?:{field:string;value:string}){
   if(!Number.isInteger(limit)||limit<1||limit>100||!['__name__','dueAt','lastMessageAt','updatedAt'].includes(order))throw new CommunicationsError('invalid_communications_page');
@@ -32,10 +32,10 @@ export class FirestoreCommunicationsStore implements Store {
 /** Serial transactions and rollback are used by the synthetic harness and contract tests. */
 export class MemoryCommunicationsStore implements Store {
  rows=new Map<string,unknown>();private tail:Promise<unknown>=Promise.resolve();
- private key(office:string,collection:string,id:string){return [identifier(office),collectionName(collection),identifier(id)].join('/')}
+ private key(office:string,collection:string,id:string){return [collection==='preferences'?'shared':identifier(office),collectionName(collection),identifier(id)].join('/')}
  async get<T>(office:string,collection:string,id:string){return structuredClone(this.rows.get(this.key(office,collection,id))??null) as T|null}
  async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc',filter?:{field:string;value:string}){
-  const prefix=identifier(office)+'/'+collectionName(collection)+'/',value=(key:string)=>order==='__name__'?key.slice(prefix.length):String((this.rows.get(key) as Record<string,unknown>)[order]??'');
+  const prefix=(collection==='preferences'?'shared':identifier(office))+'/'+collectionName(collection)+'/',value=(key:string)=>order==='__name__'?key.slice(prefix.length):String((this.rows.get(key) as Record<string,unknown>)[order]??'');
   let keys=[...this.rows.keys()].filter(key=>key.startsWith(prefix)&&(!filter||(this.rows.get(key) as Record<string,unknown>)[filter.field]===filter.value)).sort((a,b)=>(value(a).localeCompare(value(b))||a.localeCompare(b))*(direction==='desc'?-1:1));
   if(after){const key=this.key(office,collection,after),offset=keys.indexOf(key);if(offset<0)throw new CommunicationsError('invalid_communications_cursor');keys=keys.slice(offset+1)}
   return {items:keys.slice(0,limit).map(key=>structuredClone(this.rows.get(key)) as T),next:keys.length>limit?keys[limit-1]!.slice(prefix.length):null};

@@ -336,7 +336,7 @@ export interface TwilioConfig { accountSid: string; authToken: string; from?: st
  */
 export class TwilioRestAdapter implements NotificationDeliveryAdapter {
   private readonly timeout: number;
-  constructor(private config: TwilioConfig, private request: typeof fetch = fetch) {
+  constructor(private config: TwilioConfig, private request: typeof fetch = fetch, private optedOut?: (phone: string) => Promise<boolean>) {
     if (!/^AC[0-9a-fA-F]{32}$/.test(config.accountSid) || !config.authToken || config.authToken.length > 256 || (!config.from && !config.messagingServiceSid) || (config.from && config.messagingServiceSid)) throw new WorkflowError("invalid_twilio_configuration");
     if (config.from) normalizeUsPhone(config.from);
     if (config.messagingServiceSid && !/^MG[0-9a-fA-F]{32}$/.test(config.messagingServiceSid)) throw new WorkflowError("invalid_twilio_configuration");
@@ -364,6 +364,11 @@ export class TwilioRestAdapter implements NotificationDeliveryAdapter {
   }
   async submit(input: NotificationSubmission): Promise<ProviderResult> {
     const body = new URLSearchParams({ To: normalizeUsPhone(input.to), Body: display(input.body, 1600) });
+    if (this.optedOut) {
+      try {
+        if (await this.optedOut(body.get('To')!)) return { state: 'failed', providerId: null, errorCode: 'sms_recipient_opted_out' };
+      } catch { return { state: 'not_submitted', providerId: null, errorCode: 'sms_preferences_unavailable' }; }
+    }
     if (this.config.from) body.set("From", normalizeUsPhone(this.config.from));
     if (this.config.messagingServiceSid) body.set("MessagingServiceSid", this.config.messagingServiceSid);
     if (this.config.statusCallbackUrl) { const callback = new URL(this.config.statusCallbackUrl); callback.searchParams.set("outboxId", input.outboxId); callback.searchParams.set("attemptId", input.attemptId); body.set("StatusCallback", callback.toString()); }

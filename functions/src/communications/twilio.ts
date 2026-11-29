@@ -1,3 +1,4 @@
+import {smsOptedOut} from './smsPreferences.js';
 import {getApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {defineString} from 'firebase-functions/params';
@@ -20,7 +21,7 @@ export async function providerCredentials():Promise<TwilioConfig>{
   if(!response.ok)throw Error();const raw=await response.text();if(raw.length>24000)throw Error();const payload=JSON.parse(raw).payload?.data;if(typeof payload!=='string'||payload.length>16000)throw Error();const data=object(JSON.parse(Buffer.from(payload,'base64').toString('utf8')));exact(data,['accountSid','authToken','from','messagingServiceSid']);new TwilioRestAdapter(data as unknown as TwilioConfig);return data as unknown as TwilioConfig;
  }catch{throw new CommunicationsError('communications_twilio_setup_required',503)}
 }
-export async function outgoingProvider(){if(communicationsSmsEnabled.value()!=='true')throw new CommunicationsError('communications_sms_release_disabled',423);return new TwilioRestAdapter({...await providerCredentials(),statusCallbackUrl:CALLBACK_BASE+'/status'})}
+export async function outgoingProvider(){if(communicationsSmsEnabled.value()!=='true')throw new CommunicationsError('communications_sms_release_disabled',423);const config={...await providerCredentials(),statusCallbackUrl:CALLBACK_BASE+'/status'};return new TwilioRestAdapter(config,fetch,phone=>smsOptedOut(config,phone))}
 export function verifiedForm(input:{signature:string;url:string;raw:string;authToken:string;account:string;expectedAccount:string}){
  if(input.raw.length>24000||!input.signature)throw new CommunicationsError('invalid_provider_signature',403);
  const form=new URLSearchParams(input.raw),values:Record<string,string>={};for(const [key,value]of form){if(Object.hasOwn(values,key))throw new CommunicationsError('duplicate_provider_parameter',403);values[key]=value}
