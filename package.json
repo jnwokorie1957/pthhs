@@ -10,7 +10,8 @@
     "build:primetime": "node scripts/build-primetime-assets.mjs",
     "check:primetime": "node scripts/build-primetime-assets.mjs --check",
     "check": "bash scripts/build-and-verify.sh",
-    "check:repository": "python3 scripts/repository_audit.py"
+    "check:repository": "python3 scripts/repository_audit.py",
+    "communications:demo": "node scripts/communications-demo.mjs"
   },
   "devDependencies": {
     "@tesseract.js-data/eng": "1.0.0",

@@ -17,8 +17,8 @@ function permitted(settings:Settings,contact:Contact,message:Message,optedOut:bo
 }
 export class Messaging {
  constructor(public service:CommunicationsService,private transport?:()=>Promise<NotificationDeliveryAdapter>){}
- async threads(after?:string){await authorize(this.service.actor,'read');return this.service.store.page<Thread>(this.service.actor.office,'threads',after)}
- async messages(threadId:string,after?:string){await authorize(this.service.actor,'read');return this.service.store.page<Message>(this.service.actor.office,'thread_'+identifier(threadId),after)}
+ async threads(after?:string){await authorize(this.service.actor,'read');return this.service.store.page<Thread>(this.service.actor.office,'threads',after,40,'lastMessageAt','desc')}
+ async messages(threadId:string,after?:string){await authorize(this.service.actor,'read');return this.service.store.page<Message>(this.service.actor.office,'thread_'+identifier(threadId),after,40,'dueAt','asc')}
  async prepare(input:unknown){const {actor,store,now}=this.service;await authorize(actor,'send');const data=object(input);exact(data,['contactId','body','key','revision']);const contactId=identifier(data.contactId),body=text(data.body,1600),key=identifier(data.key),expected=revision(data.revision),id=hash(actor.office,actor.id,key);if(!body)throw new CommunicationsError('message_body_required');
   return store.transaction(actor.office,async tx=>{const contact=await tx.get<Contact>('contacts',contactId),settings=await tx.get<Settings>('settings','office')??defaults(),prior=await tx.get<Message>('messages',id);if(!contact||contact.revision!==expected)throw new CommunicationsError('message_contact_changed',409);if(!contact.phone)throw new CommunicationsError('reviewed_phone_required',409);if(prior){if(prior.contactId!==contactId||prior.body!==body)throw new CommunicationsError('message_key_conflict',409);return prior}
    const at=now().toISOString(),threadId=hash(settings.senderNumber,contact.phone),thread=await tx.get<Thread>('threads',threadId);

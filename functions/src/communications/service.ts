@@ -15,7 +15,7 @@ export class CommunicationsService {
   for(const key of ['activeClientStatuses','inactiveClientStatuses','dischargedClientStatuses'] as const)if(data[key]!==undefined){if(!Array.isArray(data[key])||(data[key] as unknown[]).length>20)throw new CommunicationsError('invalid_status_mapping');next[key]=(data[key] as unknown[]).map(value=>text(value,100));}
   const mapped=[...next.activeClientStatuses,...next.inactiveClientStatuses,...next.dischargedClientStatuses].map(value=>value.toLowerCase());if(new Set(mapped).size!==mapped.length)throw new CommunicationsError('overlapping_status_mapping');
   if(next.deliveryMode!=='disabled'&&(!next.senderNumber||next.deliveryMode==='test'&&!next.testRecipient))throw new CommunicationsError('communications_sender_setup_required');
-  if(next.recognitionEnabled)await authorize(this.actor,'recognition');
+  if(data.recognitionEnabled!==undefined||next.recognitionEnabled&&['birthdayTemplate','birthdayTime','leapDay'].some(key=>data[key]!==undefined))await authorize(this.actor,'recognition');
   const at=this.now().toISOString();await authorize(this.actor,'manage');return this.store.transaction(this.actor.office,async tx=>{const current=await tx.get<Settings>('settings','office');const saved=changed(current,expected,{...next,updatedAt:at});tx.put('settings','office',saved);audit(tx,this.actor.id,'settings_updated','office',at);return saved});
  }
  async contacts(after?:string){await authorize(this.actor,'read');const page=await this.store.page<Contact>(this.actor.office,'contacts',after);return {...page,items:page.items.map(row=>this.contactView(row))}}

@@ -27,6 +27,6 @@ export async function communicationsHttp(request:Request,response:Response,path:
    const fresh=await permissions(uid,office);if(allowed.some(permission=>!fresh.includes(permission)))throw new CommunicationsError('communications_permission_changed',403);
   }};
   const result=await communicationsRoute(new FirestoreCommunicationsStore(),actor,request.method,path,request.method==='GET'?request.query:request.body,outgoingProvider,workspace);
-  await actor.recheck!();response.status(200).json(result);
+  await actor.recheck!();response.status(200).json({...result,officeId:office,permissions:allowed});
  }catch(error){response.status(error instanceof CommunicationsError?error.status:503).json({ok:false,error:error instanceof CommunicationsError?error.code:'communications_unavailable'})}
 }
