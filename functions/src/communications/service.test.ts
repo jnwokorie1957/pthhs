@@ -9,6 +9,9 @@ test('communications isolate offices and reject lost concurrent revisions',async
  const store=new MemoryCommunicationsStore(),a=new CommunicationsService(store,actor);
  const input={revision:0,name:'Synthetic Caregiver',kind:'caregiver',phone:'+12025550120',smsAllowed:true,reviewReference:'Synthetic permission review'};
  const first=await a.saveContact(input);assert.equal(first.revision,1);
+ assert.equal((await a.contacts(undefined,'(202) 555-0120')).items[0]?.id,first.id);
+ assert.equal((await a.contacts(undefined,'caregiver')).items[0]?.id,first.id);
+ assert.equal((await a.contacts(undefined,'no matching person')).items.length,0);
  const attempts=await Promise.allSettled([a.saveContact({...input,id:first.id,revision:1,name:'Synthetic One'}),a.saveContact({...input,id:first.id,revision:1,name:'Synthetic Two'})]);
  assert.equal(attempts.filter(value=>value.status==='fulfilled').length,1);
  assert.equal((await new CommunicationsService(store,{...actor,office:'200'}).contacts()).items.length,0);

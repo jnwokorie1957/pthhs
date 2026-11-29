@@ -16,7 +16,7 @@ export async function communicationsRoute(store:Store,actor:Actor,method:string,
  if(method==='POST'&&path==='/readiness/probe'){exact(data,[]);return {ok:true,...await readiness(service,workspace,true)}}
  if(method==='GET'&&path==='/settings'){exact(data,[]);return {ok:true,settings:await service.settings()}}
  if(method==='POST'&&path==='/settings')return {ok:true,settings:await service.configure(data)};
- if(method==='GET'&&path==='/contacts'){exact(data,['cursor']);if(data.cursor!==undefined&&typeof data.cursor!=='string')throw new CommunicationsError('invalid_communications_cursor');return {ok:true,...await service.contacts(data.cursor as string|undefined)}}
+ if(method==='GET'&&path==='/contacts'){exact(data,['cursor','q']);if(data.cursor!==undefined&&typeof data.cursor!=='string')throw new CommunicationsError('invalid_communications_cursor');return {ok:true,...await service.contacts(data.cursor as string|undefined,data.q===undefined?'':text(data.q,160))}}
  if(method==='POST'&&path==='/contacts')return {ok:true,contact:await service.saveContact(data)};
  if(method==='GET'&&path==='/birthdays'){exact(data,['cursor']);return {ok:true,...await outreach.birthdays(data.cursor===undefined?undefined:identifier(data.cursor))}}
  if(method==='POST'&&path==='/birthdays/plan'){exact(data,['cursor']);return {ok:true,...await outreach.plan(data.cursor===undefined?undefined:identifier(data.cursor))}}

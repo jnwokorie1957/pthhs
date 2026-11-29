@@ -24,7 +24,7 @@ is required for calendar matching, source changes, report counts or API operatio
 | `POST /settings` | Reviewed configuration with expected `revision` |
 | `GET /readiness` | Redacted setup/source/worker status |
 | `POST /readiness/probe` | Check credential access/shape without sending |
-| `GET /contacts?cursor=…` | Stable paginated contact records |
+| `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
 | `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
 | `GET /threads?cursor=…` | Conversations ordered by latest activity |
 | `GET /threads/:id/messages?cursor=…` | Messages in chronological order |

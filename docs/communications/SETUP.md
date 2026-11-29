@@ -45,6 +45,9 @@ without sending a message. It never returns secret values or proves phone delive
    Use Twilio's default account-token webhook signature configuration. The inbound
    sender/account and configured public URL are verified. Provider opt-out/help
    configuration must agree with the office's selected messaging workflow.
+   When using a Messaging Service, configure its sender pool to use the reviewed
+   agency number recorded in Setup; verify the actual sending number in the
+   designated-number test. A fixed `from` number is checked before submission.
 9. Use `functions/communications-deployment.json` for the three separately reviewed
    runtime switches. All start false: automation, SMS submission and report email.
    Test/live recipient selection remains a private office setting, independent of
@@ -94,6 +97,8 @@ scheduled communications work. These changes do not erase existing attempts.
 The mailing queue records review, preparation and actual mailing separately.
 Review changed addresses/statuses before preparing a pending letter. Printing
 does not mark a letter mailed. No postal-fulfillment vendor is configured.
+Changing a prepared letter's content requires saving/preparing that content
+before recording it as mailed.
 
 Every request rechecks current identity and office. Workforce and Primetime
 authorities remain separate. Do not grant broader personnel access to fix a

@@ -246,6 +246,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "description": "Case-insensitive name/phone search over bounded pages. Preserve q with each cursor and continue until next is null."
           }
         ]
       },

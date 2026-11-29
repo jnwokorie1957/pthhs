@@ -25,7 +25,7 @@ test('mail preparation is separate from mailing and a changed address requires r
  const outreach=new Outreach(service);let mail=await outreach.createMail({contactId:contact.id,key:'welcome'});assert.equal(mail.state,'ready');mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'prepared'});assert.equal(mail.state,'prepared');
  await service.saveContact({id:contact.id,revision:contact.revision,name:contact.name,kind:'client',phone:'',smsAllowed:false,address:'200 Synthetic Street'});
  await assert.rejects(outreach.updateMail(mail.id,{revision:mail.revision,state:'mailed'}),/address_changed/);
- mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'ready'});mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'prepared'});mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'mailed'});assert.equal(mail.state,'mailed');
+ mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'ready'});mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'prepared'});await assert.rejects(outreach.updateMail(mail.id,{revision:mail.revision,state:'mailed',body:'Changed after preparation'}),/content_changed_prepare_again/);mail=await outreach.updateMail(mail.id,{revision:mail.revision,state:'mailed'});assert.equal(mail.state,'mailed');
 });
 test('weekly reports resume atomically, reconcile row counts, and exclude baseline imports',async()=>{
  const {service,store,setClock}=await setup(),sync=new SourceSync(service,{} as SourceWorkspace);await sync.upsert(sourceContact(),true);await sync.upsert(sourceContact({id:'new-client',kind:'client',birthday:'',sourceHash:'new-client'}),false,'2026-11-28',true);setClock('2026-11-30T15:00:00Z');

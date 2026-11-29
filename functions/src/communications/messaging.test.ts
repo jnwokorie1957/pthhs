@@ -4,7 +4,7 @@ import twilio from 'twilio';
 import {CommunicationsService} from './service.js';
 import {MemoryCommunicationsStore} from './store.js';
 import {Messaging} from './messaging.js';
-import {verifiedForm,CALLBACK_BASE} from './twilio.js';
+import {verifiedForm,CALLBACK_BASE,assertProviderSender} from './twilio.js';
 import type {Actor} from './models.js';
 const actor:Actor={id:'synthetic-owner',office:'100',permissions:['read','manage','send','recognition']};
 async function setup(){const store=new MemoryCommunicationsStore(),service=new CommunicationsService(store,actor,()=>new Date('2026-11-28T15:00:00Z'));await service.configure({revision:0,deliveryMode:'test',senderNumber:'+12025550199',testRecipient:'+12025550120'});const contact=await service.saveContact({revision:0,name:'Synthetic Caregiver',kind:'caregiver',phone:'+12025550120',smsAllowed:true,reviewReference:'Synthetic recorded permission'});return {store,service,contact}}
@@ -26,6 +26,8 @@ test('provider callbacks bind the signed URL and expected account',()=>{
  const token='synthetic-token',url=CALLBACK_BASE+'/inbound',params={AccountSid:'AC'+'1'.repeat(32),MessageSid:'SM'+'2'.repeat(32),From:'+12025550120',To:'+12025550199',Body:'Synthetic reply'};
  const raw=new URLSearchParams(params).toString(),signature=twilio.getExpectedTwilioSignature(token,url,params);
  assert.equal(verifiedForm({signature,url,raw,authToken:token,account:params.AccountSid,expectedAccount:params.AccountSid}).Body,'Synthetic reply');
+ assert.throws(()=>assertProviderSender({accountSid:params.AccountSid,authToken:token,from:'+12025550198'},params.To),/provider_sender_mismatch/);
+ assert.doesNotThrow(()=>assertProviderSender({accountSid:params.AccountSid,authToken:token,from:params.To},params.To));
  assert.throws(()=>verifiedForm({signature,url:url+'?changed=1',raw,authToken:token,account:params.AccountSid,expectedAccount:params.AccountSid}),/invalid_provider_signature/);
  assert.throws(()=>verifiedForm({signature,url,raw:raw+'&Body=duplicate',authToken:token,account:params.AccountSid,expectedAccount:params.AccountSid}),/duplicate_provider_parameter/);
 });
