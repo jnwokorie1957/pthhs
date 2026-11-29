@@ -3,6 +3,7 @@ import {normalizeUsPhone,type NotificationDeliveryAdapter,type ProviderResult} f
 import {authorize,CommunicationsError,defaults,exact,hash,identifier,object,revision,text,type Contact,type Message,type Settings,type Thread} from './models.js';
 import {audit,type Transaction} from './store.js';
 import {CommunicationsService} from './service.js';
+import {officeClock,birthdayDate} from './calendar.js';
 
 export const preferenceId=(sender:string,phone:string)=>hash(sender,phone);
 export function writeMessage(tx:Transaction,message:Message){tx.put('messages',message.id,message);tx.put('thread_'+message.threadId,message.id,message)}
@@ -12,6 +13,7 @@ function permitted(settings:Settings,contact:Contact,message:Message,optedOut:bo
  if(settings.deliveryMode==='test'&&message.phone!==settings.testRecipient)throw new CommunicationsError('test_recipient_only',423);
  const reviewed=Date.parse(contact.reviewedAt);if(!contact.smsAllowed||!contact.reviewReference||!Number.isFinite(reviewed)||now-reviewed>30*86400000||reviewed>now||optedOut)throw new CommunicationsError('message_contact_not_eligible',409);
  if(message.kind==='birthday'&&(!settings.recognitionEnabled||contact.kind!=='caregiver'||contact.status!=='active'||now-Date.parse(contact.fetchedAt)>36*3600000||!Number.isFinite(Date.parse(contact.fetchedAt))))throw new CommunicationsError('birthday_source_not_current',409);
+ if(message.kind==='birthday'){const clock=officeClock(new Date(now),settings.timezone);if(birthdayDate(contact.birthday,Number(clock.date.slice(0,4)),settings.leapDay)!==clock.date||message.occurrence!==clock.date||clock.time<settings.birthdayTime)throw new CommunicationsError('birthday_date_or_window_changed',409);if(message.body!==settings.birthdayTemplate.replaceAll('{firstName}',contact.firstName).replaceAll('{name}',contact.name))throw new CommunicationsError('birthday_template_changed',409)}
 }
 export class Messaging {
  constructor(public service:CommunicationsService,private transport?:()=>Promise<NotificationDeliveryAdapter>){}
