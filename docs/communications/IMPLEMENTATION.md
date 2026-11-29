@@ -9,7 +9,7 @@ as requested. Runtime changes retain disabled outgoing delivery until provider
 setup and the designated-number test are ready.
 
 - [x] 1. Correct the client-address SOAP request and verify its real adapter contract.
-- [ ] 2. Office-scoped communications domain, transactions and authenticated API.
+- [x] 2. Office-scoped communications domain, transactions and authenticated API.
 - [ ] 3. Conversations, Twilio delivery, inbound replies and shared opt-outs.
 - [ ] 4. HHA contact projections, resumable source changes and recognition permissions.
 - [ ] 5. Birthday jobs, physical-mail tasks and weekly reports.

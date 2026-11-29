@@ -1,6 +1,7 @@
 export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, workforceLicenseReminders, workforceDocumentDecrypt, workforceApplicationMail, workforceHhaApplications } from "./workforce/http.js";
 import { submitLinkedScheduleCreation, LINKED_SCHEDULE_EVIDENCE_VERIFIER_AVAILABLE } from "./operations/linkedScheduleCreations.js";
 import { collectionActionAllowed } from "./auth/workflowPermissions.js";
+import { communicationsHttp } from "./communications/http.js";
 import { submitCollectionNote } from "./operations/collectionNotes.js";
 import { submitReferralCreation } from "./operations/referralCreations.js";
 import { submitContractCreation } from "./operations/contractCreations.js";
@@ -207,6 +208,11 @@ export const primetimeApi = onRequest(
     try { assertLiveDataMode(request.method, path, request.get("X-Primetime-Data-Mode")); }
     catch (error) {
       response.status(error instanceof WorkflowError ? error.status : 400).json({ ok: false, error: error instanceof WorkflowError ? error.code : "invalid_data_mode" });
+      return;
+    }
+
+    if (path.startsWith("/communications/")) {
+      await communicationsHttp(request, response, path.slice("/communications".length), principal.uid);
       return;
     }
 
