@@ -37,14 +37,20 @@ function canonicalTarget(value) {
 }
 
 export function validateMonitorDeployment(job, deployedFunction, expected) {
-  if (!object(expected) || expected.schedule !== '* * * * *' || typeof expected.timeZone !== 'string' || !/^\d+s$/u.test(expected.attemptDeadline) || expected.retryCount !== 0) fail('monitor_expected_configuration_invalid');
-  if (!object(deployedFunction) || deployedFunction.name !== FUNCTION_NAME) fail('monitor_function_identity_mismatch');
+  return validateScheduledDeployment(job, deployedFunction, expected, {functionName: FUNCTION_NAME, jobName: JOB_NAME, schedule: '* * * * *'});
+}
+
+export function validateScheduledDeployment(job, deployedFunction, expected, identity) {
+  if (!object(identity) || !/^projects\/[a-z0-9-]+\/locations\/us-central1\/functions\/[A-Za-z0-9_-]+$/.test(identity.functionName)
+    || !/^projects\/[a-z0-9-]+\/locations\/us-central1\/jobs\/[A-Za-z0-9_-]+$/.test(identity.jobName)) fail('monitor_expected_identity_invalid');
+  if (!object(expected) || expected.schedule !== identity.schedule || typeof expected.timeZone !== 'string' || !/^\d+s$/u.test(expected.attemptDeadline) || expected.retryCount !== 0) fail('monitor_expected_configuration_invalid');
+  if (!object(deployedFunction) || deployedFunction.name !== identity.functionName) fail('monitor_function_identity_mismatch');
   if (deployedFunction.state !== 'ACTIVE' || deployedFunction.environment !== 'GEN_2') fail('monitor_function_not_active');
   const service = deployedFunction.serviceConfig;
   if (!object(service) || !validHttpsUrl(service.uri)) fail('monitor_function_target_unavailable');
   const serviceAccount = service.serviceAccountEmail;
   if (typeof serviceAccount !== 'string' || !/^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+\.gserviceaccount\.com$/u.test(serviceAccount)) fail('monitor_function_service_account_unavailable');
-  if (!object(job) || job.name !== JOB_NAME) fail('monitor_scheduler_identity_mismatch');
+  if (!object(job) || job.name !== identity.jobName) fail('monitor_scheduler_identity_mismatch');
   if (job.state !== 'ENABLED') fail('monitor_scheduler_not_enabled');
   if (job.schedule !== expected.schedule || job.timeZone !== expected.timeZone) fail('monitor_scheduler_schedule_mismatch');
   if (job.attemptDeadline !== expected.attemptDeadline) fail('monitor_scheduler_deadline_mismatch');
@@ -95,13 +101,20 @@ async function metadata(url, kind, accessToken, fetcher) {
 }
 
 export async function verifyRevisionMonitorDeployment({ source, fetcher = fetch, getAccessToken = adcAccessToken } = {}) {
-  const expected = expectedMonitorConfiguration(source);
+  return verifyScheduledDeployment({expected: expectedMonitorConfiguration(source), functionName: FUNCTION_NAME, jobName: JOB_NAME, fetcher, getAccessToken});
+}
+
+export async function verifyScheduledDeployment({expected, functionName, jobName, fetcher = fetch, getAccessToken = adcAccessToken}) {
+  const identity = {functionName, jobName, schedule: expected.schedule};
+  // Validate resource identity before constructing authenticated fixed-API GETs.
+  if (!/^projects\/[a-z0-9-]+\/locations\/us-central1\/functions\/[A-Za-z0-9_-]+$/.test(functionName)
+    || !/^projects\/[a-z0-9-]+\/locations\/us-central1\/jobs\/[A-Za-z0-9_-]+$/.test(jobName)) fail('monitor_expected_identity_invalid');
   let token;
   try { token = await getAccessToken(); } catch { fail('monitor_verification_adc_unavailable'); }
   if (typeof token !== 'string' || !token || token.length > 10000 || /[\r\n]/u.test(token)) fail('monitor_verification_adc_unavailable');
-  const results = await Promise.allSettled([metadata(JOB_URL, 'scheduler', token, fetcher), metadata(FUNCTION_URL, 'function', token, fetcher)]);
+  const results = await Promise.allSettled([metadata('https://cloudscheduler.googleapis.com/v1/'+jobName, 'scheduler', token, fetcher), metadata('https://cloudfunctions.googleapis.com/v2/'+functionName, 'function', token, fetcher)]);
   for (const result of results) if (result.status === 'rejected') throw result.reason;
-  return validateMonitorDeployment(results[0].value, results[1].value, expected);
+  return validateScheduledDeployment(results[0].value, results[1].value, expected, identity);
 }
 
 export async function runVerification({ source, fetcher, getAccessToken, output = console, summaryPath } = {}) {

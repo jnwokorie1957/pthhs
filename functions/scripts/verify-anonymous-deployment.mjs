@@ -10,7 +10,7 @@ export const SESSION_URLS = [
 
 export async function verifyAnonymousBoundary(fetcher = fetch) {
   let checked = 0;
-  for (const url of SESSION_URLS) {
+  for (const url of [...SESSION_URLS, ...SESSION_URLS.map(url => url.replace('/session','/communications/settings'))]) {
     for (const authorization of [null, 'Bearer invalid-token']) {
       const response = await fetcher(url, {
         headers: authorization ? { Authorization: authorization } : {},

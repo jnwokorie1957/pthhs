@@ -64,6 +64,9 @@ never create a new send simply because a POST timed out.
 ## Scheduled work and reports
 
 `primetimeCommunications` runs every five minutes with bounded resumable work.
+After an eligible deployment, the existing release job verifies its Scheduler
+configuration, deployed Function target and OIDC identity using read-only GETs.
+That infrastructure check does not enable automation or send a test message.
 It rotates source reads, recognizes due birthdays (including weekends), creates
 mail tasks, handles due outbox work and advances the weekly report. It reuses
 fresh cached caregiver profiles for the baseline and directly verifies due

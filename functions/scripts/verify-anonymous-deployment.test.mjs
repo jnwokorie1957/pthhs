@@ -6,10 +6,10 @@ import { verifyAnonymousBoundary, SESSION_URLS } from './verify-anonymous-deploy
 const response = (status = 401, body = { error: 'unauthorized' }, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
 });
-test('anonymous verification uses only fixed session URLs and missing or deliberately invalid credentials', async () => {
+test('anonymous verification uses fixed private session/communications URLs and missing or deliberately invalid credentials', async () => {
   const calls = [];
-  assert.equal(await verifyAnonymousBoundary(async (url, options) => { calls.push({url,options}); return response(); }), 6);
-  assert.deepEqual(calls.map(x=>x.url), SESSION_URLS.flatMap(url=>[url,url]));
+  assert.equal(await verifyAnonymousBoundary(async (url, options) => { calls.push({url,options}); return response(); }), 12);
+  assert.deepEqual(calls.map(x=>x.url), [...SESSION_URLS,...SESSION_URLS.map(url=>url.replace('/session','/communications/settings'))].flatMap(url=>[url,url]));
   for (let i=0;i<calls.length;i++) {
     assert.equal(calls[i].options.headers.Authorization, i%2 ? 'Bearer invalid-token' : undefined);
     assert.equal(calls[i].options.redirect, 'error');
