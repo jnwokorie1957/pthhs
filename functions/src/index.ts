@@ -2,6 +2,7 @@ export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, wor
 import { submitLinkedScheduleCreation, LINKED_SCHEDULE_EVIDENCE_VERIFIER_AVAILABLE } from "./operations/linkedScheduleCreations.js";
 import { collectionActionAllowed } from "./auth/workflowPermissions.js";
 import { communicationsHttp } from "./communications/http.js";
+import { communicationsProviderHttp } from "./communications/twilio.js";
 import { submitCollectionNote } from "./operations/collectionNotes.js";
 import { submitReferralCreation } from "./operations/referralCreations.js";
 import { submitContractCreation } from "./operations/contractCreations.js";
@@ -178,6 +179,10 @@ export const primetimeApi = onRequest(
     response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 
     const path = apiPath(request.path);
+    if (path.startsWith("/communications/provider/")) {
+      await communicationsProviderHttp(request, response, path.slice("/communications/provider".length));
+      return;
+    }
     if (path === "/revisions/sms/status") {
       try {
         const actor: RevisionActor = { actorId: "sms_status_callback", roles: ["admin"], mode: "live" }, backend = revisionBackend(actor);

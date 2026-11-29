@@ -6,6 +6,7 @@ import {parseGrant,requirePermission} from '../workforce/policy.js';
 import {CommunicationsError,identifier,type Actor,type Permission} from './models.js';
 import {FirestoreCommunicationsStore} from './store.js';
 import {communicationsRoute} from './routes.js';
+import {outgoingProvider} from './twilio.js';
 
 async function permissions(uid:string,office:string):Promise<Permission[]>{
  const allowed:Permission[]=['read','manage','send'];
@@ -24,7 +25,7 @@ export async function communicationsHttp(request:Request,response:Response,path:
    if(principal.uid!==uid||current?.officeId!==office||current?.revision!==settings?.revision)throw new CommunicationsError('communications_scope_changed',409);
    const fresh=await permissions(uid,office);if(allowed.some(permission=>!fresh.includes(permission)))throw new CommunicationsError('communications_permission_changed',403);
   }};
-  const result=await communicationsRoute(new FirestoreCommunicationsStore(),actor,request.method,path,request.method==='GET'?request.query:request.body);
+  const result=await communicationsRoute(new FirestoreCommunicationsStore(),actor,request.method,path,request.method==='GET'?request.query:request.body,outgoingProvider);
   await actor.recheck!();response.status(200).json(result);
  }catch(error){response.status(error instanceof CommunicationsError?error.status:503).json({ok:false,error:error instanceof CommunicationsError?error.code:'communications_unavailable'})}
 }
