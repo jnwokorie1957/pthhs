@@ -18,7 +18,7 @@ setup and the designated-number test are ready.
   - Scheduled worker, source-cache reuse, delivery recovery, report notices and
     independently closed deployment controls are implemented and tested.
 - [x] 7b. Workforce entry uses explicit read/manage/send/recognition grants and separate staff release controls.
-- [ ] 8. Deployment verification, full regression checks and release evidence.
+- [x] 8. Deployment-verification tooling, full local regression checks and release evidence.
 
 The live provider test requires the fixed agency sender/credentials and the
 designated test recipient from the private call. Do not commit recipient rosters,
@@ -50,3 +50,19 @@ Signed STOP/START preferences use a private sender/recipient registry shared
 across offices. Communications, visit reminders and opening alerts check that
 registry before provider submission. A preference lookup failure holds the
 attempt without posting; existing delivery receipts remain reconcilable.
+
+Final local verification on November 28, 2026: all 1,088 backend tests passed in
+21.6 seconds. The complete site/repository verification passed using Git Bash
+with Python UTF-8 mode; generator output matches the committed files. Focused
+checks were used between steps, with a full regression run at integration.
+Browser review of the final build verified formatted-phone search, draft,
+accepted and delivered states, and a reply in the same conversation, with no
+browser errors or horizontal overflow at the tested viewport. The API caller
+read those same synthetic records. The owned local demo server was stopped.
+
+[The isolated release-control receipt](https://github.com/jnwokorie1957/pthhs/actions/runs/46225743350)
+passed scope verification and skipped all three deployment jobs. The earlier
+mixed verifier rollout is pinned in the existing exact-incident reconciliation
+policy; unknown failures still stop selection. The publication hold, live
+inventory verification and all delivery switches remain in effect. No live
+provider acceptance, HHA coverage or production deployment is claimed here.
