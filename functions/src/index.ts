@@ -1,8 +1,13 @@
+import { getFirestore } from 'firebase-admin/firestore';
 export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, workforceLicenseReminders, workforceDocumentDecrypt, workforceApplicationMail, workforceHhaApplications } from "./workforce/http.js";
 import { submitLinkedScheduleCreation, LINKED_SCHEDULE_EVIDENCE_VERIFIER_AVAILABLE } from "./operations/linkedScheduleCreations.js";
 import { collectionActionAllowed } from "./auth/workflowPermissions.js";
 import { communicationsHttp } from "./communications/http.js";
 import { communicationsProviderHttp } from "./communications/twilio.js";
+import { communicationsSmsEnabled, outgoingProvider } from "./communications/twilio.js";
+import { communicationsAutomationEnabled } from "./communications/config.js";
+import { tickCommunications } from "./communications/workers.js";
+import { FirestoreCommunicationsStore } from "./communications/store.js";
 import { submitCollectionNote } from "./operations/collectionNotes.js";
 import { submitReferralCreation } from "./operations/referralCreations.js";
 import { submitContractCreation } from "./operations/contractCreations.js";
@@ -160,11 +165,33 @@ function apiPath(path: string): string {
 function liveReadWorkspace(lane: "interactive" | "background" = "interactive") {
   const repository = new FirestoreWorkspaceRepository();
   let client: HhaSoapClient | undefined;
-  return new OperationsWorkspace(repository, (input, scope) => {
+  const workspace = new OperationsWorkspace(repository, (input, scope) => {
     client ??= new HhaSoapClient(hhaBaseUrl.value(), getHhaCredentials(), { beforeRequest: () => repository.reserveRead(lane), defer: seconds => repository.deferReads(seconds) });
     return operationalRead(client, input, scope);
   }, operationalDataApproved.value() === "true");
+  return Object.assign(workspace, { cachedCaregiver: async (id: string) => {
+    const row = (await getFirestore().collection('workforceHhaProfiles').doc(id).get()).data();
+    return row && row.id === id && typeof row.office === 'string' && typeof row.fetchedAt === 'string' && row.fields
+      ? {id,office:row.office as string,fetchedAt:row.fetchedAt as string,fields:row.fields as Record<string,string|null>} : null;
+  }});
 }
+
+export const primetimeCommunications = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? undefined : onSchedule({
+  region: "us-central1", schedule: "*/5 * * * *", timeZone: "America/Chicago",
+  timeoutSeconds: 300, memory: "256MiB", maxInstances: 1, concurrency: 1, retryCount: 0, secrets: [hhaCredentials],
+}, async () => {
+  if (communicationsAutomationEnabled.value() !== "true") return;
+  try {
+    const workspace = liveReadWorkspace("background"), configuration = await workspace.settings();
+    if (!configuration.settings.officeId) return;
+    const permissions: import("./communications/models.js").Permission[] = ["read", "manage", "recognition"];
+    if (communicationsSmsEnabled.value() === "true") permissions.push("send");
+    const result = await tickCommunications(new FirestoreCommunicationsStore(), {
+      id: "system:communications", office: configuration.settings.officeId, permissions,
+    }, workspace, outgoingProvider);
+    logger.info("Primetime communications worker", result);
+  } catch { logger.warn("Primetime communications deferred", { code: "communications_worker_deferred" }); }
+});
 
 export const primetimeApi = onRequest(
   {

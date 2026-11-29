@@ -1,0 +1,21 @@
+import {authorize,type Settings} from './models.js';
+import {CALLBACK_BASE,communicationsSmsEnabled,providerCredentials} from './twilio.js';
+import {communicationsAutomationEnabled,communicationsReportEmailEnabled} from './config.js';
+import {CommunicationsService} from './service.js';
+import type {SourceWorkspace,SyncState} from './sources.js';
+export async function readiness(service:CommunicationsService,workspace?:SourceWorkspace,probe=false){await authorize(service.actor,probe?'manage':'read');const settings=await service.settings(),source=await workspace?.settings(),sync=await service.store.page<SyncState>(service.actor.office,'sync'),worker=await service.store.get<unknown>(service.actor.office,'worker','office');const checks:Array<{id:string;state:'ready'|'missing'|'not_checked'|'disabled';action:string}>=[];
+ const check=(id:string,ready:boolean,action:string)=>checks.push({id,state:ready?'ready':'missing',action:ready?'Configured':action});
+ check('office',source?source.settings.officeId===service.actor.office:true,'Select the approved HHA office.');check('timezone',!!settings.timezone,'Choose the office timezone.');
+ const enabled=new Set(source?.settings.enabledReads??[]),needed:string[]=[];
+ if(settings.recognitionEnabled)needed.push('SearchCaregivers','GetCaregiverDemographics','GetCaregiverChangesV2');if(settings.clientMonitoringEnabled)needed.push('SearchPatients','GetPatientDemographics','GetPatientChangesV2','GetReferralSource','GetReferralSourceContact');
+ for(const operation of needed)check('source_'+operation,!!source?.dataApproved&&enabled.has(operation),'Review and enable '+operation+' for this office through existing HHA settings.');
+ if(settings.clientMonitoringEnabled)check('client_status_rules',settings.activeClientStatuses.length>0&&settings.dischargedClientStatuses.length>0,'Record verified HHA status names; unmapped values remain unknown.');
+ if(settings.recognitionEnabled)check('recognition_authority',service.actor.permissions.includes('recognition'),'An authorized personnel reviewer must configure birthday recognition.');
+ check('business_sender',!!settings.senderNumber,'Set the agency business texting number.');if(settings.deliveryMode==='test')check('test_recipient',!!settings.testRecipient,'Set the designated test recipient.');
+ checks.push({id:'automatic_jobs',state:communicationsAutomationEnabled.value()==='true'?'ready':'disabled',action:'Set COMMUNICATIONS_AUTOMATION_ENABLED in the reviewed communications deployment file to enable scheduled work.'});
+ checks.push({id:'sms_release',state:communicationsSmsEnabled.value()==='true'?'ready':'disabled',action:'Set COMMUNICATIONS_SMS_ENABLED only for the selected sender and test/live delivery stage.'});
+ checks.push({id:'provider_credentials',state:'not_checked',action:'Use Check provider configuration; credentials remain in the fixed Secret Manager resource.'});
+ if(probe){const item=checks.at(-1)!;try{const config=await providerCredentials();item.state=config.from&&config.from!==settings.senderNumber?'missing':'ready';item.action=item.state==='ready'?'Secret access and credential shape verified. Sender ownership and delivery still need a provider test.':'The configured sender differs from the credential sender.'}catch{item.state='missing';item.action='Create primetime-sms-credentials in Secret Manager and grant the runtime access to that specific secret.'}}
+ if(settings.reportRecipient){check('report_identity',!!process.env.WORKFORCE_DOCUMENT_MAIL_TENANT&&!!process.env.WORKFORCE_DOCUMENT_MAIL_CLIENT,'Configure the existing federated Microsoft Graph mail identity.');checks.push({id:'report_email_release',state:communicationsReportEmailEnabled.value()==='true'?'ready':'disabled',action:'Set COMMUNICATIONS_REPORT_EMAIL_ENABLED after the report recipient and mail identity are configured.'})}
+ return {officeId:service.actor.office,deliveryMode:settings.deliveryMode,checks,missing:checks.filter(item=>item.state==='missing').map(item=>item.id),providerDelivery:'unverified',callbacks:{inbound:CALLBACK_BASE+'/inbound',status:CALLBACK_BASE+'/status'},sourceCoverage:sync.items.map(({kind,state,baselineComplete,lastCompletedAt,error})=>({kind,state,baselineComplete,lastCompletedAt,error})),worker};
+}

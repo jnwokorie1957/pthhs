@@ -5,11 +5,15 @@ import type {NotificationDeliveryAdapter} from '../revisions/notifications.js';
 import {SourceSync,type SourceWorkspace,type SyncKind} from './sources.js';
 import {Outreach} from './outreach.js';
 import {Reports} from './reports.js';
+import {readiness} from './readiness.js';
+import {notifyReport} from './reportMail.js';
 import type {Store} from './store.js';
 
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ if(method==='GET'&&path==='/readiness'){exact(data,[]);return {ok:true,...await readiness(service,workspace)}}
+ if(method==='POST'&&path==='/readiness/probe'){exact(data,[]);return {ok:true,...await readiness(service,workspace,true)}}
  if(method==='GET'&&path==='/settings'){exact(data,[]);return {ok:true,settings:await service.settings()}}
  if(method==='POST'&&path==='/settings')return {ok:true,settings:await service.configure(data)};
  if(method==='GET'&&path==='/contacts'){exact(data,['cursor']);if(data.cursor!==undefined&&typeof data.cursor!=='string')throw new CommunicationsError('invalid_communications_cursor');return {ok:true,...await service.contacts(data.cursor as string|undefined)}}
@@ -24,13 +28,14 @@ export async function communicationsRoute(store:Store,actor:Actor,method:string,
  const report=path.match(/^\/reports\/([A-Za-z0-9_-]+)\/(advance|rows)$/);
  if(report&&method==='POST'&&report[2]==='advance'){exact(data,[]);return {ok:true,report:await reports.advance(report[1]!)}}
  if(report&&method==='GET'&&report[2]==='rows'){exact(data,['cursor']);return {ok:true,...await reports.rows(report[1]!,data.cursor===undefined?undefined:identifier(data.cursor))}}
+ const notify=path.match(/^\/reports\/([A-Za-z0-9_-]+)\/notify$/);if(notify&&method==='POST'){await authorize(actor,'manage');exact(data,[]);const row=await store.get<import('./reports.js').Report>(actor.office,'reports',notify[1]!);if(!row)throw new CommunicationsError('report_not_found',404);return {ok:true,notice:await notifyReport(service,row)}}
  if(method==='GET'&&path==='/sync'){exact(data,['cursor']);const page=await store.page<import('./sources.js').SyncState>(actor.office,'sync',data.cursor===undefined?undefined:identifier(data.cursor));return {ok:true,...page,items:page.items.map(({id,state,baselineComplete,lastCompletedAt,processed,pending,error})=>({id,state,baselineComplete,lastCompletedAt,processed,remaining:pending.length,error}))}}
  if(method==='POST'&&path==='/sync'){exact(data,['kind']);if(!workspace)throw new CommunicationsError('communications_source_unavailable',503);const state=await new SourceSync(service,workspace).run(data.kind as SyncKind);return {ok:true,state:state.state,remaining:state.pending.length,processed:state.processed,baselineComplete:state.baselineComplete}}
  if(method==='GET'&&path==='/threads'){exact(data,['cursor']);return {ok:true,...await messaging.threads(data.cursor===undefined?undefined:identifier(data.cursor))}}
  const thread=path.match(/^\/threads\/([A-Za-z0-9_-]+)\/messages$/);
  if(method==='GET'&&thread){exact(data,['cursor']);return {ok:true,...await messaging.messages(thread[1]!,data.cursor===undefined?undefined:identifier(data.cursor))}}
  if(method==='POST'&&path==='/messages')return {ok:true,message:await messaging.prepare(data)};
- const action=path.match(/^\/messages\/([A-Za-z0-9_-]+)\/(send|reconcile)$/);
- if(method==='POST'&&action){exact(data,action[2]==='send'?['revision']:[]);return {ok:true,message:action[2]==='send'?await messaging.send(action[1]!,revision(data.revision)):await messaging.reconcile(action[1]!)}}
+ const action=path.match(/^\/messages\/([A-Za-z0-9_-]+)\/(send|reconcile|cancel)$/);
+ if(method==='POST'&&action){exact(data,action[2]==='reconcile'?[]:['revision']);return {ok:true,message:action[2]==='send'?await messaging.send(action[1]!,revision(data.revision)):action[2]==='cancel'?await messaging.cancel(action[1]!,revision(data.revision)):await messaging.reconcile(action[1]!)}}
  throw new CommunicationsError('communications_route_not_found',404);
 }

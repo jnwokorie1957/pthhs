@@ -1,3 +1,4 @@
+import {communicationsEnvironment} from './communications-config.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -104,7 +105,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     release,
   );
   const portalRelease=JSON.parse(readFileSync(path.join(root,'functions/workforce-deployment.json'),'utf8'));
-  const content=legacyContent+workforceDeploymentEnvironment(portalRelease,readFileSync(path.join(root,'functions/src/workforce/http.ts'),'utf8'),reviewedApprovals(release).PRIMETIME_OPERATIONAL_DATA_APPROVED===true);
+  const communicationsRelease=JSON.parse(readFileSync(path.join(root,'functions/communications-deployment.json'),'utf8'));
+  const communicationsSource=['config.ts','twilio.ts'].map(file=>readFileSync(path.join(root,'functions/src/communications',file),'utf8')).join('\n');
+  const content=communicationsEnvironment(communicationsRelease,communicationsSource)+legacyContent+workforceDeploymentEnvironment(portalRelease,readFileSync(path.join(root,'functions/src/workforce/http.ts'),'utf8'),reviewedApprovals(release).PRIMETIME_OPERATIONAL_DATA_APPROVED===true);
   // Fresh CI checkout only: never overwrite an operator's existing configuration.
   writeFileSync(path.join(root, 'functions/.env.primetimehomehealthservices'), content, { flag: 'wx', mode: 0o600 });
   const enabled = content.split('\n').filter(line => /^PRIMETIME_[A-Z_]+_APPROVED=true$/u.test(line)).length;

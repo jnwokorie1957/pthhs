@@ -6,7 +6,7 @@ export interface Page<T>{items:T[];next:string|null}
 export interface Transaction {get<T>(collection:string,id:string):Promise<T|null>;put(collection:string,id:string,value:unknown):void}
 export interface Store {
   get<T>(office:string,collection:string,id:string):Promise<T|null>;
-  page<T>(office:string,collection:string,after?:string,limit?:number,order?:string,direction?:'asc'|'desc'):Promise<Page<T>>;
+  page<T>(office:string,collection:string,after?:string,limit?:number,order?:string,direction?:'asc'|'desc',filter?:{field:string;value:string}):Promise<Page<T>>;
   transaction<T>(office:string,action:(tx:Transaction)=>Promise<T>):Promise<T>;
 }
 function collectionName(value:string){if(!/^[a-zA-Z][a-zA-Z0-9_]{0,90}$/.test(value))throw new CommunicationsError('invalid_communications_collection');return value}
@@ -16,9 +16,9 @@ export class FirestoreCommunicationsStore implements Store {
  constructor(private db:Firestore=getFirestore(),private guard=true){}
  private rows(office:string,collection:string){return this.db.collection('communicationsOffices').doc(identifier(office)).collection(collectionName(collection))}
  async get<T>(office:string,collection:string,id:string){const row=await this.rows(office,collection).doc(identifier(id)).get();return row.exists?row.data() as T:null}
- async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc'){
+ async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc',filter?:{field:string;value:string}){
   if(!Number.isInteger(limit)||limit<1||limit>100||!['__name__','dueAt','lastMessageAt','updatedAt'].includes(order))throw new CommunicationsError('invalid_communications_page');
-  const rows=this.rows(office,collection);let q=rows.orderBy(order,direction);if(order!=='__name__')q=q.orderBy('__name__',direction);q=q.limit(limit+1);
+  const rows=this.rows(office,collection);let base:FirebaseFirestore.Query=rows;if(filter){if(!['birthday','kind','state'].includes(filter.field))throw new CommunicationsError('invalid_communications_filter');base=base.where(filter.field,'==',filter.value)}let q=base.orderBy(order,direction);if(order!=='__name__')q=q.orderBy('__name__',direction);q=q.limit(limit+1);
   if(after){const cursor=await rows.doc(identifier(after)).get();if(!cursor.exists)throw new CommunicationsError('invalid_communications_cursor');q=q.startAfter(cursor)}
   const docs=(await q.get()).docs;return {items:docs.slice(0,limit).map(row=>row.data() as T),next:docs.length>limit?docs[limit-1]!.id:null};
  }
@@ -33,9 +33,9 @@ export class MemoryCommunicationsStore implements Store {
  rows=new Map<string,unknown>();private tail:Promise<unknown>=Promise.resolve();
  private key(office:string,collection:string,id:string){return [identifier(office),collectionName(collection),identifier(id)].join('/')}
  async get<T>(office:string,collection:string,id:string){return structuredClone(this.rows.get(this.key(office,collection,id))??null) as T|null}
- async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc'){
+ async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc',filter?:{field:string;value:string}){
   const prefix=identifier(office)+'/'+collectionName(collection)+'/',value=(key:string)=>order==='__name__'?key.slice(prefix.length):String((this.rows.get(key) as Record<string,unknown>)[order]??'');
-  let keys=[...this.rows.keys()].filter(key=>key.startsWith(prefix)).sort((a,b)=>(value(a).localeCompare(value(b))||a.localeCompare(b))*(direction==='desc'?-1:1));
+  let keys=[...this.rows.keys()].filter(key=>key.startsWith(prefix)&&(!filter||(this.rows.get(key) as Record<string,unknown>)[filter.field]===filter.value)).sort((a,b)=>(value(a).localeCompare(value(b))||a.localeCompare(b))*(direction==='desc'?-1:1));
   if(after){const key=this.key(office,collection,after),offset=keys.indexOf(key);if(offset<0)throw new CommunicationsError('invalid_communications_cursor');keys=keys.slice(offset+1)}
   return {items:keys.slice(0,limit).map(key=>structuredClone(this.rows.get(key)) as T),next:keys.length>limit?keys[limit-1]!.slice(prefix.length):null};
  }

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "reviewReference": "",
+  "environment": {
+    "COMMUNICATIONS_AUTOMATION_ENABLED": "false",
+    "COMMUNICATIONS_SMS_ENABLED": "false",
+    "COMMUNICATIONS_REPORT_EMAIL_ENABLED": "false"
+  }
+}
