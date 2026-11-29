@@ -13,7 +13,7 @@ export interface Contact extends Entity {
   kind:'caregiver'|'client'|'professional';name:string;firstName:string;status:'active'|'inactive'|'discharged'|'unknown';
   source:'hhaexchange'|'office'|'synthetic';externalId:string;sourceStatus:string;sourceUpdatedAt:string;fetchedAt:string;
   candidatePhone:string;phone:string;smsAllowed:boolean;reviewedAt:string;reviewReference:string;
-  birthday:string;address:string;addressReviewedAt:string;sourceHash:string;
+  birthday:string;address:string;candidateAddress:string;addressReviewedAt:string;sourceHash:string;
 }
 export interface Thread extends Entity {contactId:string|null;phone:string;sender:string;lastMessageAt:string;unread:boolean}
 export type MessageState='draft'|'queued'|'claimed'|'accepted'|'delivered'|'failed'|'unknown'|'suppressed'|'received';

@@ -7,6 +7,7 @@ import {CommunicationsError,identifier,type Actor,type Permission} from './model
 import {FirestoreCommunicationsStore} from './store.js';
 import {communicationsRoute} from './routes.js';
 import {outgoingProvider} from './twilio.js';
+import type {SourceWorkspace} from './sources.js';
 
 async function permissions(uid:string,office:string):Promise<Permission[]>{
  const allowed:Permission[]=['read','manage','send'];
@@ -14,7 +15,7 @@ async function permissions(uid:string,office:string):Promise<Permission[]>{
  if(staff.exists)try{requirePermission({uid,grant:parseGrant(staff.data())},'documents.review',office);allowed.push('recognition')}catch{/* Separate personnel authority is required. */}
  return allowed;
 }
-export async function communicationsHttp(request:Request,response:Response,path:string,uid:string){
+export async function communicationsHttp(request:Request,response:Response,path:string,uid:string,workspace?:SourceWorkspace){
  try{
   if(!['GET','POST'].includes(request.method))throw new CommunicationsError('communications_method_not_allowed',405);
   if(request.method==='POST'&&(!request.is('application/json')||request.rawBody.length>24000))throw new CommunicationsError('invalid_communications_request');
@@ -25,7 +26,7 @@ export async function communicationsHttp(request:Request,response:Response,path:
    if(principal.uid!==uid||current?.officeId!==office||current?.revision!==settings?.revision)throw new CommunicationsError('communications_scope_changed',409);
    const fresh=await permissions(uid,office);if(allowed.some(permission=>!fresh.includes(permission)))throw new CommunicationsError('communications_permission_changed',403);
   }};
-  const result=await communicationsRoute(new FirestoreCommunicationsStore(),actor,request.method,path,request.method==='GET'?request.query:request.body,outgoingProvider);
+  const result=await communicationsRoute(new FirestoreCommunicationsStore(),actor,request.method,path,request.method==='GET'?request.query:request.body,outgoingProvider,workspace);
   await actor.recheck!();response.status(200).json(result);
  }catch(error){response.status(error instanceof CommunicationsError?error.status:503).json({ok:false,error:error instanceof CommunicationsError?error.code:'communications_unavailable'})}
 }

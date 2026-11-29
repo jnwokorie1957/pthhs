@@ -19,7 +19,7 @@ export class FirestoreCommunicationsStore implements Store {
  async page<T>(office:string,collection:string,after?:string,limit=40){if(!Number.isInteger(limit)||limit<1||limit>100)throw new CommunicationsError('invalid_communications_page');let q=this.rows(office,collection).orderBy('__name__').limit(limit+1);if(after)q=q.startAfter(identifier(after));const rows=(await q.get()).docs;return {items:rows.slice(0,limit).map(row=>row.data() as T),next:rows.length>limit?rows[limit-1]!.id:null}}
  async transaction<T>(office:string,action:(tx:Transaction)=>Promise<T>){identifier(office);return this.db.runTransaction(async transaction=>{
   if(this.guard){const current=(await transaction.get(this.db.collection('workspaceSettings').doc('owner'))).data();if(current?.officeId!==office)throw new CommunicationsError('communications_office_changed',409)}
-  return action({get:async<T>(collection:string,id:string)=>{const row=await transaction.get(this.rows(office,collection).doc(identifier(id)));return row.exists?row.data() as T:null},put:(collection,id,value)=>{if(Buffer.byteLength(JSON.stringify(value))>50000)throw new CommunicationsError('communications_record_too_large');transaction.set(this.rows(office,collection).doc(identifier(id)),value as Record<string,unknown>)}});
+  return action({get:async<T>(collection:string,id:string)=>{const row=await transaction.get(this.rows(office,collection).doc(identifier(id)));return row.exists?row.data() as T:null},put:(collection,id,value)=>{if(Buffer.byteLength(JSON.stringify(value))>200000)throw new CommunicationsError('communications_record_too_large');transaction.set(this.rows(office,collection).doc(identifier(id)),value as Record<string,unknown>)}});
  })}
 }
 

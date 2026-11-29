@@ -11,7 +11,7 @@ setup and the designated-number test are ready.
 - [x] 1. Correct the client-address SOAP request and verify its real adapter contract.
 - [x] 2. Office-scoped communications domain, transactions and authenticated API.
 - [x] 3. Conversations, Twilio delivery, inbound replies and shared opt-outs.
-- [ ] 4. HHA contact projections, resumable source changes and recognition permissions.
+- [x] 4. HHA contact projections, resumable source changes and recognition permissions.
 - [ ] 5. Birthday jobs, physical-mail tasks and weekly reports.
 - [ ] 6. Protected communications dashboard and complete synthetic walkthrough.
 - [ ] 7. Scheduled execution, setup diagnostics and AI/API handoff.

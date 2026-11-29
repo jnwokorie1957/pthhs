@@ -217,7 +217,7 @@ export const primetimeApi = onRequest(
     }
 
     if (path.startsWith("/communications/")) {
-      await communicationsHttp(request, response, path.slice("/communications".length), principal.uid);
+      await communicationsHttp(request, response, path.slice("/communications".length), principal.uid, liveReadWorkspace("background"));
       return;
     }
 
