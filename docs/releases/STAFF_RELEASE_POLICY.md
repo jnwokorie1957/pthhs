@@ -51,6 +51,18 @@ three skipped component jobs. It retains the independently delivered sources
 from run 45066249129; no failed run is a delivery or a successful control proof.
 Unrelated failed runs and mixed commits still stop selection.
 
+The communications verifier rollout also records the exact no-deployment failure
+in [run 46225224694](https://github.com/jnwokorie1957/pthhs/actions/runs/46225224694).
+Commit `9cb429a2f6204bbb74e279d6e793f995e1d69980` combined the workflow hook
+with deployment verifier files. Its first parent is
+`76ddffed9d3590847c3af4ba7b54e75f11a8c46e`, and its complete tree is
+`64271fda1743263f15ee3682591ca1de29730450`. Scope job `141228649127` failed
+only at Verify release scope; all three deployment jobs were skipped. This
+pinned incident must pass the same identity, ancestry, complete job evidence and
+fresh live-inventory checks. It supplies neither a delivery baseline nor a
+successful control proof. The reconciliation change itself requires an isolated
+successful main push; Keith authorized direct main commits for this work.
+
 The exception requires fresh Google API reads during the same verification.
 The current and previous Hosting channel releases, their complete 292-file
 manifests and their two distinct configuration hashes must match. The previous

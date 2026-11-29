@@ -1,4 +1,4 @@
-// Single reviewed incident, not a general operator override. No source is marked delivered here.
+// Pinned reviewed incidents, not a general operator override. No source is marked delivered here.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 
@@ -9,6 +9,7 @@ const records=[
  [45541364426,138960415717,'a28699759eaae1b3e218ccbd094fe01f13a86748','ef66bf6d1630d2c53bc4b0d7f03f34323042ad88','d9690062a3435e316439db1917b01e44905a59ad','failure'],
  [45642037469,139302993371,'3ca8601aac1b4293528df0517709171436984cd4','742af9d5931ee60d600bf1dc6472e4aa300855f6','4c16cea75da7d1c463cffb055d118d3a877a6f8a','failure'],
  [45642988257,139306340392,'438a1434a021f65736bdab174195fb61c3895a26','3ca8601aac1b4293528df0517709171436984cd4','ceafd12f89964fb208814cffe011283340d33663','success'],
+ [46225224694,141228649127,'9cb429a2f6204bbb74e279d6e793f995e1d69980','76ddffed9d3590847c3af4ba7b54e75f11a8c46e','64271fda1743263f15ee3682591ca1de29730450','failure'],
 ];
 const jobNames=['build_and_deploy','deploy_backend','deploy_website_analytics','release_scope'];
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -64,7 +65,7 @@ export function januaryReview(repository,repo,getLive){
    assert(jobs.every(j=>j.run_id===baselineRun&&j.status==='completed'&&j.conclusion==='success'));
    await verifyLiveInventory(getLive,jobs);verified=true;
   },
-  mixed(before,after){return verified&&records.slice(0,3).some(r=>r[2]===after&&r[3]===before);},
+  mixed(before,after){return verified&&records.filter(r=>r[5]!=='success').some(r=>r[2]===after&&r[3]===before);},
   get verified(){return verified;}
  };
 }

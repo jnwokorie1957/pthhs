@@ -21,6 +21,17 @@ test('January exception requires the reviewed first-attempt scope failure, exact
   assert.equal(januaryReview('other/repository',git,()=>{}),undefined);
 });
 
+test('communications rollout reconciliation pins the exact failed run and cannot excuse a different tree or any delivery',async()=>{
+  const head='9cb429a2f6204bbb74e279d6e793f995e1d69980',parent='76ddffed9d3590847c3af4ba7b54e75f11a8c46e',tree='64271fda1743263f15ee3682591ca1de29730450';
+  const run={id:46225224694,event:'push',head_branch:'main',head_sha:head,run_attempt:1,status:'completed',conclusion:'failure'};
+  const jobs=['release_scope','build_and_deploy','deploy_backend','deploy_website_analytics'].map((name,i)=>({name,id:i?i:141228649127,run_id:run.id,run_attempt:1,status:'completed',conclusion:i?'skipped':'failure',steps:i?[]:[{name:'Verify release scope',conclusion:'failure'}]}));
+  const review=(value=tree)=>januaryReview('jnwokorie1957/pthhs',{parents:()=>[parent],tree:()=>value},()=>assert.fail('incomplete history cannot query production'));
+  const receipt=review();assert.equal(receipt.expected(run.id),true);receipt.observe(run,jobs);assert.equal(receipt.mixed(parent,head),false);await assert.rejects(receipt.finish({},run,jobs),/Incomplete/);
+  assert.throws(()=>review(parent).observe(run,jobs));
+  const delivered=structuredClone(jobs);delivered[1].conclusion='success';assert.throws(()=>review().observe(run,delivered));
+  assert.throws(()=>review().observe({...run,run_attempt:2},jobs));assert.equal(review().expected(run.id+1),false);
+});
+
 test('January inventory fails closed on unreadable, missing or changed live evidence',async()=>{
   await assert.rejects(verifyLiveInventory(async()=>{throw Error('403');},[]),/403/);
   await assert.rejects(verifyLiveInventory(async()=>({releases:[]}),[]),/Live Hosting delivery changed/);
