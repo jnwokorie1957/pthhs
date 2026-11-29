@@ -17,6 +17,7 @@ setup and the designated-number test are ready.
 - [x] 7. Scheduled execution, setup diagnostics and AI/API handoff.
   - Scheduled worker, source-cache reuse, delivery recovery, report notices and
     independently closed deployment controls are implemented and tested.
+- [x] 7b. Workforce entry uses explicit read/manage/send/recognition grants and separate staff release controls.
 - [ ] 8. Deployment verification, full regression checks and release evidence.
 
 The live provider test requires the fixed agency sender/credentials and the
@@ -36,3 +37,11 @@ cap and marketing allowances remain unchanged.
 
 Editorial reference for these project notes: [StoryScope](https://arxiv.org/html/2604.03136v6),
 adapted to preserve specific evidence and unresolved choices; it is not an engineering standard.
+
+The existing January 1, 2027 publication hold is preserved. Main pushes currently
+run release-scope checks and skip deployment; workflow success is not a deployment
+receipt. Full backend regression runs reported during development are local.
+
+Staff navigation and purpose-grant controls add less than 1 KB of markup. The
+workforce management/raw allowance is 84 KB (21 KB gzip) and the shared workforce
+allowance is 393 KB (134 KB gzip). Both remain bounded; no gzip allowance grew.

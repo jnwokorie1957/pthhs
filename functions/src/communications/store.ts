@@ -13,7 +13,7 @@ function collectionName(value:string){if(!/^[a-zA-Z][a-zA-Z0-9_]{0,90}$/.test(va
 export function audit(tx:Transaction,actor:string,action:string,target:string,at:string){const id=randomUUID();tx.put('audit',id,{id,actor,action,target,at})}
 export function changed<T extends Entity>(prior:T|null,expected:number,next:T):T{if((prior?.revision??0)!==expected)throw new CommunicationsError('communications_revision_conflict',409);return {...next,revision:expected+1}}
 export class FirestoreCommunicationsStore implements Store {
- constructor(private db:Firestore=getFirestore(),private guard=true){}
+ constructor(private db:Firestore=getFirestore(),private guard=true,private authority?:(transaction:FirebaseFirestore.Transaction)=>Promise<void>){}
  private rows(office:string,collection:string){return this.db.collection('communicationsOffices').doc(identifier(office)).collection(collectionName(collection))}
  async get<T>(office:string,collection:string,id:string){const row=await this.rows(office,collection).doc(identifier(id)).get();return row.exists?row.data() as T:null}
  async page<T>(office:string,collection:string,after?:string,limit=40,order='__name__',direction:'asc'|'desc'='asc',filter?:{field:string;value:string}){
@@ -24,6 +24,7 @@ export class FirestoreCommunicationsStore implements Store {
  }
  async transaction<T>(office:string,action:(tx:Transaction)=>Promise<T>){identifier(office);return this.db.runTransaction(async transaction=>{
   if(this.guard){const current=(await transaction.get(this.db.collection('workspaceSettings').doc('owner'))).data();if(current?.officeId!==office)throw new CommunicationsError('communications_office_changed',409)}
+  await this.authority?.(transaction);
   return action({get:async<T>(collection:string,id:string)=>{const row=await transaction.get(this.rows(office,collection).doc(identifier(id)));return row.exists?row.data() as T:null},put:(collection,id,value)=>{if(Buffer.byteLength(JSON.stringify(value))>200000)throw new CommunicationsError('communications_record_too_large');transaction.set(this.rows(office,collection).doc(identifier(id)),value as Record<string,unknown>)}});
  })}
 }

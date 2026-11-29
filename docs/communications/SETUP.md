@@ -1,6 +1,9 @@
 # Communications setup and operations
 
 The protected dashboard is in **Primetime → Messages & Alerts → Agency communications**.
+Staff with explicit communications grants can use **Workforce → Communications**
+when the communications staff module is released. Read, management, send and
+recognition are separate permissions; recognition does not grant document access.
 The API, dashboard and scheduled worker share the same office-scoped domain service.
 Source status and provider delivery remain separate observations.
 
