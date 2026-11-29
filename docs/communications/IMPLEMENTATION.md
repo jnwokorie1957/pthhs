@@ -1,0 +1,25 @@
+# Communications implementation
+
+Owner request: caregiver birthday texts, client/referral physical outreach,
+client-change monitoring and a Friday report. Keith's implementation direction:
+Twilio conversations, an authenticated AI API, synthetic testing and setup diagnostics.
+
+Each completed implementation step is committed and pushed directly to `main`
+as requested. Runtime changes retain disabled outgoing delivery until provider
+setup and the designated-number test are ready.
+
+- [x] 1. Correct the client-address SOAP request and verify its real adapter contract.
+- [ ] 2. Office-scoped communications domain, transactions and authenticated API.
+- [ ] 3. Conversations, Twilio delivery, inbound replies and shared opt-outs.
+- [ ] 4. HHA contact projections, resumable source changes and recognition permissions.
+- [ ] 5. Birthday jobs, physical-mail tasks and weekly reports.
+- [ ] 6. Protected communications dashboard and complete synthetic walkthrough.
+- [ ] 7. Scheduled execution, setup diagnostics and AI/API handoff.
+- [ ] 8. Deployment verification, full regression checks and release evidence.
+
+The live provider test requires the fixed agency sender/credentials and the
+designated test recipient from the private call. Do not commit recipient rosters,
+source payloads, full birth dates, provider credentials or transcript attachments.
+
+Editorial reference for these project notes: [StoryScope](https://arxiv.org/html/2604.03136v6),
+adapted to preserve specific evidence and unresolved choices; it is not an engineering standard.
