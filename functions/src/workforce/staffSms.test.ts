@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {StaffSms,staffSmsAction,actionBinding} from './staffSms.js';
 import {readRequest} from '../operations/reads.js';
+import {confirmedDeliveryContact} from './deliveryContact.js';
 test('one-letter HHA patient lookup is scoped to the workforce roster',()=>{
  const q={operation:'SearchPatients' as const,lastName:'A'};
  assert.match(readRequest(q,'workforce_roster_import'),/<LastName>A<\/LastName>/);
@@ -11,6 +12,18 @@ test('staff document and outbound routes request verification, name searches and
  for(const path of ['/staff/applications/a/documents/b','/staff/roster/1/files/2','/staff/field-visits/a','/staff/field-visits/a/preview','/staff/field-visits/a/pdf','/staff/applicants/a/print','/staff/authorizations/a/document','/staff/admission-templates/a','/staff/admission-packets/a/pdf'])assert(staffSmsAction(path,'GET',undefined),path);
  for(const path of ['/staff/admission-packets/a/share','/staff/invitations','/staff/roster/1/access','/staff/accounts/a/reset','/staff/applications/a/hha-transfer/recheck'])assert(staffSmsAction(path,'POST',{}),path);
  for(const path of ['/staff/clients/search','/staff/field-visits/names','/staff/admission-templates/a/requirements','/staff/admission-templates/a/copy'])assert.equal(staffSmsAction(path,'POST',{}),null);
+ for(const path of ['/staff/admission-packets/a/share','/staff/field-visits/a/share']){
+  assert.equal(staffSmsAction(path,'GET',undefined)?.continueView,false);
+  assert.equal(staffSmsAction(path,'POST',{})?.continueView,false);
+ }
+});
+test('delivery contact must be explicitly confirmed and cannot add draft recipients or headers',()=>{
+ assert.equal(confirmedDeliveryContact('sms',{destination:'(202) 555-0101',confirmed:true}),'+12025550101');
+ assert.equal(confirmedDeliveryContact('email',{destination:'member+copy@example.test',confirmed:true}),'member+copy@example.test');
+ assert.throws(()=>confirmedDeliveryContact('sms',{destination:'+12025550101',confirmed:false}),/delivery_contact_required/);
+ assert.throws(()=>confirmedDeliveryContact('sms',{destination:'(202) 555-0101 ext 123',confirmed:true}),/invalid_delivery_contact/);
+ assert.throws(()=>confirmedDeliveryContact('email',{destination:'member@example.test\r\nBcc: other@example.test',confirmed:true}),/invalid_delivery_contact/);
+ assert.throws(()=>confirmedDeliveryContact('email',{destination:'member@example.test,other@example.test',confirmed:true}),/invalid_delivery_contact/);
 });
 test('a verification is bound to the phone, identity, session, action and request contents',async()=>{
  const rows=new Map<string,any>();let delivered='',clock=1000;

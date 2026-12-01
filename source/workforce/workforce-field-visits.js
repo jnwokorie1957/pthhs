@@ -109,6 +109,19 @@
     const readLabel=node('label','I have reviewed the complete document and am signing my own name (or as the authorized representative).'),read=node('input');read.type='checkbox';readLabel.prepend(read);const consentLabel=node('label','I consent to use this electronic signature for this document.'),consent=node('input');consent.type='checkbox';consentLabel.prepend(consent);
     signatureForm.prepend(signerLabel);signatureForm.append(appearance,readLabel,consentLabel,node('p','Pass the device to each signer. The signed record identifies this as an in-person signing session witnessed by the staff account. Names are not automatically signed.'),button('Sign and secure this document',()=>action(async()=>{if(kind.value==='upload'&&data.requiredSigners.some(role=>!placements.some(box=>box.role===role))){status('Add a signature location for each required signer and save the draft.');return;}const missing=(templates[kind.value].requiredFields||[]).filter(key=>!form.elements.namedItem(key)?.value.trim());const missingMapped=textFields.filter(field=>field.required&&!(field.source==='manual'?form.elements.namedItem(field.id)?.value:form.elements.namedItem(field.source)?.value)?.trim());if(missing.length||missingMapped.length){const details=form.closest?.('details');if(details)details.open=true;const first=missing[0]||(missingMapped[0].source==='manual'?missingMapped[0].id:missingMapped[0].source);form.elements.namedItem(first)?.focus();status('Complete the required visit answers before signing: '+[...missing.map(key=>templates[kind.value].fields[key]),...missingMapped.map(field=>field.label)].join('; '));return;}if((data.templateId&&!previewController)||previewController&&(!previewController.reviewed()||!previewController.complete(signer.value))){status('Review every page and tap each signature field for this signer before confirming.');return;}if(dirty||!previewed||!read.checked||!consent.checked||!name.value.trim()){status('Open the saved document for review, enter your name, and confirm both signing statements.');return;}const saved=await api('/'+existing.id+'/sign',{revision:existing.revision,signature:{...(data.templateId?{confirmedFields:previewController.confirmedFields(signer.value)}:{}),role:signer.value,name:name.value,appearance:signaturePad.get(),contentSha256:existing.contentSha256,formRead:read.checked,electronicConsent:consent.checked}});if(current()){const savedCurrent=openEditor(saved);await load();if(savedCurrent())status(saved.state==='signed'?'All signatures saved. The document is locked and securely stored.':'Signature saved. The remaining signers can now review and sign.');}},current)));review.append(signatureForm);
    }else review.append(node('p','All required signatures are recorded. The signed document is locked and stored securely.'));editor.append(review);if(data.templateId&&existing.state!=='signed')Promise.resolve().then(()=>{if(current())review.querySelector('button')?.click();});
+   if(existing.state==='signed'&&data.kind==='orientation'){
+    const share=node('section',undefined,'visit-review'),actions=node('div',undefined,'office-toolbar'),feedback=node('div');
+    share.append(node('h3','Share a signed copy'),actions,feedback);
+    for(const [channel,title] of [['email','Email signed visit'],['sms','Text signed visit']]){
+     actions.append(button(title,async()=>{
+      try{
+       const {prepareMessage}=await import('/primetime/admission-share.mjs');
+       if(current())prepareMessage({channel,id:existing.id,actions,feedback,valid:current,kind:'visit'});
+      }catch(error){if(current())feedback.textContent=error.message;}
+     }));
+    }
+    editor.append(share);
+   }
   }
   if(!editor.open)editor.showModal?.();return current;
  }

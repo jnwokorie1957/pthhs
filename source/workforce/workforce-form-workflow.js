@@ -104,7 +104,7 @@
   }
   function shareControls(){
    const box=node('section'),actions=node('div',undefined,'office-record-actions'),feedback=notice();
-   box.append(node('h4','Share a completed copy'),node('p','When the member or caregiver requests a copy, open a message and choose their address or phone number.'),actions,feedback);
+   box.append(node('h4','Share a completed copy'),node('p','Confirm the member’s or authorized representative’s contact information. Share the private link and give them the access code separately.'),actions,feedback);
    const id=packetId,context=epoch,valid=()=>current()&&context===epoch&&packetId===id;
    for(const [channel,title] of [['email','Email packet'],['sms','Text packet']])actions.append(button(title,async()=>{
     try{const {prepareMessage}=await import('/primetime/admission-share.mjs');if(valid())await prepareMessage({channel,id,actions,feedback,valid});}catch(e){if(valid())feedback.textContent=e.message;}

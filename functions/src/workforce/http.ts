@@ -1,5 +1,6 @@
 import {StaffSms,actionBinding,staffSmsAction,staffSmsPrincipal} from './staffSms.js';
 import {AdmissionPackets} from './admissionPackets.js';
+import {confirmedDeliveryContact} from './deliveryContact.js';
 import {OpportunityMatching} from './matchingStore.js';
 import {authorizationClient} from './authorizationCoverage.js';
 import {staffRelease,releasedStaffActor,staffRouteReleased,laterModules} from './staffRelease.js';
@@ -334,7 +335,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     if(path==='/admission-copy'&&req.method==='POST'){
       if(!req.is('application/json')||req.rawBody.length>300)throw new WorkforceError(400,'invalid_request');
       const bytes=await new AdmissionPackets().sharedPdf(req.body?.token,req.body?.code);
-      res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="completed-admission-packet.pdf"');res.set('Content-Security-Policy','sandbox');res.send(bytes);return;
+      res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="signed-documents.pdf"');res.set('Content-Security-Policy','sandbox');res.send(bytes);return;
     }
     const uid = await workforceIdentity(req);
     const store = new WorkforceStore();
@@ -362,7 +363,20 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
         throw new WorkforceError(403, "staff_training_required");
       }
     }
-    if(path==='/staff/admission-packets/search'||path.startsWith('/staff/admission-packets/')){await recentWorkforceIdentity(req);const packets=new AdmissionPackets();if(path==='/staff/admission-packets/search'&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=1000){res.json(await packets.list(uid,req.body.office,req.body.memberId,req.body.after));return;}const share=path.match(/^\/staff\/admission-packets\/([a-zA-Z0-9_-]{1,128})\/share$/);if(share&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=100){res.json(await packets.share(uid,share[1]!,req.body?.channel));return;}const packet=path.match(/^\/staff\/admission-packets\/([a-zA-Z0-9_-]{1,128})(\/pdf)?$/);if(packet){if(req.method==='GET'){if(packet[2]){res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="admission-packet.pdf"');res.set('Content-Security-Policy','sandbox');res.send(await packets.pdf(uid,packet[1]!));return;}res.json(await packets.get(uid,packet[1]!));return;}if(req.method==='POST'&&!packet[2]&&req.is('application/json')&&req.rawBody.length<=4000){res.json(await packets.create(uid,packet[1]!,req.body));return;}}throw new WorkforceError(400,'invalid_request');}
+    const shareCopy=path.match(/^\/staff\/(admission-packets|field-visits)\/([a-zA-Z0-9_-]{1,128})\/share$/);
+    if(shareCopy){
+      await recentWorkforceIdentity(req);
+      const kind=shareCopy[1]==='field-visits'?'visit':'packet',id=shareCopy[2]!,copies=new AdmissionPackets();
+      const channel=req.method==='GET'?req.query.channel:req.body?.channel;
+      if(channel!=='email'&&channel!=='sms')throw new WorkforceError(400,'invalid_request');
+      if(req.method==='GET'){res.json(await copies.contact(uid,id,kind,channel));return;}
+      if(req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=1600){
+        const destination=confirmedDeliveryContact(channel,req.body);
+        res.json(kind==='visit'?await copies.shareVisit(uid,id,channel,destination):await copies.share(uid,id,channel,destination));return;
+      }
+      throw new WorkforceError(400,'invalid_request');
+    }
+    if(path==='/staff/admission-packets/search'||path.startsWith('/staff/admission-packets/')){await recentWorkforceIdentity(req);const packets=new AdmissionPackets();if(path==='/staff/admission-packets/search'&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=1000){res.json(await packets.list(uid,req.body.office,req.body.memberId,req.body.after));return;}const packet=path.match(/^\/staff\/admission-packets\/([a-zA-Z0-9_-]{1,128})(\/pdf)?$/);if(packet){if(req.method==='GET'){if(packet[2]){res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="admission-packet.pdf"');res.set('Content-Security-Policy','sandbox');res.send(await packets.pdf(uid,packet[1]!));return;}res.json(await packets.get(uid,packet[1]!));return;}if(req.method==='POST'&&!packet[2]&&req.is('application/json')&&req.rawBody.length<=4000){res.json(await packets.create(uid,packet[1]!,req.body));return;}}throw new WorkforceError(400,'invalid_request');}
     if(path==='/staff/admission-templates'||path.startsWith('/staff/admission-templates/')){await recentWorkforceIdentity(req);const library=new AdmissionLibrary();if(path==='/staff/admission-templates'){if(req.method==='GET'&&typeof req.query.office==='string'){res.json(await library.list(uid,req.query.office));return;}if(req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=16_000_000){res.json(await library.upload(uid,req.body));return;}}const preparation=path.match(/^\/staff\/admission-templates\/([a-zA-Z0-9_-]{1,193})\/(requirements|copy)$/);if(preparation){
      if(preparation[2]==='requirements'&&req.method==='GET'){res.json(await library.requirements(uid,preparation[1]!));return;}
      if(preparation[2]==='copy'&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=2500){res.json(await library.copy(uid,preparation[1]!,req.body));return;}

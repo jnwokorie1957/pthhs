@@ -8,6 +8,9 @@ const digest=(value:string|Buffer)=>createHash('sha256').update(value).digest('h
 type Principal={uid:string;authTime:number;phone:string};
 export function staffSmsAction(path:string,method:string,body:Record<string,unknown>|undefined){
  if(!path.startsWith('/staff/'))return null;
+ if(/^\/staff\/(?:field-visits|admission-packets)\/[\w-]+\/share$/.test(path)&&(method==='POST'||method==='GET')){
+  return {step:'single',label:method==='POST'?'share this signed copy':'open the saved delivery contact',record:'',continueView:false,exporting:true};
+ }
  const visit=path.match(/^\/staff\/field-visits\/([\w-]+)(?:\/(preview|pdf|sign|amend))?$/);
  if(visit&&!['templates','names','scheduled-clients'].includes(visit[1]!)){
   return {step:visit[2]||'open',label:'review this client document',record:'visit/'+visit[1],continueView:visit[2]==='preview'||visit[2]==='sign',exporting:visit[2]==='pdf'};
