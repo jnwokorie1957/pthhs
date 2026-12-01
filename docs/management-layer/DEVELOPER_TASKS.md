@@ -1,5 +1,12 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] November 26 dated SEO delivery review: five public article files matched
+  `1df1879` with self canonicals, one H1, descriptions and parseable JSON-LD.
+  Homepage/About, sitemap36 and private noindex/cache/session protections passed
+  at the recorded times. This receipt, preserved December 1, is not a current
+  Google index report, whole-bundle release or launch-readiness acceptance.
+  [Historical delivery and limits](../seo/2026-11-26-public-article-delivery-and-release-readiness.md).
+
 - [x] PR74 calendar-date guard merged as staged source `add5b13`. Impossible
   entered/source dates can no longer roll into another month and disappear from
   matching's selected week. Three regressions fail before; 18 focused, 1,063

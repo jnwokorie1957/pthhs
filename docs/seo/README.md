@@ -3,6 +3,13 @@
 These files remain useful for planning, but they do not override current public
 facts, payer evidence, or claim-release controls.
 
+- [November 26 public article delivery and release readiness](2026-11-26-public-article-delivery-and-release-readiness.md)
+  — five article files match current source with expected metadata; homepage/About,
+  36-URL sitemap and private protections pass. Search Console evidence remains
+  dated November 19. The November 26 rehearsal refused mixed article/app scope;
+  this historical receipt does not establish current launch readiness.
+  Served file matches are separate from whole-bundle deployment provenance.
+
 - [November 19 guide indexing and dated search evidence](2026-11-19-laundry-indexing-and-search-evidence.md)
   — the laundry guide is independently verified indexed with matching canonical;
   canonical sitemap processing is Success/36 discovered, last read November 17.
