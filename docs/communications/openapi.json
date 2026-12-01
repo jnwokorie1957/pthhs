@@ -1147,6 +1147,54 @@
           }
         }
       }
+    },
+    "/connection": {
+      "get": {
+        "summary": "Read sanitized connection inspection, recent designated deliveries and acceptance evidence.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current test/configuration evidence required"
+          }
+        }
+      }
+    },
+    "/connection/probe": {
+      "post": {
+        "summary": "Inspect fixed Twilio account/sender/callback resources using GET only.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current test/configuration evidence required"
+          }
+        }
+      }
+    },
+    "/connection/acceptance": {
+      "post": {
+        "summary": "Record handset confirmation against an existing delivered designated test message.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current test/configuration evidence required"
+          }
+        }
+      }
     }
   }
 }

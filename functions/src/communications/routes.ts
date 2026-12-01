@@ -1,3 +1,4 @@
+import {Connection,type ConnectionInspector} from './connection.js';
 import {authorize,CommunicationsError,exact,object,identifier,revision,text,type Actor} from './models.js';
 import {CommunicationsService} from './service.js';
 import {Messaging} from './messaging.js';
@@ -9,9 +10,13 @@ import {readiness} from './readiness.js';
 import {notifyReport} from './reportMail.js';
 import type {Store} from './store.js';
 
-export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace){
+export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const connection=new Connection(service,options?.connectionInspector);
+ if(method==='GET'&&path==='/connection'){exact(data,[]);return {ok:true,...await connection.status()}}
+ if(method==='POST'&&path==='/connection/probe'){exact(data,[]);return {ok:true,receipt:await connection.probe()}}
+ if(method==='POST'&&path==='/connection/acceptance')return {ok:true,acceptance:await connection.recordAcceptance(data)};
  if(method==='GET'&&path==='/readiness'){exact(data,[]);return {ok:true,...await readiness(service,workspace)}}
  if(method==='POST'&&path==='/readiness/probe'){exact(data,[]);return {ok:true,...await readiness(service,workspace,true)}}
  if(method==='GET'&&path==='/settings'){exact(data,[]);return {ok:true,settings:await service.settings()}}

@@ -20,6 +20,9 @@ is required for calendar matching, source changes, report counts or API operatio
 
 | Method/path | Action |
 | --- | --- |
+| `GET /connection` | Current sanitized provider inspection and designated test evidence |
+| `POST /connection/probe` | Read-only provider configuration inspection |
+| `POST /connection/acceptance` | Record confirmed handset receipt for an existing delivered test message |
 | `GET /settings` | Office communications settings and available permissions |
 | `POST /settings` | Reviewed configuration with expected `revision` |
 | `GET /readiness` | Redacted setup/source/worker status |

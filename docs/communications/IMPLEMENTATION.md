@@ -66,3 +66,19 @@ mixed verifier rollout is pinned in the existing exact-incident reconciliation
 policy; unknown failures still stop selection. The publication hold, live
 inventory verification and all delivery switches remain in effect. No live
 provider acceptance, HHA coverage or production deployment is claimed here.
+
+
+Phase 2 — requested December 1, 2026. Each completed task is pushed to main.
+Usage is checked between tasks; stop if its used percentage drops or the reset
+window changes. Account limits are not altered by this work.
+
+- [x] 1. Read-only provider connection inspection and fingerprinted designated-number test evidence; real acceptance still requires configured provider access and a handset test.
+- [ ] 2. Team inbox ownership, status, notes and reply coordination.
+- [ ] 3. Reply notifications, acknowledgement and office-hour escalation.
+- [ ] 4. Delivery timeline, actionable diagnostics and recovery.
+- [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
+- [ ] 6. Versioned templates, personalization, language and previews.
+- [ ] 7. Indexed office contact search, recipient filters and identity review.
+- [ ] 8. Purpose preferences, review history and shared opt-out evidence.
+- [ ] 9. Grounded inbox assistant with reviewed drafts and follow-up tasks.
+- [ ] 10. SMS segment estimates, spending controls and operational results.
