@@ -1,5 +1,26 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] PR75 contact-read context guard merged as staged `305964f`. Old search
+  responses, old pages and old errors cannot replace the current contact query.
+  Six regressions fail before; eight source/generated cases and all 790 root
+  tests across 47 files pass, including current errors and session clearing.
+  Asset/performance checks and both final CI jobs pass. Version `63c3c405bc05`
+  is referenced by both entries. Full scope passes; all deploy jobs skip.
+  [Implementation and acceptance](../communications/CONTACT_READ_CONTEXT_2026-12-01.md).
+- [x] PR76 repairs the existing backend audit gate separately as staged
+  `771f9d4`: three compatible transitive lock entries change. Clean install,
+  TypeScript, all 1,088 backend tests and both CI jobs pass. High/critical audit
+  findings are zero; one low/four moderate remain. Audit policy is unchanged.
+  Full scope passes with all deployments skipped.
+  [Dependency scope and evidence](../security/BACKEND_AUDIT_REPAIR_2026-12-01.md).
+- [ ] After permitted publication and communications access approval, verify
+  the exact served contact controller and synthetic old/new search, paging,
+  current-error and session-clear cases. Source/clinical and sending acceptance
+  remain independent; no provider action is required for this read-only test.
+- [ ] Triage the remaining low/moderate parser and glob-chain audit findings
+  separately, using compatible updates and meaningful source/parser regressions.
+  Passing the existing high threshold does not close that maintenance work.
+
 - [x] November 26 dated SEO delivery review: five public article files matched
   `1df1879` with self canonicals, one H1, descriptions and parseable JSON-LD.
   Homepage/About, sitemap36 and private noindex/cache/session protections passed

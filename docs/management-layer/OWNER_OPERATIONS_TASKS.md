@@ -14,6 +14,14 @@
 
 ## Start here
 
+- [ ] After permitted publication and communications access approval, validate
+  contact-search results with approved test contacts: newest query, paging,
+  current versus superseded errors and clearing on sign-out. Keep source,
+  recognition and outgoing-delivery decisions separate; this is read-only
+  acceptance. PR75 and PR76 have passed staged checks, with deployment jobs
+  skipped under the January hold.
+  [Scope and pending acceptance](../communications/CONTACT_READ_CONTEXT_2026-12-01.md).
+
 - [ ] Before source-backed matching/scheduling eligibility activation, use the
   existing approved private HHA channel to confirm partial-day absence encoding,
   timezone/boundaries, office/caregiver/contract scope, complete baseline and

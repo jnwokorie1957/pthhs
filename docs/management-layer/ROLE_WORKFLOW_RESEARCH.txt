@@ -1,6 +1,13 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: November 26, 2026 UTC (November 25 18:42 heartbeat)
+Updated: December 1, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
+
+CURRENT STAGED IMPLEMENTATION — DECEMBER 1, 2026 UTC
+PR75 keeps office/staff contact reads in the current search context in both
+portal entries. PR76 separately repairs the backend audit gate's critical
+transitive dependencies. Tests and final CI/scope checks pass; deployments skip.
+No production, patient/PT/source or outgoing-delivery acceptance is inferred.
+See the appended implementation receipt; earlier source observations retain dates.
 
 LATEST RESEARCH — NOVEMBER 26, 2026 UTC
 PR74's calendar-date validation is implemented in staged source; see the appended
@@ -5470,3 +5477,54 @@ https://github.com/jnwokorie1957/pthhs/pull/74
 https://github.com/jnwokorie1957/pthhs/actions/runs/45765261113
 https://github.com/jnwokorie1957/pthhs/actions/runs/45765392934
 docs/workforce/MATCHING_CALENDAR_DATE_GUARD_2026-11-26.md
+
+IMPLEMENTED CONTACT-READ CONTEXT — DECEMBER 1, 2026 UTC
+Current upstream communications source adds office-scoped contact search and
+explicit purpose grants. Review reproduced a UI gap inside one Contacts view:
+an old search could replace a newer result, an old page could append to another
+query, and an old error could overwrite current status. Global view/session
+checks already handled sign-out; same-view reads needed their own context.
+PR75 / 305964ff852bf06e9b72d76a51ece18f7d50a0a5 versions each contact read and
+rejects superseded results/errors before rendering or cache/cursor updates.
+The shared reader also serves recipient-list paging. API paths and existing
+office, recent-login, live-mode, purpose-grant and staff-release checks remain.
+
+Six regressions fail before across editable/generated controllers. All eight
+focused cases and all 790 root tests across 47 files pass, with current errors
+and session clearing retained. The mocked API asserts GET-only calls; every
+record is fictional. Assets/performance and both jobs in CI run 46746368798 pass.
+Both entries reference generated communications version 63c3c405bc05. No budget
+or CI runner/control file changes. Normal push 46746725544 verifies full scope
+at the merged source; all three deploy jobs skip under the January 1 hold.
+
+The first backend CI stopped at existing dependency advisories. Separate PR76 /
+771f9d4f46e1a15c6c448076640a396becd2bdc4 updates cross-spawn 7.0.6 to 7.1.2,
+websocket-driver 0.7.5 to 0.8.3 and its extensions 0.1.4 to 0.3.0 within supported
+ranges. Direct dependencies, XML parser, application source and audit policy
+remain unchanged by that repair. Clean install, TypeScript and all 1,088 backend
+tests pass. The audit has 0 high/critical and 5 remaining low/moderate findings;
+this is not a zero-findings or production audit claim. Both CI run 46745942538 jobs
+and normal full-scope push 46746188954 pass; deployment jobs skip. The contact
+branch was updated to this repaired baseline before its final quality checks.
+
+Role impact and remaining acceptance:
+Office/staff contact lists retain the requested query and correct status while
+reads finish out of order. No draft, source record, provider setting, opt-out,
+grant, clinical/financial decision or real communication was created/changed.
+Patient/representative and PT caseload/document-instance/source-visit bridges
+remain proposed with their existing permission/identity dependencies. This UI
+correction does not supply absence/status coverage, original EVV history,
+duration units, paid hours or billing interpretation. No protected HHA UI/data
+was read in this pass; original October 24 remains resolved October 31.
+
+After allowed publication and communications access approval, verify exact
+served source and repeat synthetic newest-query, old-page/error and current-error
+cases in an approved context, including sign-out clearing. Do not send messages
+or mutate source records for these tests. Production/authenticated acceptance
+and remaining low/moderate dependency maintenance stay open. The unfinished
+November 26 SEO receipt was separately preserved as historical evidence; it is
+not a fresh December 1 Search Console observation or readiness result.
+https://github.com/jnwokorie1957/pthhs/pull/75
+https://github.com/jnwokorie1957/pthhs/pull/76
+docs/communications/CONTACT_READ_CONTEXT_2026-12-01.md
+docs/security/BACKEND_AUDIT_REPAIR_2026-12-01.md

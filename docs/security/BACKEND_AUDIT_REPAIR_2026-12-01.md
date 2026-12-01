@@ -42,3 +42,10 @@ provider configuration or communication is changed. This remains staged under
 the January 1, 2027 Central publication hold. A successful CI audit is not proof
 of what is installed in production. The normal release/component verification
 and applicable authenticated acceptance remain required after permitted delivery.
+
+[PR76](https://github.com/jnwokorie1957/pthhs/pull/76) is merged as
+`771f9d4f46e1a15c6c448076640a396becd2bdc4`. Both
+[quality jobs](https://github.com/jnwokorie1957/pthhs/actions/runs/46745942538)
+pass. The normal [main push](https://github.com/jnwokorie1957/pthhs/actions/runs/46746188954)
+verifies full scope at that source, with all three deploy jobs skipped under the
+date hold. This is staged dependency evidence, not a production audit receipt.

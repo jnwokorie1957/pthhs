@@ -23,7 +23,8 @@ Validation:
   by the existing asset test suite; no CI runner or release-control file changes.
 - Primetime/workforce asset consistency and existing performance limits pass.
   The generated communications version is `63c3c405bc05` in both portal entries.
-  No allowance is increased. Backend files and dependencies are unchanged.
+  No allowance is increased. The contact-view diff changes no backend files or
+  dependency manifests; the separate audit repair is recorded below.
 
 The source base is `bbfa5ccc6b1f7386fd916324ecda494d988fd425`, preserving the
 communications implementation and dated SEO receipt. Before application edits,
@@ -41,3 +42,16 @@ After permitted publication and communications access approval, verify the exact
 served controller and repeat synthetic old/new search, pagination, current-error
 and session-clear cases in an approved test context. Authenticated production
 acceptance remains pending; no malformed or delayed real source record is needed.
+
+## Staged merge evidence
+
+[PR75](https://github.com/jnwokorie1957/pthhs/pull/75) is merged as
+`305964ff852bf06e9b72d76a51ece18f7d50a0a5`. The initial backend check stopped on
+existing lockfile advisories; [PR76](https://github.com/jnwokorie1957/pthhs/pull/76)
+repairs those separately. After updating the branch to that baseline, both
+[final quality jobs](https://github.com/jnwokorie1957/pthhs/actions/runs/46746368798)
+pass. The normal [main push](https://github.com/jnwokorie1957/pthhs/actions/runs/46746725544)
+verifies full scope at the merged source; backend, Hosting and analytics deploy
+jobs all skip under the publication hold. No deployed or authenticated role
+acceptance is claimed. Current source/read/interpretation and sending controls
+remain separate from this UI correction.
