@@ -320,8 +320,12 @@ class FamilyHandoffTests(unittest.TestCase):
             organization = next(x for x in graph if x.get('@id') == 'https://pthhs.net/#organization')
             schema = next(x for x in graph if x['@type'] == 'Article')
             self.assertEqual(organization['name'], PUBLISHER)
-            for role in ('author', 'publisher'):
-                self.assertEqual(schema[role]['@id'], organization['@id'])
+            self.assertEqual(schema['publisher']['@id'], organization['@id'])
+            if article.author:
+                self.assertEqual(schema['author'], {'@type': 'Person', 'name': article.author})
+                self.assertIn('Written by ' + article.author, page)
+            else:
+                self.assertEqual(schema['author']['@id'], organization['@id'])
             webpage = next(x for x in graph if x['@type'] == 'WebPage')
             self.assertEqual(webpage['description'], article.description)
 
