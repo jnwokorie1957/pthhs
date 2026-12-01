@@ -9,7 +9,16 @@ transitive dependencies. Tests and final CI/scope checks pass; deployments skip.
 No production, patient/PT/source or outgoing-delivery acceptance is inferred.
 See the appended implementation receipt; earlier source observations retain dates.
 
-LATEST RESEARCH — NOVEMBER 26, 2026 UTC
+LATEST RESEARCH — DECEMBER 1, 2026 UTC
+The new communications source exposes a reproducible event-date mapping gap:
+discharge changes reuse ServiceStartDate, and reports display that date despite
+selecting events by observed time. The appended synthetic reproduction, exact
+source mapping and P1 correction criteria are research evidence, not a fix.
+Contact/thread identity also needs an independently authorized source-record
+bridge before patient, PT or clinical navigation. Tenant comparison remains
+pending the existing browser-input limitation; no protected record was read.
+
+PREVIOUS RESEARCH — NOVEMBER 26, 2026 UTC
 PR74's calendar-date validation is implemented in staged source; see the appended
 test/release receipt. Source coverage and cross-role acceptance remain pending.
 November vendor release adds partial-day absence and visit-date status concerns.
@@ -5528,3 +5537,134 @@ https://github.com/jnwokorie1957/pthhs/pull/75
 https://github.com/jnwokorie1957/pthhs/pull/76
 docs/communications/CONTACT_READ_CONTEXT_2026-12-01.md
 docs/security/BACKEND_AUDIT_REPAIR_2026-12-01.md
+
+CLIENT CHANGE DATES AND CONTACT-TO-RECORD LINKS — DECEMBER 1, 2026 UTC
+Reviewed clean main d2acf5629c84822733470091888436c721b048f0. This pass
+researches the recently added communications domain; it changes documentation
+only. PR75/76's earlier staged implementation evidence remains independent.
+
+Primary sources checked December 1 (vendor capability, not tenant acceptance):
+R78. HHA patient status distinguishes patient-level discharge from active
+contracts and describes dated status changes. A current status is not a full
+event history or a clinical disposition for Primetime to decide.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Change-Patient-Status-S.htm
+R79. HHA's contract discharge workflow records its own discharge date. Its
+single-contract example also updates patient status; do not generalize a
+contract transition into a patient-wide event without the applicable linkage.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Discharge-Patient-Contracts-S.htm
+R80. Public SOAP metadata, checked 21:40:55 UTC, declares ServiceStartDate and
+DischargeDate as distinct optional s:string children of GetPatientChangesV2Info.
+OfficeID, PatientID and StatusID are required numeric fields; ModifiedDate and
+AdmissionID are optional strings. These types alone establish neither date
+encoding/timezone nor tenant-specific clinical/contract interpretation.
+https://cloud.hhaexchange.com/Integration/ENT/V1.8/ws.asmx?WSDL
+R81. Family schedule management is enabled for each family member and applicable
+patient. A communications contact or reviewed phone supplies no such membership.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Enable-Manage-Schedule-P.htm
+R82. The Family Dashboard keeps schedule-change review and visit exceptions in
+separate grids, with patient/caregiver calendar links and their own histories.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Patient-Visit-Family-Dashboard-P.htm
+R83. Clinical E-Docs require vendor activation and apply to a specific skilled
+visit, caregiver discipline and service code per contract. A contact link cannot
+choose or authorize the encounter's clinical form.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Clinical-E-Docs-P.htm
+
+Observed source mapping and independently reproduced gap:
+- operations/reads.ts projects GetPatientChangesV2Info/ServiceStartDate and
+  /DischargeDate separately, alongside OfficeID, PatientID, ModifiedDate,
+  StatusID and AdmissionID. Communications SourceSync.run filters changes to
+  the actor's office, then stores facts[patientId] as [ServiceStartDate,
+  DischargeDate]. SourceSync.client validates one demographics row with exact
+  PatientID and OfficeID, maps PatientStatusName through explicit settings,
+  and passes dateOnly(facts[0]) as upsert's effectiveDate for every event kind.
+- SourceSync.upsert chooses discharged/inactive from a prior mapped status
+  transition. It does not select facts[1] for a discharged event. Thus even a
+  supplied DischargeDate is ignored for that date; an inactive transition also
+  inherits the service-start date without status-effective-date evidence.
+- Reports.advance includes non-baseline events by observedAt in the selected
+  office-midnight period, but sets ReportRow.date to effectiveDate, falling back
+  to the observed local day only when null. Selection and displayed date are
+  therefore different concepts. No separate date-basis field exists on that row.
+- A memory-only probe using current compiled source and fictional inputs
+  reproduced an active-to-discharged change with distinct old service-start and
+  later discharge dates: the event and report show the old service-start date,
+  outside the report's observation window. TypeScript and probe assertions pass.
+  Mock operations were limited to SearchPatients, GetPatientDemographics and
+  GetPatientChangesV2; there were zero network, real-record or provider calls.
+  Existing source tests assert discharge count/deduplication, not its date basis.
+  This proves a staged mapping/display gap, not an affected production record.
+
+Observed identities and permissions:
+The office-partitioned contact has local id, kind, source, externalId, revision,
+sourceUpdatedAt and fetchedAt. Local ids for source caregiver/client contacts
+are hash(kind, source id); professional externalId combines referral-source/contact ids. Office-added
+contacts have no HHA external id. These are not PatientID/AdmissionID aliases.
+Threads use sender/phone within the office; incoming contactId is null unless
+the current phone index has exactly one contact. Individual messages retain
+their own contactId. Consequently a thread title/current phone match cannot
+establish the subject of every historical message or a source visit link.
+Contacts UI currently offers review/mail preparation, not a patient/caregiver
+source-record shortcut. Explicit communications.read/manage/send/recognition
+staff grants remain separate; contactView removes birthday without recognition.
+This is source inspection, not proof of deployed grant configuration.
+
+Immutable implementation evidence:
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/operations/reads.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/sources.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/reports.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/messaging.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/service.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/staff.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/source/primetime/communications.js
+
+Proposed priorities, dependencies and acceptance (not implemented):
+P1 date provenance before relying on client-change reports: stop assigning a
+service-start date to discharge/inactive events. Preserve observedAt separately;
+use an event-specific effective date only after its source meaning is validated,
+otherwise show effective date unknown with an explicitly labelled observation
+date. Keep observation-period selection distinct from effective-period counts.
+Do not silently rewrite persisted reports/events or call them a patient census.
+Test distinct start/discharge/observed days, missing/empty/malformed dates,
+inactive status with no supported effective date, late/corrected changes,
+baseline/deduplication, multiple contracts, office boundary and DST periods.
+Existing stored wrong/unknown dates need a separately reviewed correction plan.
+
+P2 record navigation: prepare a typed office/source/kind/source-id reference
+from a verified contact, with its revision and receipt. The target must recheck
+current actor/office/record entitlement; navigation is not permission. Preserve
+both referral source/contact components rather than guessing from a name/phone.
+Test office-added and unknown-source contacts, same/shared/reassigned phone,
+ambiguous/null thread subject, historical messages with different contactIds,
+wrong office/person, revoked access and delayed results after selection change.
+
+Role experience (design inference): patients/representatives retain only their
+permitted schedule/request history and explicitly shared document instances;
+no office contact list, raw thread history or personnel birthday exposure.
+PT/staff retain assigned caseload and exact encounter/form/version/action checks;
+a caregiver contact is not an authenticated staff account or clinical assignment.
+Office managers should see an observation-date label, unknown effective dates
+and a scoped record-review link. Keep source-status review, authorization,
+EVV exceptions, clinical review and billing follow-up as distinct linked queues.
+Message delivery, mail prepared/mailed and local report complete do not establish
+care completion, source verification, paid work or billing readiness. Admin/public
+entry points may route to secure role entry; public pages carry no record data.
+
+Precise next actions and verification limits:
+Developer can implement the conservative date-basis correction and synthetic
+cases without more source reads or sending approval. Through the existing
+approved private review, owner/vendor should confirm the patient-level versus
+contract-level meaning and date encoding of both changes fields, corrections
+and status-effective history. Do not enable another endpoint to fill that gap.
+Patient/PT navigation still depends on the existing account, office, effective
+assignment, sharing and form/reviewer/action examples. Restore targetable normal
+Primetime/browser input before protected same-record comparison; December 1's
+address-control click failed with input geometry unavailable, not an HHA login
+or data failure. No unchanged browser retry was made in this research pass.
+Repository audit passes for 1,059 tracked files and 658 Markdown links; diff
+whitespace checks pass. No asset or runtime source changed, so broader unchanged
+application suites and release jobs were not rerun for this research update.
+No HHA source record, grant, provider setting, source import or communication
+changed. No fresh visit clocks/hours were recovered. Original October 24 stays
+resolved by the October 31 reread. January 1, 2027 Central publication and later
+module approval remain; this documentation update makes no deployment or
+authenticated tenant/role acceptance claim.

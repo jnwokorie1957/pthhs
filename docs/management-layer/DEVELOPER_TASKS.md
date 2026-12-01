@@ -1,5 +1,21 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [ ] P1 client-change date provenance: a December 1 memory-only source probe
+  reproduces discharged events and report rows using ServiceStartDate despite
+  a distinct supplied DischargeDate. Inactive events inherit the same unsupported
+  date. Stop that substitution; retain observedAt and label the date basis, using
+  an effective date only with validated event-specific meaning. Test unknown/
+  malformed dates, late corrections, multi-contract scope, observation periods,
+  deduplication and existing stored-report correction handling. No new endpoint
+  or provider action is needed for a conservative unknown-date correction.
+  [Exact mapping, synthetic evidence and acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+- [ ] P2 communications-to-record navigation: use typed office/source/kind/id
+  provenance and target-side entitlement checks. Names, reviewed/shared phones,
+  current thread labels and communications grants do not authorize patient,
+  staff-account, assignment, visit or clinical-document access. Preserve message
+  contact identity, contact revision and separate source/read receipts; test
+  ambiguous/reassigned phones and revoked/wrong-context access before activation.
+
 - [x] PR75 contact-read context guard merged as staged `305964f`. Old search
   responses, old pages and old errors cannot replace the current contact query.
   Six regressions fail before; eight source/generated cases and all 790 root
