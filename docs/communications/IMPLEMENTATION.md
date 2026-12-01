@@ -73,7 +73,7 @@ Usage is checked between tasks; stop if its used percentage drops or the reset
 window changes. Account limits are not altered by this work.
 
 - [x] 1. Read-only provider connection inspection and fingerprinted designated-number test evidence; real acceptance still requires configured provider access and a handset test.
-- [ ] 2. Team inbox ownership, status, notes and reply coordination.
+- [x] 2. Team inbox ownership, status, notes and reply coordination. Synthetic browser review verified assignment, a private note, a reply claim, and accepted-send transition to waiting.
 - [ ] 3. Reply notifications, acknowledgement and office-hour escalation.
 - [ ] 4. Delivery timeline, actionable diagnostics and recovery.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.

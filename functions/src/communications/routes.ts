@@ -1,3 +1,4 @@
+import {Inbox,type TeamDirectory} from './inbox.js';
 import {Connection,type ConnectionInspector} from './connection.js';
 import {authorize,CommunicationsError,exact,object,identifier,revision,text,type Actor} from './models.js';
 import {CommunicationsService} from './service.js';
@@ -10,9 +11,14 @@ import {readiness} from './readiness.js';
 import {notifyReport} from './reportMail.js';
 import type {Store} from './store.js';
 
-export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector}){
+export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const inbox=new Inbox(service,options?.teamDirectory);
+ if(method==='GET'&&path==='/team'){exact(data,[]);return {ok:true,items:await inbox.team()}}
+ const conversation=path.match(/^\/threads\/([A-Za-z0-9_-]+)(?:\/(notes|read|claim))?$/);
+ if(conversation){const id=conversation[1]!;if(method==='GET'&&!conversation[2]){exact(data,['cursor']);return {ok:true,...await inbox.detail(id,data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='POST'){if(!conversation[2])return {ok:true,thread:await inbox.update(id,data)};if(conversation[2]==='notes')return {ok:true,note:await inbox.note(id,data)};if(conversation[2]==='read'){exact(data,['seenAt']);return {ok:true,thread:await inbox.markRead(id,data.seenAt)}}if(conversation[2]==='claim'){exact(data,['release']);if(data.release!==undefined&&typeof data.release!=='boolean')throw new CommunicationsError('invalid_conversation_claim');return {ok:true,thread:await inbox.claim(id,data.release===true)}}}}
  const connection=new Connection(service,options?.connectionInspector);
  if(method==='GET'&&path==='/connection'){exact(data,[]);return {ok:true,...await connection.status()}}
  if(method==='POST'&&path==='/connection/probe'){exact(data,[]);return {ok:true,receipt:await connection.probe()}}
@@ -36,9 +42,9 @@ export async function communicationsRoute(store:Store,actor:Actor,method:string,
  const notify=path.match(/^\/reports\/([A-Za-z0-9_-]+)\/notify$/);if(notify&&method==='POST'){await authorize(actor,'manage');exact(data,[]);const row=await store.get<import('./reports.js').Report>(actor.office,'reports',notify[1]!);if(!row)throw new CommunicationsError('report_not_found',404);return {ok:true,notice:await notifyReport(service,row)}}
  if(method==='GET'&&path==='/sync'){exact(data,['cursor']);const page=await store.page<import('./sources.js').SyncState>(actor.office,'sync',data.cursor===undefined?undefined:identifier(data.cursor));return {ok:true,...page,items:page.items.map(({id,state,baselineComplete,lastCompletedAt,processed,pending,error})=>({id,state,baselineComplete,lastCompletedAt,processed,remaining:pending.length,error}))}}
  if(method==='POST'&&path==='/sync'){exact(data,['kind']);if(!workspace)throw new CommunicationsError('communications_source_unavailable',503);const state=await new SourceSync(service,workspace).run(data.kind as SyncKind);return {ok:true,state:state.state,remaining:state.pending.length,processed:state.processed,baselineComplete:state.baselineComplete}}
- if(method==='GET'&&path==='/threads'){exact(data,['cursor']);return {ok:true,...await messaging.threads(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='GET'&&path==='/threads'){exact(data,['cursor','view','q']);return {ok:true,...await inbox.page(data.cursor===undefined?undefined:identifier(data.cursor),data.view===undefined?'all':text(data.view,30),data.q===undefined?'':text(data.q,160))}}
  const thread=path.match(/^\/threads\/([A-Za-z0-9_-]+)\/messages$/);
- if(method==='GET'&&thread){exact(data,['cursor']);return {ok:true,...await messaging.messages(thread[1]!,data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='GET'&&thread){exact(data,['cursor','latest']);if(data.latest!==undefined&&data.latest!=='true')throw new CommunicationsError('invalid_conversation_order');return {ok:true,...await messaging.messages(thread[1]!,data.cursor===undefined?undefined:identifier(data.cursor),data.latest==='true')}}
  if(method==='POST'&&path==='/messages')return {ok:true,message:await messaging.prepare(data)};
  const action=path.match(/^\/messages\/([A-Za-z0-9_-]+)\/(send|reconcile|cancel)$/);
  if(method==='POST'&&action){exact(data,action[2]==='reconcile'?[]:['revision']);return {ok:true,message:action[2]==='send'?await messaging.send(action[1]!,revision(data.revision)):action[2]==='cancel'?await messaging.cancel(action[1]!,revision(data.revision)):await messaging.reconcile(action[1]!)}}

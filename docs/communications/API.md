@@ -29,7 +29,13 @@ is required for calendar matching, source changes, report counts or API operatio
 | `POST /readiness/probe` | Check credential access/shape without sending |
 | `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
 | `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
-| `GET /threads?cursor=…` | Conversations ordered by latest activity |
+| `GET /threads?cursor=…&view=…&q=…` | Conversations ordered by latest activity; bounded view/search pages |
+| `GET /team` | Eligible office communications staff |
+| `GET /threads/:id` | Current conversation workflow, associated contact and private notes |
+| `POST /threads/:id` | Revise assignment/status/tags with expected revision |
+| `POST /threads/:id/notes` | Add immutable internal note with unique key |
+| `POST /threads/:id/read` | Advance personal read marker through seenAt |
+| `POST /threads/:id/claim` | Claim a reply for two minutes; release:true releases it |
 | `GET /threads/:id/messages?cursor=…` | Messages in chronological order |
 | `POST /messages` | Prepare draft: `contactId`, contact `revision`, `body`, unique `key` |
 | `POST /messages/:id/send` | Submit existing draft/job with expected message `revision` |
