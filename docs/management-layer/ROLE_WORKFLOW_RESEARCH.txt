@@ -5952,3 +5952,116 @@ Only documentation is updated; repository/link audit passes for 1,082 tracked
 files and 663 Markdown links; diff whitespace checks pass. No
 unchanged runtime suite or release is repeated. January 1, 2027 Central
 publication, module and provider/source acceptance remain separate gates.
+
+PRINT COPIES, DOCUMENT STATES AND SESSION CLEARING — DECEMBER 2, 2026 UTC
+Research heartbeat16:41; reviewed clean main37448eb786f163a565488eff6ceee85316ce0953
+and the independent unmerged PR78 headc09c32d01ae0a5ae9316cb1a2a3e102635ab05d6.
+PR78's selection guard does not change the print helper. Its local test receipts
+remain dated implementation evidence, not successful CI or production delivery.
+At this review the current PR head still has no registered run. Do not dispatch
+again or merge before the existing quality requirement is satisfied.
+
+Current primary sources checked December2:
+R89. Mozilla documents window.print as a blocking dialog operation and afterprint
+as a printing/preview lifecycle event. A DOM cleanup callback
+must already exist when its event can occur; that event is not a delivery,
+identity, saved-file or clinical-approval receipt. Browser timing still needs
+native synthetic acceptance; no real print was performed here.
+https://developer.mozilla.org/en-US/docs/Web/API/Window/print
+https://developer.mozilla.org/en-US/docs/Web/API/Window/afterprint_event
+R90. HHA Forms distinguishes form lifecycle stages from printing saved submissions.
+Its skilled/non-skilled patient document locations, office assignment and visit
+configuration are separate dependencies. This supports keeping a printable
+copy, submitted/reviewed/completed state and exact encounter/form instance
+separate. Public vendor documentation does not establish tenant enablement,
+API support, PT authority or Primetime's external-role permission contract.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Clinical/Clinical-N-HHAX-Forms-Basic.htm
+
+Observed source defect and bounded synthetic evidence:
+- printText removes an older communicationsPrint node, appends a fresh plain-text
+  div directly under communicationsRoot, invokes window.print, then registers
+  afterprint cleanup. The callback is installed after the potentially blocking
+  operation. If printing throws, callback registration is never reached.
+- invalidate clears report/other panels and session state, but does not remove
+  that root-level print copy. Both the current main and unmerged PR78 retain
+  this code. The shared helper is used by Print loaded report and Print letter.
+- Twelve memory-only DOM scenarios cover editable/generated controllers on both
+  sources with an event during the print call, a deferred event and a throwing
+  print call. All twelve retain the fictional print node after the call and
+  after workforce-session-cleared. A later afterprint removes it in the first
+  two models; the throw model has no registered cleanup. All mocked API calls
+  are GET-only. These reproduce lifecycle behavior, not browser/tenant timing,
+  actual paper/PDF output, real private data or an observed production incident.
+- Local probe: outputs/report-print-context-probe-20261202.mjs and its JSON
+  receipt. It adapts the existing synthetic DOM harness with innerText, remove,
+  print and event stubs; no repository runtime/test source is changed. The probe
+  asserts the current defect rather than asserting a fix has passed.
+- The December2 16:33 public-boundary receipt from the prior feature task shows
+  no communications script reference in the delivered Primetime shell; the
+  module is unpublished. This is a pre-publication software task. No new public
+  delivery, authenticated HHA UI, source clock/hour recovery or clinical finding
+  is claimed. Original October24 remains resolved by the October31 reread.
+
+Immutable code locations:
+https://github.com/jnwokorie1957/pthhs/blob/37448eb786f163a565488eff6ceee85316ce0953/source/primetime/communications.js
+https://github.com/jnwokorie1957/pthhs/blob/c09c32d01ae0a5ae9316cb1a2a3e102635ab05d6/source/primetime/communications.js
+https://github.com/jnwokorie1957/pthhs/pull/78
+
+Proposed roles and record links; none activated by this research:
+Patient/representative: any future print action must use the explicitly shared
+patient/document instance and version under current membership. Do not offer
+internal office reports, private notes or caseload-wide exports through public
+navigation. A printed copy does not extend sharing after it is revoked.
+PT/staff: keep the assigned patient/encounter, discipline, form/template version,
+document state and permitted action distinct. Printing cannot submit, review,
+sign or certify a note; a message/report grant does not grant clinical access.
+Office manager: retain report period/date basis, coverage and loaded-page limits
+on a report copy, independently of patient service schedules and source records.
+Printing a change report or mailing letter does not mark a task mailed, accept a
+schedule request, fix authorization/EVV or establish billing readiness.
+Admin/public: a secure entry link confers no patient/document/print authority.
+Session/view/office transitions should clear temporary output copies as well as
+panels. Already copied, saved or printed material cannot be recalled by DOM
+cleanup; existing approved sharing/retention examples must govern those outputs.
+
+P1 developer-ready before communications publication:
+Make print-artifact cleanup independent of a late callback. Establish cleanup
+before invoking print, handle a thrown call, clear output on session/view/mode/
+office invalidation, and ensure an old event cannot delete a newer print copy.
+Verify actual permitted browser behavior without making the printable content
+blank. No new HHA endpoint, owner deadline, clinical choice, sending action or
+expanded permission is needed for this bounded DOM lifecycle correction.
+P2 existing external-role dependency: add print/export to the already requested
+exact account/patient/assignment/form-instance/version/action/sharing/retention
+examples. Do not import HHA bulk-export limits or capabilities as new Primetime
+policy, or assume view permission always includes export.
+
+Acceptance criteria for the fix and later role bridge:
+1. Editable/generated fixtures fail before and pass after for synchronous,
+   deferred and throwing print calls; the current authorized output remains
+   correct until capture and its temporary node is subsequently removed.
+2. Sign-out, view/mode change and office change remove temporary text; a pending
+   print event from an old copy cannot remove a newer authorized copy. Cover the
+   staff and Primetime session events separately. Assert no mutation API call.
+3. Preserve normal report/letter content, observation versus effective-date
+   labels, loaded/partial coverage and current error visibility. Do not treat
+   afterprint as evidence of physical delivery or a completed mailing task.
+4. After normal quality/release checks and permitted publication/module approval,
+   verify exact served source with fictional records in the approved native
+   browser. Never print actual clinical/patient content merely to create evidence.
+5. The later patient/PT bridge must deny wrong-office, wrong-patient, revoked
+   membership/assignment, unshared version and disallowed print/export action.
+   Source authorization, EVV time verification, billing follow-up and signed
+   clinical workflow remain independent records and controls.
+
+Next actions and limits:
+Developer can implement the P1 software correction after preserving PR78 and
+upstream work; require normal quality and exact main-push scope evidence. GitHub
+Actions service recovery remains the existing external release blocker, not a
+reason to bypass checks. Owner has no immediate new operational decision:
+include permitted printing/local-copy handling in the existing P2 sharing review
+when that review occurs. Accepted EVV/agency policy decisions are not reopened.
+No native HHA or print UI retry, record/file/source write, provider call, import,
+communication, grant, clinical/financial decision or runtime deployment occurred.
+Only research/task documents change. January1 2027 Central shared publication
+hold, source interpretation and separate module/role acceptance remain intact.

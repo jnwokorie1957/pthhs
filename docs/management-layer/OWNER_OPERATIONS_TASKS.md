@@ -1192,3 +1192,16 @@ Rank each **P0 / P1 / P2** and identify owner/action/response time for every P0 
 - [x] rank first dashboard metrics.
 
 **Immediate handoff target:** owner policy decisions are complete. Developer may build configurable rule/messaging infrastructure, but production values must come from the owner-approved record and live-data validation must occur before automation is enabled.
+
+
+## December 2 research — document output acceptance
+
+- [ ] During the existing P2 patient/representative and PT/staff sharing review,
+  include exact document-instance/version print/export authority and permitted
+  local-copy handling. Reuse the existing sharing/retention review; no urgent
+  new policy, grant or real print is requested. The current temporary-print-copy
+  lifecycle defect is a developer correction before communications publication,
+  reproduced only with fictional memory fixtures. Printing cannot establish
+  clinical review/signature, mailed status, visit acceptance, verified EVV or
+  billing readiness. Approved synthetic native acceptance follows permitted
+  publication/module approval. [Source and acceptance](ROLE_WORKFLOW_RESEARCH.txt).

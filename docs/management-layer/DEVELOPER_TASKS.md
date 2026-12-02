@@ -2258,3 +2258,22 @@ Do not begin until Owner / Operations has defined and approved correction workfl
 September 30 continuation: limited CreateLinkedSchedule workflow now has independent scheduling review, explicit field scope, office serialization and partial source reconciliation. Persisted ScheduleType is absent from readback; keep the lock: applied recovery and production dispatch are server-blocked until a supported independent persisted-type evidence verifier exists. An attestation, case reference or checkbox cannot unlock it. Gate stays false. Remaining ordinary implementations are listed in HHA_REMAINING_CATEGORIES.md; the September 30 checkpoint did not close those categories or DEV-006/007/009. The latter prerequisites were subsequently accepted October 14 in the [dated evidence](LIVE_HHA_ACCEPTANCE_2026-10-14.md); remaining source/operational validation and linked-schedule gates stay open.
 
 October 1 usability review: owner read preferences now support text filtering, selected-only display and selection counts without changing hidden selections or release gates. Remaining automated queues, financial calculations, retention/archival and role expansion still require validated source mappings or owner policy; the exact operation prerequisites remain in HHA_REMAINING_CATEGORIES.md.
+
+
+## December 2 research — temporary print-copy lifecycle
+
+- [ ] **P1 before communications publication:** fix temporary report/letter print
+  copies surviving session clearing. The shared helper appends outside panels,
+  registers afterprint after print returns and has no thrown-call cleanup.
+  Twelve fictional DOM scenarios reproduce the remaining node across main37448eb
+  and unmerged PR78c09c32d, editable/generated controllers. Establish cleanup
+  before capture, on print failure and on session/view/mode/office invalidation;
+  protect a newer copy from an older event. Preserve actual printable content,
+  report date/coverage labels and current errors. Add meaningful failing-before/
+  passing-after cases in both controllers and native synthetic acceptance after
+  permitted publication. No source API/grant/owner policy change is required.
+  [Dated source, primary guidance and acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+- [ ] Preserve PR78 and concurrent research while implementing the print fix;
+  require both normal quality jobs against the exact final PR head after GitHub
+  recovery and normal main-push scope verification. A dispatch204 is not CI.
+  Keep January1 publication/module gates and print/export role contracts open.
