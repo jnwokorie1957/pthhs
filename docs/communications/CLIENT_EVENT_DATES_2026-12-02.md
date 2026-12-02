@@ -49,9 +49,17 @@ The previously isolated control proof
 [46225743350](https://github.com/jnwokorie1957/pthhs/actions/runs/46225743350)
 was checked before application edits: exact source `02015a7` verifies scope none
 with all three deployment jobs skipped. This change touches no release controls.
-PR/normal-push evidence is recorded after review. The January 1, 2027 Central
-publication hold and separate module/access acceptance remain; local tests are
-not production or authenticated source acceptance.
+PR77 is merged as `b64729997facbad3a90fb04e6627528b807bc823`. Both jobs in
+[final quality46790397560](https://github.com/jnwokorie1957/pthhs/actions/runs/46790397560)
+succeed. [Normal push46790572882](https://github.com/jnwokorie1957/pthhs/actions/runs/46790572882)
+verifies full scope at that exact source; all three deployment jobs skip. The
+January 1, 2027 Central publication hold and separate module/access acceptance
+remain; local tests are not production or authenticated source acceptance.
+
+At 01:51:30 UTC the public Primetime shell retains noindex/no-cache and its
+anonymous session returns 401/no-store/noindex. The communications asset returns
+404 and the current shell does not reference it; this staged module remains
+unpublished. These public boundary checks do not accept the fix in production.
 
 After permitted delivery, verify exact served source with approved synthetic
 new/legacy report examples and the office boundary labels. Keep current source

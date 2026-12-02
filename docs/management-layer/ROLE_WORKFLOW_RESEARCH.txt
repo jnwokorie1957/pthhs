@@ -2,6 +2,15 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 2, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT STAGED DATE CORRECTION — DECEMBER 2, 2026 UTC
+PR77/b647299 implements the P1 conservative client-event date correction:
+effective dates remain unknown; new report rows label office observation dates
+and old report dates remain unvalidated. Original records are preserved. Six
+regressions fail before; local/CI checks and normal scope pass with deployments
+skipped. Production/source interpretation and historical rebuild acceptance
+remain pending. See the appended implementation receipt; dated research below
+retains its observations and does not claim HHA time recovery.
+
 LATEST SOURCE RESEARCH — DECEMBER 2, 2026 UTC
 Upstream ef1344c adds team inbox ownership, reply alerts, delivery recovery and
 versioned text templates. The appended review maps these communications states
@@ -5783,3 +5792,51 @@ Repository/link audit passes for 1,071 tracked files and 660 Markdown links;
 diff whitespace checks pass. No asset/runtime source was changed and no unchanged
 application suite was rerun. January 1, 2027 Central publication,
 release-history controls and separate module/provider acceptance remain intact.
+
+IMPLEMENTED CLIENT-EVENT OBSERVATION DATES — DECEMBER 2, 2026 UTC
+PR77 / b64729997facbad3a90fb04e6627528b807bc823 implements the conservative
+date-basis correction identified December 1. SourceSync.client now passes null
+for event effectiveDate, rather than interpreting GetPatientChangesV2Info/
+ServiceStartDate or /DischargeDate. Their optional-string source contract,
+patient/contract meanings and date encoding still need the existing review.
+Configured status/event categories, source hashes, baseline and deduplication
+remain unchanged; no clinical admission/discharge decision was added.
+
+New ReportRow changes select by observedAt and display its office-local day,
+dateBasis=observed, original observedAt and effectiveDate=null. The UI explicitly
+labels observation versus unknown effective dates. Rows without the marker
+retain a Stored date / Legacy date unvalidated label. Existing events and
+completed reports are not rewritten; reusing a closed period returns its stored
+report. An approved historical correction/rebuild plan remains independent.
+
+Four backend and two editable/generated UI regressions fail before; all five
+new backend cases, 12 focused source/report tests and ten controller cases pass.
+Tests cover distinct/empty/malformed dates, inactive/ordinary/new-client events,
+repeat deduplication, immutable legacy records and both edges of a 25-hour
+Central reporting day. All 1,116 backend and 792 root tests across 47 files,
+TypeScript, asset/performance and repository/diff checks pass. UI mocks assert
+GET-only calls; all fixtures are fictional and memory-only. Both entries use
+communications version4b946c435eb2. Concurrent purpose/contact/shared-phone and
+reviewed scheduling/follow-up controls were integrated and preserved.
+
+Final PR quality46790397560 has both jobs successful. Normal push46790572882
+verifies full scope at the exact merged source; backend/Hosting/analytics jobs
+all skip under the January 1 Central hold. Isolated control proof46225743350
+at02015a7 was checked before application edits; no release control changed.
+Public01:51:30UTC checks retain Primetime noindex/no-cache and anonymous session
+401/no-store/noindex. Communications asset is404 and the current shell does not
+reference it, consistent with the module remaining unpublished. This does not
+establish production acceptance of the fix or a full-bundle delivery receipt.
+
+After permitted publication and module/access approval, verify exact delivered
+source and approved synthetic new/legacy labels, period boundaries and preserved
+history. Do not modify HHA dates or send a report to create test evidence. Owner/
+vendor date interpretation, historical correction planning and patient/PT/
+clinical links remain open. No real HHA/provider read, source mutation, grant,
+communication, clinical/financial decision or recovered clock/hour is claimed;
+original October24 remains resolved by October31. ROLE output mirror is updated
+from committed bytes; runtime/source acceptance remains separate from this fix.
+https://github.com/jnwokorie1957/pthhs/pull/77
+https://github.com/jnwokorie1957/pthhs/actions/runs/46790397560
+https://github.com/jnwokorie1957/pthhs/actions/runs/46790572882
+docs/communications/CLIENT_EVENT_DATES_2026-12-02.md

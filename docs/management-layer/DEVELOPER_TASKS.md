@@ -9,15 +9,20 @@
   task. Source `ef1344c` implements communications controls; role/tenant delivery
   acceptance remains pending. [December 2 research](ROLE_WORKFLOW_RESEARCH.txt).
 
-- [ ] P1 client-change date provenance: a December 1 memory-only source probe
-  reproduces discharged events and report rows using ServiceStartDate despite
-  a distinct supplied DischargeDate. Inactive events inherit the same unsupported
-  date. Stop that substitution; retain observedAt and label the date basis, using
-  an effective date only with validated event-specific meaning. Test unknown/
-  malformed dates, late corrections, multi-contract scope, observation periods,
-  deduplication and existing stored-report correction handling. No new endpoint
-  or provider action is needed for a conservative unknown-date correction.
-  [Exact mapping, synthetic evidence and acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+- [x] P1 client-change date provenance corrected in staged PR77/`b647299`.
+  Client observations no longer borrow either unvalidated source date. New
+  report rows retain observation timestamps and labelled office-local days;
+  effective dates stay unknown. Legacy dates display as unvalidated, with no
+  stored event/report rewrite. Six regressions fail before; 12 focused source/
+  report, ten controller, 1,116 backend and 792 root tests pass. Assets,
+  performance and both CI jobs pass; normal full-scope verification passes with
+  all deployments skipped. Concurrent contact/scheduling controls are preserved.
+  [Implementation and verification](../communications/CLIENT_EVENT_DATES_2026-12-02.md).
+- [ ] PR77 production acceptance after permitted publication/module approval:
+  verify exact served source and synthetic new/legacy report labels, office
+  midnight/DST boundaries and unchanged stored history. Source date meanings,
+  encoding/corrections and any historical rebuild plan remain separate owner/
+  vendor work; this correction establishes no clinical admission/discharge.
 - [ ] P2 communications-to-record navigation: use typed office/source/kind/id
   provenance and target-side entitlement checks. Names, reviewed/shared phones,
   current thread labels and communications grants do not authorize patient,

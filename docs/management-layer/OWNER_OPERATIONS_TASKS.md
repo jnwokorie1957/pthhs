@@ -26,11 +26,13 @@
 - [ ] At the existing approved private source review, confirm patient-level
   versus contract-level ServiceStartDate/DischargeDate meanings, date encoding,
   corrections and supported status-effective history before treating client
-  changes as effective-date facts. A December 1 synthetic probe found staged
-  discharge/report dates reusing the service-start date; developer can first
-  correct that unsupported substitution without more access. Existing patient/
+  changes as effective-date facts. PR77's staged correction now leaves effective
+  dates unknown and labels legacy report dates as unvalidated; no stored history
+  is rewritten. Review any historical correction/rebuild plan separately after
+  the source meaning is established. Existing patient/
   representative, staff assignment and clinical sharing examples remain separate.
   [Research evidence and precise acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+  [Implemented date guard and pending production acceptance](../communications/CLIENT_EVENT_DATES_2026-12-02.md).
 
 - [ ] After permitted publication and communications access approval, validate
   contact-search results with approved test contacts: newest query, paging,
