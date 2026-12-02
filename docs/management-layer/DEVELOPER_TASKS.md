@@ -1,5 +1,14 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [ ] Before a visit-linked reminder bridge, distinguish the local message
+  calendar from source appointments/caseload and obtain exact office/patient/
+  visit/request/revision/recipient linkage plus owner-approved expiry/overdue
+  handoff. Current TextWorkflow has dueAt but no visit reference or expiry;
+  office-hour/frequency holds may outlast the intended appointment context.
+  Prepare synthetic changed-visit, late hold, timezone/DST, reply-versus-office
+  acceptance and revoked-sharing cases without choosing operational cutoffs.
+  [December 2 message-calendar/source comparison](ROLE_WORKFLOW_RESEARCH.txt).
+
 - [ ] Phase 2 cross-role acceptance: map inbox assignment/read/acknowledgement/
   waiting/resolved, provider delivery and text-template approval as independent
   states. Carry thread/message/alert/template-version references with separately

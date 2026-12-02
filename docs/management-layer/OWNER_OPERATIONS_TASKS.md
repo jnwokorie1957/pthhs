@@ -17,6 +17,10 @@
 - [ ] For the new communications operator workflows, map the already approved
   alert/exception matrix to actual office-hour/deadline, staff/recipient and
   reviewed-template configuration after permitted publication/module approval.
+  For any appointment-dependent template, identify its exact source visit and
+  approved latest-useful-send/overdue handoff rule before a reminder bridge;
+  the generic local queue has no visit-aware expiry. Preserve accepted EVV
+  decisions and identify only unmapped cases for the normal owner review.
   Code defaults do not establish current policy. Keep inbox acknowledgement and
   resolution separate from source/clinical/financial outcomes; retain existing
   patient-sharing and reviewer examples. This maps accepted decisions rather

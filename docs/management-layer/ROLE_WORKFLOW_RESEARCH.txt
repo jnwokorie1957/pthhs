@@ -11,7 +11,14 @@ skipped. Production/source interpretation and historical rebuild acceptance
 remain pending. See the appended implementation receipt; dated research below
 retains its observations and does not claim HHA time recovery.
 
-LATEST SOURCE RESEARCH — DECEMBER 2, 2026 UTC
+LATEST WORKFLOW RESEARCH — DECEMBER 2, 2026 10:08 UTC HEARTBEAT
+The staged local message calendar is not a patient appointment or staff caseload
+calendar. The appended review maps its approval, reply-aware stops and send
+windows, and identifies the missing visit/expiry contract for time-sensitive
+reminders. Proposed acceptance and existing owner policy mapping are refined;
+no new source/module activation, runtime change or tenant observation is claimed.
+
+EARLIER SOURCE RESEARCH — DECEMBER 2, 2026 UTC
 Upstream ef1344c adds team inbox ownership, reply alerts, delivery recovery and
 versioned text templates. The appended review maps these communications states
 to role permissions and distinct patient/visit/document evidence. This pass
@@ -5840,3 +5847,108 @@ https://github.com/jnwokorie1957/pthhs/pull/77
 https://github.com/jnwokorie1957/pthhs/actions/runs/46790397560
 https://github.com/jnwokorie1957/pthhs/actions/runs/46790572882
 docs/communications/CLIENT_EVENT_DATES_2026-12-02.md
+
+MESSAGE CALENDAR, VISIT CONTEXT AND EXPIRY — DECEMBER 2, 2026 UTC
+Reviewed clean source3582bd10167c145c5c07ac0bc3f3a97d7f6652a3. This expands the
+role comparison for the concurrent scheduled-workflow implementation introduced
+in5e449c5; it does not repeat PR77's completed date correction or its test run.
+
+Primary sources checked December 2:
+R87. HHA Family Portal schedule functions attach change requests and concerns to
+particular visits, with separate agency review/status. Its documented future-
+visit request window is a vendor capability, not a new Primetime timing policy.
+An SMS reply or paused follow-up does not approve a visit change or resolve the
+source concern. Patient POC details remain visit-specific.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Family-Portal-Schedule-Function-P.htm
+R88. Twilio's provider-side scheduled Message uses ScheduleType, SendAt and
+MessagingServiceSid and can still fail at send time. That provider API and its
+cancellation/opt-out semantics do not describe a Primetime job merely waiting
+in the local database. Do not apply vendor scheduling limits to local workflows
+or claim a provider reservation exists before the actual submission evidence.
+https://www.twilio.com/docs/messaging/features/message-scheduling
+
+Observed implementation (source inspection; no new runtime acceptance):
+- TextWorkflow carries local id/revision, kind scheduled/welcome/followup,
+  state draft/approved/paused/cancelled, pinned template/version/purpose/language,
+  contactIds, dueAt, triggerMessageId/sourceEventId, owner/approval metadata and
+  approvalVersion. Save converts entered date/time using the configured office
+  timezone. Approval checks a current recipient preview hash and records its
+  phone/body. Approved is local workflow authority, not source-visit approval.
+- Workflows.advance creates idempotent queued Message records linked by
+  workflowId/workflowVersion. Preview eligibility is checked again and changed
+  approved phone/body is held. Message.dueAt is a send target, not a service date.
+  Calendar rows project message id/contactId/dueAt/state/kind/workflowId/error;
+  they are filtered from bounded message pages and have a continuation cursor.
+- Dispatch rechecks approval, current contact/language/purpose and
+  office-day/hour conditions before submission, including after provider setup.
+  Follow-ups require the exact accepted/delivered trigger/contact/phone/sender;
+  a subsequent inbound holds follow-up dispatch. It establishes receipt of a
+  reply, not who authored it, acceptance of a requested change or completed care.
+- Frequency reservations apply within the office to automatic message attempts
+  by sender/recipient and office day, including the preceding day's ledger. Unknown
+  attempts remain reserved; known-not-submitted requests can release a slot.
+  These are message controls, not visit counts, staffing hours or payroll limits.
+- The reviewed workflow model has dueAt but no source visit/appointment reference,
+  expiresAt or source-schedule revision. The worker defers office-hour/frequency
+  holds and skips not-yet-due jobs; it does not establish a visit-aware latest
+  useful send time. Thus a queued message may remain due beyond its intended
+  context. This is a dependency for a future visit-reminder bridge, not a claim
+  that an actual delayed message exists or a confirmed agency rule was violated.
+- TwilioRestAdapter.submit sends the message at dispatch; it sets no provider
+  ScheduleType or SendAt. Cancelling a local workflow suppresses unsent local
+  drafts/jobs. It cannot retract an already accepted or delivered provider message.
+
+Immutable implementation and existing synthetic-test locations:
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflowModel.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflows.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workers.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflows.test.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/revisions/notifications.ts
+
+Proposed roles, priorities and acceptance (design inference; not current gates):
+P1 before using generic text workflows for appointment-dependent reminders:
+establish exact office/patient/source-visit/request/recipient references, source
+revision/receipt and owner-approved expiry/overdue handoff semantics. Do not
+invent a grace period, expiry or automatic rescheduling decision. Keep the
+already approved EVV/alert matrix; map any additional time-sensitive case through
+the existing owner review. A due time alone cannot satisfy this dependency.
+
+Patient/representative: retain the authorized appointment, requested replacement
+time, office decision and shared document instance as separate visible facts.
+An incoming reply can await office review while local text follow-ups stop.
+It must not silently alter the patient's calendar or expose internal queue notes.
+PT/staff: My day/caseload remains the source-assigned encounter list. A message
+calendar item is a communication task, not an assignment, discipline grant,
+documentation due date or signed/reviewed note. Preserve encounter/form/version
+and independent actor authority before any clinical navigation.
+Office manager: offer distinct message-calendar and service-calendar views,
+with explicit due/held/unknown outcomes and loaded/continuation counts. An empty
+filtered page with next is not zero office jobs. A proposed linked reminder
+should show its source receipt, current visit context and missing expiry policy
+beside the local job; source appointment/authorization/EVV/billing review remains
+independent. Public/admin entry links provide secure navigation only.
+
+Acceptance should cover policy/office-timezone changes after approval, midnight/
+DST/weekend boundaries, stale or changed source schedules and recipient sharing,
+hold continuing past a visit, template withdrawal and contact status changes.
+Define the approved outcome for each expired/overdue case before implementation.
+Test patient/representative reply versus explicit agency/source acceptance,
+multiple visits on one day, wrong office/encounter and revoked access. Keep
+local cancellation separate from accepted delivery; reconcile unknown attempts
+without duplicate sends. Start with synthetic records and a no-provider transport.
+
+Precise next action and limits:
+Developer should keep message/visit record types and date labels distinct and
+prepare synthetic expiry/context cases once the policy and source linkage are
+available. Owner should map existing approved wording/stop/escalation decisions
+to actual workflow settings and identify any unmapped late-reminder handoff.
+No new deadline, sending setting or permission was chosen here. Normal verified
+browser input is still needed for tenant UI/source comparison; the last observed
+input limitation was December 1, not a fresh login diagnosis in this pass.
+No browser retry, HHA/provider call, source edit, message, grant or clinical/
+financial decision occurred. PR77 remains staged, original October24 remains
+resolved October31, and current HHA time/units/history acceptance is unchanged.
+Only documentation is updated; repository/link audit passes for 1,082 tracked
+files and 663 Markdown links; diff whitespace checks pass. No
+unchanged runtime suite or release is repeated. January 1, 2027 Central
+publication, module and provider/source acceptance remain separate gates.
