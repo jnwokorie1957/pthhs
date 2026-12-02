@@ -1,3 +1,5 @@
+import {OfficeOperations} from './operationsPolicy.js';
+import {ReplyAlerts} from './replyAlerts.js';
 import {Inbox,type TeamDirectory} from './inbox.js';
 import {Connection,type ConnectionInspector} from './connection.js';
 import {authorize,CommunicationsError,exact,object,identifier,revision,text,type Actor} from './models.js';
@@ -14,6 +16,11 @@ import type {Store} from './store.js';
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const operations=new OfficeOperations(service,options?.teamDirectory),alerts=new ReplyAlerts(service);
+ if(method==='GET'&&path==='/operations'){exact(data,[]);return {ok:true,policy:await operations.settings()}}
+ if(method==='POST'&&path==='/operations')return {ok:true,policy:await operations.save(data)};
+ if(method==='GET'&&path==='/alerts'){exact(data,['cursor']);return {ok:true,...await alerts.list(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ const acknowledge=path.match(/^\/alerts\/([A-Za-z0-9_-]+)\/acknowledge$/);if(method==='POST'&&acknowledge){exact(data,['revision']);return {ok:true,alert:await alerts.acknowledge(acknowledge[1]!,revision(data.revision))}}
  const inbox=new Inbox(service,options?.teamDirectory);
  if(method==='GET'&&path==='/team'){exact(data,[]);return {ok:true,items:await inbox.team()}}
  const conversation=path.match(/^\/threads\/([A-Za-z0-9_-]+)(?:\/(notes|read|claim))?$/);

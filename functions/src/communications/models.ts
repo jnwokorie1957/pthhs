@@ -15,7 +15,7 @@ export interface Contact extends Entity {
   candidatePhone:string;phone:string;smsAllowed:boolean;reviewedAt:string;reviewReference:string;
   birthday:string;address:string;candidateAddress:string;addressReviewedAt:string;sourceHash:string;
 }
-export interface Thread extends Entity {contactId:string|null;phone:string;sender:string;lastMessageAt:string;unread:boolean;lastInboundAt?:string}
+export interface Thread extends Entity {contactId:string|null;phone:string;sender:string;lastMessageAt:string;unread:boolean;lastInboundAt?:string;lastInboundId?:string}
 export type MessageState='draft'|'queued'|'claimed'|'accepted'|'delivered'|'failed'|'unknown'|'suppressed'|'received';
 export interface Message extends Entity {
   threadId:string;contactId:string|null;phone:string;sender:string;body:string;direction:'in'|'out';

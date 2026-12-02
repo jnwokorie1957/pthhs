@@ -368,6 +368,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -407,6 +421,13 @@
           {
             "in": "query",
             "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "latest",
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -1192,6 +1213,212 @@
           },
           "409": {
             "description": "Current test/configuration evidence required"
+          }
+        }
+      }
+    },
+    "/team": {
+      "get": {
+        "summary": "List eligible office communications staff.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/threads/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read conversation, associated contact and internal notes.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Update assignment/status/tags with an expected revision.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/threads/{id}/notes": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Add an immutable internal note using key and body.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/threads/{id}/read": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Advance personal read marker using seenAt.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/threads/{id}/claim": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Claim a reply for two minutes or release an owned claim.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/operations": {
+      "get": {
+        "summary": "Read office-hour reply policy.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Revise office-hour reply policy with an expected revision.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/alerts": {
+      "get": {
+        "summary": "Read a bounded page of current reply alerts.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
+          }
+        }
+      }
+    },
+    "/alerts/{id}/acknowledge": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Acknowledge the expected alert revision.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or action required"
           }
         }
       }

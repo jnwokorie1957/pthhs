@@ -74,7 +74,7 @@ window changes. Account limits are not altered by this work.
 
 - [x] 1. Read-only provider connection inspection and fingerprinted designated-number test evidence; real acceptance still requires configured provider access and a handset test.
 - [x] 2. Team inbox ownership, status, notes and reply coordination. Synthetic browser review verified assignment, a private note, a reply claim, and accepted-send transition to waiting.
-- [ ] 3. Reply notifications, acknowledgement and office-hour escalation.
+- [x] 3. Reply notifications, acknowledgement and office-hour escalation. Link-only email is separately gated; uncertain notice submissions are held.
 - [ ] 4. Delivery timeline, actionable diagnostics and recovery.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
 - [ ] 6. Versioned templates, personalization, language and previews.
@@ -82,3 +82,5 @@ window changes. Account limits are not altered by this work.
 - [ ] 8. Purpose preferences, review history and shared opt-out evidence.
 - [ ] 9. Grounded inbox assistant with reviewed drafts and follow-up tasks.
 - [ ] 10. SMS segment estimates, spending controls and operational results.
+
+The expanded communications controller uses Terser compression to retain the existing internal asset budget; public properties stay stable and only its closure-private helper names are shortened.

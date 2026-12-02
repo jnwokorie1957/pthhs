@@ -1,4 +1,4 @@
-export const COMMUNICATIONS_PARAMETERS=Object.freeze(['COMMUNICATIONS_AUTOMATION_ENABLED','COMMUNICATIONS_SMS_ENABLED','COMMUNICATIONS_REPORT_EMAIL_ENABLED']);
+export const COMMUNICATIONS_PARAMETERS=Object.freeze(['COMMUNICATIONS_AUTOMATION_ENABLED','COMMUNICATIONS_SMS_ENABLED','COMMUNICATIONS_REPORT_EMAIL_ENABLED','COMMUNICATIONS_REPLY_EMAIL_ENABLED']);
 export function communicationsEnvironment(release,source){
  const plain=value=>value&&typeof value==='object'&&!Array.isArray(value),exact=(value,keys)=>plain(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
  if(!exact(release,['version','reviewReference','environment'])||release.version!==1||!exact(release.environment,COMMUNICATIONS_PARAMETERS))throw Error('Invalid communications deployment configuration');

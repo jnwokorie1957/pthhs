@@ -1,3 +1,4 @@
+import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
 import {parseGrant,requirePermission} from '../workforce/policy.js';
 import {authorize,CommunicationsError,exact,identifier,object,revision,text,type Actor,type Contact,type Entity,type Thread} from './models.js';
@@ -16,7 +17,8 @@ export async function communicationsTeam(actor:Actor){
   const docs=await getFirestore().collection('workforceStaff').where('offices','array-contains',actor.office).limit(100).get();
   const people=[{id:actor.id,name:'You'}];
   for(const doc of docs.docs){if(doc.id===actor.id)continue;try{const staff={uid:doc.id,grant:parseGrant(doc.data())};requirePermission(staff,'communications.read',actor.office);people.push({id:doc.id,name:doc.id});}catch{/* Assignment never expands staff authority. */}}
-  return people;
+  try{const users=await getAuth().getUsers(people.slice(0,100).map(person=>({uid:person.id})));for(const person of people){if(person.id===actor.id)continue;const user=users.users.find(user=>user.uid===person.id);if(user)person.name=user.displayName||user.email||person.name;}}catch{/* An unavailable profile name does not expand or suppress grants. */}
+  return people.slice(0,100);
 }
 export class Inbox {
   constructor(private service:CommunicationsService,private directory:TeamDirectory=()=>communicationsTeam(service.actor)){}

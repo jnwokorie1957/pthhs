@@ -48,7 +48,7 @@ without sending a message. It never returns secret values or proves phone delive
    When using a Messaging Service, configure its sender pool to use the reviewed
    agency number recorded in Setup; verify the actual sending number in the
    designated-number test. A fixed `from` number is checked before submission.
-9. Use `functions/communications-deployment.json` for the three separately reviewed
+9. Use `functions/communications-deployment.json` for the independently reviewed
    runtime switches. All start false: automation, SMS submission and report email.
    Test/live recipient selection remains a private office setting, independent of
    EVV reminders, matching texts and HHA write approvals.
@@ -103,3 +103,13 @@ before recording it as mailed.
 Every request rechecks current identity and office. Workforce and Primetime
 authorities remain separate. Do not grant broader personnel access to fix a
 missing birthday permission. Consult the source-specific readiness action.
+
+
+Reply alerts use configured office days and hours. Setup controls the response
+and escalation deadlines, escalation staff member and optional notice recipient.
+The queue works without email. COMMUNICATIONS_REPLY_EMAIL_ENABLED is a separate,
+closed-by-default deployment switch; email contains only the protected-workspace
+link. Acknowledgement stops repeat notices at the same stage; a later escalation
+needs a new acknowledgement. Browser notifications require the staff member to
+click Enable and keep the workspace open. STOP/START/HELP messages do not create
+reply-handling alerts. The worker closes alerts after a reply or resolution.
