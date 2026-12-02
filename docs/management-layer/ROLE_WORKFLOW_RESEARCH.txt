@@ -1,15 +1,23 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: December 1, 2026 UTC
+Updated: December 2, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT STAGED IMPLEMENTATION — DECEMBER 1, 2026 UTC
+LATEST SOURCE RESEARCH — DECEMBER 2, 2026 UTC
+Upstream ef1344c adds team inbox ownership, reply alerts, delivery recovery and
+versioned text templates. The appended review maps these communications states
+to role permissions and distinct patient/visit/document evidence. This pass
+inspects staged source and primary guidance; no deployment, provider/tenant UI
+acceptance or new patient/PT bridge is inferred. The earlier P1 client-event
+date defect remains open: its source mapper/report were unchanged by this range.
+
+PREVIOUS STAGED IMPLEMENTATION — DECEMBER 1, 2026 UTC
 PR75 keeps office/staff contact reads in the current search context in both
 portal entries. PR76 separately repairs the backend audit gate's critical
 transitive dependencies. Tests and final CI/scope checks pass; deployments skip.
 No production, patient/PT/source or outgoing-delivery acceptance is inferred.
 See the appended implementation receipt; earlier source observations retain dates.
 
-LATEST RESEARCH — DECEMBER 1, 2026 UTC
+PREVIOUS RESEARCH — DECEMBER 1, 2026 UTC
 The new communications source exposes a reproducible event-date mapping gap:
 discharge changes reuse ServiceStartDate, and reports display that date despite
 selecting events by observed time. The appended synthetic reproduction, exact
@@ -5668,3 +5676,110 @@ changed. No fresh visit clocks/hours were recovered. Original October 24 stays
 resolved by the October 31 reread. January 1, 2027 Central publication and later
 module approval remain; this documentation update makes no deployment or
 authenticated tenant/role acceptance claim.
+
+TEAM INBOX, ACKNOWLEDGEMENTS AND TEMPLATE VERSIONS — DECEMBER 2, 2026 UTC
+Observed source: ef1344c10abb8715261e94c3c19bd05945dd94e0, preserving concurrent
+communications work. Five upstream commits since f89fcc9 add provider inspection,
+team inbox, reply alerts, delivery recovery and reviewed text templates. These
+are staged implementation observations. The upstream implementation document
+reports synthetic browser work; it was not repeated or accepted as production
+or authenticated HHA/patient/PT evidence during this research pass.
+
+Primary sources checked December 2 UTC:
+R84. HHA Family Portal connects each registered family member to specific
+patients, with separate schedule-management permission. Its patient-linked
+messages/announcements retain recipients and history. An SMS contact/thread
+does not establish that portal relationship or access to every attachment.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Family-Portal-S.htm
+R85. HHA clinical documents distinguish required-field completion, clinician
+review, optional office review and reviewer approval; access depends on agency
+permissions and history identifies the people working on the document. These
+clinical stages cannot be supplied by a communications acknowledgement.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Additional-Clinical-E-Doc-P.htm
+R86. Twilio distinguishes submission, carrier acceptance, delivery confirmation
+and channel-specific read receipts. Its delivered status is not evidence that
+the intended person reviewed the content. The vendor's statuses are also not
+identical to every local Primetime queue state; retain the local mapping.
+https://www.twilio.com/docs/messaging/api/message-resource#message-status-values
+
+Observed implementation and exact local records:
+- InboxThread adds open/waiting/resolved, assigneeId, tags, actor-specific
+  readBy and a two-minute replyClaim. Assignment candidates are bounded office
+  staff with communications.read; editing requires manage or send. A read marker
+  and temporary reply claim are separate from assignment and from source care.
+  Filtered lists scan bounded pages; next remains the underlying page cursor.
+- ReplyAlert links threadId, messageId and inboundAt, with stage, due timestamps,
+  assignee and acknowledgement actor/time. Acknowledgement does not resolve the
+  thread; stage advancement clears its earlier acknowledgement. Alerts exclude
+  recognized STOP/START/HELP handling and track the latest actionable inbound.
+  Office-hour deadlines use configured timezone/days; defaults are code defaults,
+  not independently verified agency response commitments. Optional link-only
+  email has its own switch; unknown submission is retained without blind resend.
+- Messaging moves a thread to waiting after an accepted/delivered outbound,
+  while a newer racing inbound retains open. A successful reply can close its
+  reply alert even though the underlying visit/concern still needs office action.
+  Neither waiting nor resolved writes an HHA schedule, EVV exception or document.
+- DeliveryEvent retains message transitions and attempt/provider identifiers.
+  Reviewed replacements remain distinct drafts linked by replacementFor; uncertain
+  attempts cannot be replaced through that action. Messaging.prepare retains an
+  original template context on replacement and validates the pinned version.
+- TextTemplate uses a separate template id/revision, purpose, language, owner,
+  approval actor/time and withdrawnThroughVersion. Message stores templateId,
+  templateVersion, purpose and language. Allowed substitutions are name,
+  firstName and agencyName; language is a label, not automatic translation.
+  Editing creates a draft; an archive barrier prevents withdrawn versions from
+  being reused after later approval. This text-template approval is unrelated
+  to a clinical form template, signed encounter or family-sharing decision.
+
+Immutable source and synthetic-test coverage locations (no new test run claimed):
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/inbox.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/replyAlerts.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/messaging.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/templateModel.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/templates.test.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/delivery.test.ts
+
+Proposed experience and acceptance, not delivered role connections:
+P1 before activating these operator workflows: map the already approved alert/
+exception matrix to actual configured reply policy, office, staff grants and
+recipient evidence. Do not substitute default office hours/deadlines or reopen
+accepted EVV decisions merely because the communications module is new.
+P2 shared-record bridge: carry local thread/message/alert/template identities
+and versions alongside independently verified office/patient/source-visit/case
+and document-instance references. A thread assignee is an office reply owner,
+not automatically the source caregiver, assigned PT or clinical reviewer.
+
+Patient/representative: expose only explicitly shared request status and released
+documents within current patient membership. Do not expose private notes, tags,
+team directory, raw thread history or delivery diagnostics through that bridge.
+PT/staff: retain My day/caseload and exact encounter/form/version permissions;
+reading or acknowledging an inbox item cannot sign or approve a clinical record.
+Office manager: display inbox handling, reply acknowledgement, provider outcome
+and source follow-up separately. Link schedule/authorization/EVV/billing review
+only after target-side entitlement and exact subject/visit checks. Admin/public
+entry remains secure navigation; an outbound link confers no record authority.
+
+Acceptance should cover actor-specific read versus acknowledgement versus
+resolution, new inbound during reply/acknowledgement, claim expiry/competing staff,
+office-hour/weekend/DST boundaries, changed policy and revoked/wrong-office grants.
+Test old/new template versions, archive then reapproval, replacement provenance,
+missing recipient variables and independently reviewed language. Verify unknown
+submission stays held and provider delivery never resolves a source concern,
+clinical review, authorization, paid-hour or billing task. Begin with memory-only
+fixtures; this research authorizes no actual message or operational disposition.
+
+Precise next owner/developer action and limits:
+Use existing approved policy evidence to review actual configured field mappings
+and the scoped staff/recipient/template examples after permitted publication and
+module activation. Identify any unmapped case for its normal owner decision;
+do not change deadlines, grants, sending switches or records during research.
+Current patient/representative, assignment, clinical reviewer/signature and
+document-sharing prerequisites remain. Normal URL-verifiable browser input must
+work before tenant comparison; the December 1 geometry limitation was not retried.
+The mapper/report P1 date correction remains independently developer-ready and
+unfixed in this reviewed source. No fresh HHA clocks, event history or units were
+recovered; original October 24 remains resolved by the October 31 reread.
+Repository/link audit passes for 1,071 tracked files and 660 Markdown links;
+diff whitespace checks pass. No asset/runtime source was changed and no unchanged
+application suite was rerun. January 1, 2027 Central publication,
+release-history controls and separate module/provider acceptance remain intact.

@@ -1,5 +1,14 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [ ] Phase 2 cross-role acceptance: map inbox assignment/read/acknowledgement/
+  waiting/resolved, provider delivery and text-template approval as independent
+  states. Carry thread/message/alert/template-version references with separately
+  authorized patient/visit/case/document links. Test racing inbound, claims,
+  office-hour boundaries, revoked context and withdrawn template replacements;
+  no local communications state may close a clinical/EVV/authorization/billing
+  task. Source `ef1344c` implements communications controls; role/tenant delivery
+  acceptance remains pending. [December 2 research](ROLE_WORKFLOW_RESEARCH.txt).
+
 - [ ] P1 client-change date provenance: a December 1 memory-only source probe
   reproduces discharged events and report rows using ServiceStartDate despite
   a distinct supplied DischargeDate. Inactive events inherit the same unsupported

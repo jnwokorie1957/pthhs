@@ -14,6 +14,15 @@
 
 ## Start here
 
+- [ ] For the new communications operator workflows, map the already approved
+  alert/exception matrix to actual office-hour/deadline, staff/recipient and
+  reviewed-template configuration after permitted publication/module approval.
+  Code defaults do not establish current policy. Keep inbox acknowledgement and
+  resolution separate from source/clinical/financial outcomes; retain existing
+  patient-sharing and reviewer examples. This maps accepted decisions rather
+  than reopening the completed EVV matrix; sending/provider acceptance remains
+  independently gated. [December 2 source review](ROLE_WORKFLOW_RESEARCH.txt).
+
 - [ ] At the existing approved private source review, confirm patient-level
   versus contract-level ServiceStartDate/DischargeDate meanings, date encoding,
   corrections and supported status-effective history before treating client
