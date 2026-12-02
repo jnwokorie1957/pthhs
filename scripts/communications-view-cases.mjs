@@ -8,7 +8,7 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 const contact=name=>({id:name,name,kind:'client',status:'active',source:'office',phone:''});
 const response=(items=[],next=null)=>({ok:true,officeId:'synthetic-office',permissions:['read'],items,next});
 
-function setup(code,read){
+function setup(code,read,reportRows=[]){
  const events=new Map(),calls=[];
  const all=element=>[element,...element.children.flatMap(child=>typeof child==='string'?[]:all(child))];
  let root;
@@ -26,13 +26,14 @@ function setup(code,read){
  }
  root=new Element('div');root.id='communicationsRoot';root.dataset.workforce='true';
  const document={getElementById:id=>all(root).find(item=>item.id===id)||null,createElement:tag=>new Element(tag),addEventListener:(name,action)=>events.set(name,action)};
- const window={workforceApi:async(path,body)=>{calls.push({path,body});assert.equal(body,undefined,'These view regressions may issue GET reads only');if(path.endsWith('/settings'))return{...response(),settings:{timezone:'America/Chicago'}};if(path.includes('/contacts')){const url=new URL(path,'https://synthetic.invalid');return read(url.searchParams.get('q')||'',url.searchParams.get('cursor'));}return response();}};
+ const window={workforceApi:async(path,body)=>{calls.push({path,body});assert.equal(body,undefined,'These view regressions may issue GET reads only');if(path.endsWith('/settings'))return{...response(),settings:{timezone:'America/Chicago'}};if(path.endsWith('/rows'))return response(reportRows);if(path.endsWith('/reports'))return response([{id:'synthetic-report',from:'2026-11-28',to:'2026-11-30',state:'complete',counts:{changes:reportRows.length}}]);if(path.includes('/contacts')){const url=new URL(path,'https://synthetic.invalid');return read(url.searchParams.get('q')||'',url.searchParams.get('cursor'));}return response();}};
  class FormData{constructor(form){this.fields=new Map(all(form).filter(item=>item.name).map(item=>[item.name,item.value]));}get(name){return this.fields.get(name);}}
  vm.runInNewContext(code,{window,document,FormData,URLSearchParams,AbortController,DOMException,Date,Intl});
  const panel=()=>document.getElementById('comms-panel-contacts'),status=()=>all(root).find(item=>item.attributes.role==='status');
  return{root,calls,panel,status,
   emit:(name,detail)=>events.get(name)?.({detail}),
   async open(){events.get('workforce-session')?.({detail:{}});await settle();await document.getElementById('comms-tab-contacts').listeners.get('click')();await settle();},
+  async report(){events.get('workforce-session')?.({detail:{}});await settle();await document.getElementById('comms-tab-reports').listeners.get('click')();await settle();await all(root).find(item=>item.tagName==='BUTTON'&&item.textContent==='Open report').listeners.get('click')();await settle();return document.getElementById('comms-panel-reports');},
   async search(value){const form=all(panel()).find(item=>item.tagName==='FORM');all(form).find(item=>item.name==='q').value=value;form.listeners.get('submit')({preventDefault(){}});await settle();},
   async more(){const more=all(panel()).find(item=>item.tagName==='BUTTON'&&item.textContent==='More contacts');assert.ok(more);const pending=more.listeners.get('click')();await settle();return{pending};}
  };
@@ -40,6 +41,10 @@ function setup(code,read){
 
 for(const file of ['source/primetime/communications.js','public/primetime/communications.js']){
  const code=readFileSync(file,'utf8');
+ test(file+': change report dates distinguish observations, unknown effective dates and unchanged legacy history',async()=>{
+  const rows=[{name:'Current fictional change',category:'changes',detail:'discharged',date:'2026-11-29',dateBasis:'observed',observedAt:'2026-11-29T15:00:00.000Z',effectiveDate:null},{name:'Legacy fictional change',category:'changes',detail:'inactive',date:'2020-01-01'},{name:'Fictional mail task',category:'mail',detail:'prepared',date:'2026-11-30'}],saved=JSON.stringify(rows),view=setup(code,()=>response(),rows),panel=await view.report();
+  assert.match(panel.textContent,/Client changes are selected by observation time/);assert.match(panel.textContent,/discharged · Observed 2026-11-29 · Effective date unknown/);assert.match(panel.textContent,/inactive · Stored date 2020-01-01 · Legacy date unvalidated/);assert.match(panel.textContent,/prepared · 2026-11-30/);assert.equal(JSON.stringify(rows),saved);
+ });
  test(file+': a late contact search cannot replace the newer result',async()=>{
   const first=deferred(),second=deferred(),view=setup(code,q=>q==='first'?first.promise:q==='second'?second.promise:response());await view.open();
   await view.search('first');await view.search('second');second.resolve(response([contact('Current fictional contact')]));await settle();
