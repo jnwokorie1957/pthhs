@@ -79,7 +79,7 @@ window changes. Account limits are not altered by this work.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
 - [x] 6. Versioned templates, personalization, language and previews. Draft/approval/archive history is immutable; archive barriers prevent old wording from being revived.
 - [ ] 7. Indexed office contact search, recipient filters and identity review.
-- [ ] 8. Purpose preferences, review history and shared opt-out evidence.
+- [x] 8. Purpose preferences, review history and shared opt-out evidence. Phone-bound reviews, language-only edits, review queue and signed opt-in handling preserve the shared STOP gate.
 - [ ] 9. Grounded inbox assistant with reviewed drafts and follow-up tasks.
 - [ ] 10. SMS segment estimates, spending controls and operational results.
 

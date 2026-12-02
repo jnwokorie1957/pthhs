@@ -28,7 +28,11 @@ is required for calendar matching, source changes, report counts or API operatio
 | `GET /readiness` | Redacted setup/source/worker status |
 | `POST /readiness/probe` | Check credential access/shape without sending |
 | `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
-| `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
+| `POST /contacts` | Review/create a contact; optional nested `preferences` commits phone and purpose reviews atomically |
+| `GET /contacts/:id/preferences?cursor=…&optOutCursor=…` | Current language/purpose checks, immutable reviews and agency opt-out evidence |
+| `POST /contacts/:id/preferences` | Save revision plus language and/or explicit purpose reviews |
+| `POST /contacts/:id/opt-out` | Record an agency-wide sender/recipient opt-out with reference; never clears one |
+| `GET /preference-reviews?cursor=…` | Contact pages requiring review or expiring within seven days |
 | `GET /threads?cursor=…&view=…&q=…` | Conversations ordered by latest activity; bounded view/search pages |
 | `GET /templates?cursor=…` | Office template library |
 | `POST /templates` | Create/revise a draft: key or id, revision, name, language, purpose, body |
@@ -50,7 +54,7 @@ is required for calendar matching, source changes, report counts or API operatio
 | `POST /threads/:id/read` | Advance personal read marker through seenAt |
 | `POST /threads/:id/claim` | Claim a reply for two minutes; release:true releases it |
 | `GET /threads/:id/messages?cursor=…` | Messages in chronological order |
-| `POST /messages` | Prepare draft: `contactId`, contact `revision`, `body`, unique `key` |
+| `POST /messages` | Prepare draft: `contactId`, contact `revision`, `body`, unique `key`, optional `purpose` |
 | `POST /messages/:id/send` | Submit existing draft/job with expected message `revision` |
 | `POST /messages/:id/cancel` | Suppress an unsent draft/job with expected revision |
 | `POST /messages/:id/reconcile` | Check the existing provider receipt; creates no message |
@@ -86,3 +90,5 @@ Source candidate phone/address fields remain distinct from reviewed values.
 Provider-only `/provider/inbound` and `/provider/status` use signed Twilio form
 requests, not user bearer authentication. They are not general agent write APIs.
 The local walkthrough alone adds `/demo/reply` to simulate an incoming message.
+
+Purpose reviews use general, recognition, welcome or followup. Each entry has allowed, reference and optional expiresOn (office date, or explicit null for no automatic expiry). Server records the reviewer/time and current-number hash. A first purpose review makes other purposes require their own approval. Language-only edits leave reviews unchanged. Existing contacts retain the prior 30-day phone-review rule until purpose reviews exist. STOP overrides every purpose; signed START/UNSTOP or provider OptOutType START may remove that block, without granting a purpose. YES alone never clears it.

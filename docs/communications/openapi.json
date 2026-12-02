@@ -325,6 +325,125 @@
                       "discharged",
                       "unknown"
                     ]
+                  },
+                  "preferences": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "revision"
+                    ],
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "language": {
+                        "type": "string",
+                        "maxLength": 35
+                      },
+                      "reviews": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "general": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "allowed": {
+                                "type": "boolean"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "expiresOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                              }
+                            },
+                            "required": [
+                              "allowed",
+                              "reference"
+                            ]
+                          },
+                          "recognition": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "allowed": {
+                                "type": "boolean"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "expiresOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                              }
+                            },
+                            "required": [
+                              "allowed",
+                              "reference"
+                            ]
+                          },
+                          "welcome": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "allowed": {
+                                "type": "boolean"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "expiresOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                              }
+                            },
+                            "required": [
+                              "allowed",
+                              "reference"
+                            ]
+                          },
+                          "followup": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "allowed": {
+                                "type": "boolean"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "expiresOn": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                              }
+                            },
+                            "required": [
+                              "allowed",
+                              "reference"
+                            ]
+                          }
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -477,6 +596,15 @@
                   },
                   "key": {
                     "type": "string"
+                  },
+                  "purpose": {
+                    "enum": [
+                      "general",
+                      "recognition",
+                      "welcome",
+                      "followup"
+                    ],
+                    "default": "general"
                   }
                 },
                 "required": [
@@ -1673,6 +1801,300 @@
           },
           "409": {
             "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/preference-reviews": {
+      "get": {
+        "summary": "Page contacts due for purpose review",
+        "operationId": "get_preference_reviews",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/contacts/{id}/preferences": {
+      "get": {
+        "summary": "Inspect current permissions and review/opt-out history",
+        "operationId": "get_contacts_id_preferences",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "optOutCursor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record language or explicit purpose permission reviews",
+        "operationId": "post_contacts_id_preferences",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "revision"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "language": {
+                    "type": "string",
+                    "maxLength": 35
+                  },
+                  "reviews": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "general": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowed": {
+                            "type": "boolean"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "expiresOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                          }
+                        },
+                        "required": [
+                          "allowed",
+                          "reference"
+                        ]
+                      },
+                      "recognition": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowed": {
+                            "type": "boolean"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "expiresOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                          }
+                        },
+                        "required": [
+                          "allowed",
+                          "reference"
+                        ]
+                      },
+                      "welcome": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowed": {
+                            "type": "boolean"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "expiresOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                          }
+                        },
+                        "required": [
+                          "allowed",
+                          "reference"
+                        ]
+                      },
+                      "followup": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowed": {
+                            "type": "boolean"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          "expiresOn": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Office date; omit for 30 days or null for explicit no automatic expiry"
+                          }
+                        },
+                        "required": [
+                          "allowed",
+                          "reference"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts/{id}/opt-out": {
+      "post": {
+        "summary": "Record requested agency texting opt-out",
+        "operationId": "post_contacts_id_opt_out",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reference"
+                ],
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
           }
         }
       }

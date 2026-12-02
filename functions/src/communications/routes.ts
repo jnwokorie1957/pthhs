@@ -1,3 +1,4 @@
+import {Preferences} from './preferences.js';
 import {Templates} from './templates.js';
 import {Delivery} from './delivery.js';
 import {OfficeOperations} from './operationsPolicy.js';
@@ -18,6 +19,9 @@ import type {Store} from './store.js';
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const preferences=new Preferences(service);
+ if(method==='GET'&&path==='/preference-reviews'){exact(data,['cursor']);return {ok:true,...await preferences.reviewQueue(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ const preference=path.match(/^\/contacts\/([A-Za-z0-9_-]+)\/(preferences|opt-out)$/);if(preference){const id=preference[1]!;if(method==='GET'&&preference[2]==='preferences'){exact(data,['cursor','optOutCursor']);return {ok:true,...await preferences.detail(id,data.cursor===undefined?undefined:identifier(data.cursor),data.optOutCursor===undefined?undefined:identifier(data.optOutCursor))}}if(method==='POST')return preference[2]==='preferences'?{ok:true,preferences:await preferences.save(id,data)}:{ok:true,...await preferences.recordOptOut(id,data)};}
  const templates=new Templates(service);
  if(method==='GET'&&path==='/templates'){exact(data,['cursor']);return {ok:true,...await templates.list(data.cursor===undefined?undefined:identifier(data.cursor))}}
  if(method==='POST'&&path==='/templates')return {ok:true,template:await templates.save(data)};

@@ -41,7 +41,7 @@ export async function communicationsProviderHttp(req:Request,res:Response,path:s
   const actor:Actor={id:'twilio',office,permissions:['read','send']},messaging=new Messaging(new CommunicationsService(store,actor));
   if(path==='/inbound'){
    if(normalizeUsPhone(form.To??'')!==settings.senderNumber)throw new CommunicationsError('provider_sender_mismatch',403);
-   await messaging.incoming({sid:form.MessageSid!,account:config.accountSid,from:form.From??'',to:form.To??'',body:text(form.Body??'',1600),...(form.OptOutType?{optOutType:form.OptOutType}:{})});
+   await messaging.incoming({verification:'twilio-signature',sid:form.MessageSid!,account:config.accountSid,from:form.From??'',to:form.To??'',body:text(form.Body??'',1600),...(form.OptOutType?{optOutType:form.OptOutType}:{})});
    res.status(200).type('text/xml').send('<?xml version="1.0" encoding="UTF-8"?><Response/>');
   }else{
    const message=await store.get<Message>(office,'messages',id);if(!message||normalizeUsPhone(form.To??'')!==message.phone||normalizeUsPhone(form.From??'')!==message.sender)throw new CommunicationsError('provider_message_mismatch',403);
