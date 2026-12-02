@@ -30,6 +30,10 @@ is required for calendar matching, source changes, report counts or API operatio
 | `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
 | `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
 | `GET /threads?cursor=…&view=…&q=…` | Conversations ordered by latest activity; bounded view/search pages |
+| `GET /delivery?view=attention&cursor=…` | Outgoing delivery diagnostics over bounded pages |
+| `GET /delivery/:id?cursor=…` | Recorded transition/check history and current contact |
+| `POST /delivery/:id/replacement` | Prepare a separate reviewed draft: contactRevision, key, reason |
+| `POST /delivery/:id/expire` | Hold an expired claimed attempt as unknown; expected revision required |
 | `GET /operations` / `POST /operations` | Read or revise office-hour reply policy with expected revision |
 | `GET /alerts?cursor=…` | Current reply alert page |
 | `POST /alerts/:id/acknowledge` | Acknowledge the current alert revision |

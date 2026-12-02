@@ -75,7 +75,7 @@ window changes. Account limits are not altered by this work.
 - [x] 1. Read-only provider connection inspection and fingerprinted designated-number test evidence; real acceptance still requires configured provider access and a handset test.
 - [x] 2. Team inbox ownership, status, notes and reply coordination. Synthetic browser review verified assignment, a private note, a reply claim, and accepted-send transition to waiting.
 - [x] 3. Reply notifications, acknowledgement and office-hour escalation. Link-only email is separately gated; uncertain notice submissions are held.
-- [ ] 4. Delivery timeline, actionable diagnostics and recovery.
+- [x] 4. Delivery timeline, actionable diagnostics and recovery. Replacements preserve the original failed attempt and require a review; uncertain attempts cannot be replaced.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
 - [ ] 6. Versioned templates, personalization, language and previews.
 - [ ] 7. Indexed office contact search, recipient filters and identity review.
@@ -84,3 +84,5 @@ window changes. Account limits are not altered by this work.
 - [ ] 10. SMS segment estimates, spending controls and operational results.
 
 The expanded communications controller uses Terser compression to retain the existing internal asset budget; public properties stay stable and only its closure-private helper names are shortened.
+
+Phase 2 operator workflows use a bounded 565 KB raw / 150 KB gzip internal-app allowance. The 110 KB per-file cap and marketing allowances remain unchanged; no external runtime is added.

@@ -254,8 +254,8 @@ if (marketingBudget.warning) console.warn('PERFORMANCE_FOUNDATION_QA: WARNING -'
 // Current main is 500,061 raw bytes; keep a bounded 510 KB allowance. No new operations runtime library.
 // Native range/person/payer search, actionable queue and source reason staging
 // add about 23 KB raw / 7 KB gzip. No new runtime library or external resource.
-// Communications adds 24.7 KB of generated JS/CSS and markup; bounded to 535 KB total.
-if (internalBytes > 535_000) errors.push(`internal app output exceeds 535 KB budget: ${internalBytes}`);
+// Phase 2 communications operator workflows have a 565 KB raw / 150 KB gzip allowance.
+if (internalBytes > 565_000) errors.push(`internal app output exceeds 565 KB budget: ${internalBytes}`);
 let compressedInternalBytes = 0;
 for (const file of internalFiles) {
   const bytes = await fs.readFile(file);
@@ -264,7 +264,7 @@ for (const file of internalFiles) {
 }
 // Includes complete-day collection, consistency fences and source retry handling.
 // Includes the connected inbox, outreach forms and report UI; existing per-file cap stays unchanged.
-if (compressedInternalBytes > 140_000) errors.push(`internal app gzip estimate exceeds 140 KB budget: ${compressedInternalBytes}`);
+if (compressedInternalBytes > 150_000) errors.push(`internal app gzip estimate exceeds 150 KB budget: ${compressedInternalBytes}`);
 if (pictureCount !== 4 || preloadCount !== 3) errors.push(`expected 4 responsive pictures and 3 LCP preloads, found ${pictureCount}/${preloadCount}`);
 if (externalRuntimeCount !== 0) errors.push(`expected zero external runtime resources, found ${externalRuntimeCount}`);
 

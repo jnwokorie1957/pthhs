@@ -351,7 +351,11 @@ export class TwilioRestAdapter implements NotificationDeliveryAdapter {
       // A status lookup failure says nothing about delivery of an existing message.
       // Preserve its receipt so a later lookup or signed callback can resolve it.
       if (!response.ok && existingProviderId) return { state: "unknown", providerId: existingProviderId, errorCode: "provider_http_" + response.status };
-      if (!response.ok && [400, 401, 403, 404, 422, 429].includes(response.status)) return { state: "failed", providerId: null, errorCode: "provider_http_" + response.status };
+      if (!response.ok && [400, 401, 403, 404, 422, 429].includes(response.status)) {
+        let errorCode = "provider_http_" + response.status;
+        try { const raw = await response.text(); if (raw.length <= 64000) { const code = JSON.parse(raw)?.code; if (/^\d{1,8}$/.test(String(code))) errorCode = "twilio_" + code; } } catch { /* Preserve a known HTTP rejection without returning its body. */ }
+        return { state: "failed", providerId: null, errorCode };
+      }
       const text = await response.text();
       if (text.length > 64_000) return { state: "unknown", providerId: existingProviderId, errorCode: "provider_response_invalid" };
       let body: Record<string, unknown>;

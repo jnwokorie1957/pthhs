@@ -1422,6 +1422,100 @@
           }
         }
       }
+    },
+    "/delivery": {
+      "get": {
+        "summary": "Read bounded outgoing delivery diagnostics.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or reviewed attempt required"
+          }
+        }
+      }
+    },
+    "/delivery/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read delivery transition/check history.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or reviewed attempt required"
+          }
+        }
+      }
+    },
+    "/delivery/{id}/replacement": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Prepare a separate draft after reviewing a known failed/suppressed attempt.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or reviewed attempt required"
+          }
+        }
+      }
+    },
+    "/delivery/{id}/expire": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Hold an expired claimed attempt as unknown.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision or reviewed attempt required"
+          }
+        }
+      }
     }
   }
 }
