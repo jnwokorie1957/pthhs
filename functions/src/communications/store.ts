@@ -9,7 +9,8 @@ export interface Store {
   page<T>(office:string,collection:string,after?:string,limit?:number,order?:string,direction?:'asc'|'desc',filter?:{field:string;value:string}):Promise<Page<T>>;
   transaction<T>(office:string,action:(tx:Transaction)=>Promise<T>):Promise<T>;
 }
-function collectionName(value:string){if(!/^[a-zA-Z][a-zA-Z0-9_]{0,90}$/.test(value))throw new CommunicationsError('invalid_communications_collection');return value}
+// Per-record collections include validated IDs, which can contain hyphens.
+function collectionName(value:string){if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,199}$/.test(value))throw new CommunicationsError('invalid_communications_collection');return value}
 export function audit(tx:Transaction,actor:string,action:string,target:string,at:string){const id=randomUUID();tx.put('audit',id,{id,actor,action,target,at})}
 export function changed<T extends Entity>(prior:T|null,expected:number,next:T):T{if((prior?.revision??0)!==expected)throw new CommunicationsError('communications_revision_conflict',409);return {...next,revision:expected+1}}
 export class FirestoreCommunicationsStore implements Store {

@@ -1516,6 +1516,166 @@
           }
         }
       }
+    },
+    "/templates": {
+      "get": {
+        "summary": "Read office template library.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create/revise a draft template.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/templates/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read current template and immutable version history.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/templates/{id}/approve": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Approve the expected current revision.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/templates/{id}/archive": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Withdraw this template and earlier versions.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/templates/{id}/preview": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Render an explicit template revision for a contact or example.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
+    },
+    "/templates/{id}/prepare": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Prepare an approved version for a reviewed contact.",
+        "responses": {
+          "200": {
+            "description": "Scoped result"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "409": {
+            "description": "Current revision and approved wording required"
+          }
+        }
+      }
     }
   }
 }

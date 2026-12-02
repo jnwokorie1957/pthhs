@@ -1,3 +1,4 @@
+import {Templates} from './templates.js';
 import {Delivery} from './delivery.js';
 import {OfficeOperations} from './operationsPolicy.js';
 import {ReplyAlerts} from './replyAlerts.js';
@@ -17,6 +18,10 @@ import type {Store} from './store.js';
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const templates=new Templates(service);
+ if(method==='GET'&&path==='/templates'){exact(data,['cursor']);return {ok:true,...await templates.list(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='POST'&&path==='/templates')return {ok:true,template:await templates.save(data)};
+ const templateItem=path.match(/^\/templates\/([A-Za-z0-9_-]+)(?:\/(approve|archive|preview|prepare))?$/);if(templateItem){const id=templateItem[1]!;if(method==='GET'&&!templateItem[2]){exact(data,['cursor']);return {ok:true,...await templates.detail(id,data.cursor===undefined?undefined:identifier(data.cursor))}}if(method==='POST'){if(templateItem[2]==='approve'||templateItem[2]==='archive')return {ok:true,template:await templates.review(id,data,templateItem[2])};if(templateItem[2]==='preview')return {ok:true,...await templates.preview(id,data)};if(templateItem[2]==='prepare')return {ok:true,message:await templates.prepare(id,data)};}}
  const delivery=new Delivery(service);
  if(method==='GET'&&path==='/delivery'){exact(data,['cursor','view']);return {ok:true,...await delivery.page(data.cursor===undefined?undefined:identifier(data.cursor),data.view===undefined?'attention':text(data.view,20))}}
  const deliveryItem=path.match(/^\/delivery\/([A-Za-z0-9_-]+)(?:\/(replacement|expire))?$/);if(deliveryItem){const id=deliveryItem[1]!;if(method==='GET'&&!deliveryItem[2]){exact(data,['cursor']);return {ok:true,...await delivery.detail(id,data.cursor===undefined?undefined:identifier(data.cursor))}}if(method==='POST'&&deliveryItem[2]==='replacement')return {ok:true,message:await delivery.replacement(id,data)};if(method==='POST'&&deliveryItem[2]==='expire'){exact(data,['revision']);return {ok:true,message:await messaging.expireClaim(id,revision(data.revision))}}}

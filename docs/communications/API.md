@@ -30,6 +30,12 @@ is required for calendar matching, source changes, report counts or API operatio
 | `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
 | `POST /contacts` | Review/create a contact; expected revision prevents lost edits |
 | `GET /threads?cursor=…&view=…&q=…` | Conversations ordered by latest activity; bounded view/search pages |
+| `GET /templates?cursor=…` | Office template library |
+| `POST /templates` | Create/revise a draft: key or id, revision, name, language, purpose, body |
+| `GET /templates/:id?cursor=…` | Current template and immutable version history |
+| `POST /templates/:id/approve` / `archive` | Review the current revision; withdrawal blocks earlier versions |
+| `POST /templates/:id/preview` | Render an explicit version for contactId or an example |
+| `POST /templates/:id/prepare` | Prepare a reviewed version: revision, contactId, contactRevision, key |
 | `GET /delivery?view=attention&cursor=…` | Outgoing delivery diagnostics over bounded pages |
 | `GET /delivery/:id?cursor=…` | Recorded transition/check history and current contact |
 | `POST /delivery/:id/replacement` | Prepare a separate reviewed draft: contactRevision, key, reason |

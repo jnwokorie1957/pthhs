@@ -77,7 +77,7 @@ window changes. Account limits are not altered by this work.
 - [x] 3. Reply notifications, acknowledgement and office-hour escalation. Link-only email is separately gated; uncertain notice submissions are held.
 - [x] 4. Delivery timeline, actionable diagnostics and recovery. Replacements preserve the original failed attempt and require a review; uncertain attempts cannot be replaced.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
-- [ ] 6. Versioned templates, personalization, language and previews.
+- [x] 6. Versioned templates, personalization, language and previews. Draft/approval/archive history is immutable; archive barriers prevent old wording from being revived.
 - [ ] 7. Indexed office contact search, recipient filters and identity review.
 - [ ] 8. Purpose preferences, review history and shared opt-out evidence.
 - [ ] 9. Grounded inbox assistant with reviewed drafts and follow-up tasks.

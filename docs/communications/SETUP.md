@@ -113,3 +113,12 @@ link. Acknowledgement stops repeat notices at the same stage; a later escalation
 needs a new acknowledgement. Browser notifications require the staff member to
 click Enable and keep the workspace open. STOP/START/HELP messages do not create
 reply-handling alerts. The worker closes alerts after a reply or resolution.
+
+
+Templates have explicit language, purpose and owner fields. Save creates a draft;
+approval records a new immutable version. Preview the selected version against
+an actual recipient before preparing a message. Missing names and unsupported
+variables hold preparation. Editing an approved template creates a new draft;
+existing prepared messages keep their approved version. Archiving withdraws all
+versions through that revision, including after later edits or reapproval.
+No translation is generated or assumed by the template library.
