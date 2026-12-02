@@ -1,7 +1,7 @@
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
 import {parseGrant,requirePermission} from '../workforce/policy.js';
-import {authorize,CommunicationsError,exact,identifier,object,revision,text,type Actor,type Contact,type Entity,type Thread} from './models.js';
+import {authorize,CommunicationsError,exact,hash,identifier,object,revision,text,type Actor,type Contact,type Entity,type Thread} from './models.js';
 import {audit,changed} from './store.js';
 import {CommunicationsService} from './service.js';
 
@@ -13,6 +13,7 @@ export interface InboxThread extends Thread {
 export interface InternalNote extends Entity {body:string;createdBy:string}
 export type TeamDirectory=()=>Promise<{id:string;name:string}[]>;
 export function assertReplyClaim(thread:InboxThread|null,actor:Actor,now:Date){if(thread?.replyClaim&&thread.replyClaim.actorId!==actor.id&&Date.parse(thread.replyClaim.until)>now.getTime())throw new CommunicationsError('conversation_reply_claimed',409)}
+export function assertContactIdentity(thread:Thread|null,contact:Contact,links:{ids:string[]}|null){if(links&&links.ids.length>1&&(thread?.contactId!==contact.id||thread.identityReview?.phoneHash!==hash(contact.phone)))throw new CommunicationsError('shared_phone_identity_review',409)}
 export async function communicationsTeam(actor:Actor){
   const docs=await getFirestore().collection('workforceStaff').where('offices','array-contains',actor.office).limit(100).get();
   const people=[{id:actor.id,name:'You'}];

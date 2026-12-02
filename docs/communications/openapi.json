@@ -254,7 +254,52 @@
               "type": "string",
               "maxLength": 160
             },
-            "description": "Case-insensitive name/phone search over bounded pages. Preserve q with each cursor and continue until next is null."
+            "description": "Accent-insensitive name word prefixes or contiguous phone digits (at least three); preserve all filters/cursor. indexComplete reports legacy coverage."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "caregiver",
+                "client",
+                "professional"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "active",
+                "inactive",
+                "discharged",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "schema": {
+              "enum": [
+                "general",
+                "recognition",
+                "welcome",
+                "followup"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "eligible",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           }
         ]
       },
@@ -2093,6 +2138,272 @@
                     "maxLength": 500
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts/{id}": {
+      "get": {
+        "summary": "Fetch current office contact",
+        "operationId": "get_contacts_id",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/contacts/{id}/conversation": {
+      "post": {
+        "summary": "Open/create conversation without sending",
+        "operationId": "post_contacts_id_conversation",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contact-index": {
+      "get": {
+        "summary": "Inspect legacy search backfill status",
+        "operationId": "get_contact_index",
+        "x-permission": "read",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        }
+      }
+    },
+    "/contact-index/advance": {
+      "post": {
+        "summary": "Advance bounded legacy search backfill",
+        "operationId": "post_contact_index_advance",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {},
+                "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipients/preview": {
+      "post": {
+        "summary": "Review current selected recipient eligibility",
+        "operationId": "post_recipients_preview",
+        "x-permission": "send",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "purpose": {
+                    "enum": [
+                      "general",
+                      "recognition",
+                      "welcome",
+                      "followup"
+                    ]
+                  }
+                },
+                "required": [
+                  "ids",
+                  "purpose"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads/{id}/associate": {
+      "post": {
+        "summary": "Review current shared-phone identity",
+        "operationId": "post_threads_id_associate",
+        "x-permission": "manage",
+        "responses": {
+          "200": {
+            "description": "JSON result with ok=true"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Current identity, role, mode or office does not authorize this action"
+          },
+          "409": {
+            "description": "Stale revision, changed source or existing attempt needs reconciliation"
+          },
+          "423": {
+            "description": "Reviewed configuration or workflow is not enabled"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "contactId": {
+                    "type": "string"
+                  },
+                  "contactRevision": {
+                    "type": "integer"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "revision",
+                  "contactId",
+                  "contactRevision",
+                  "reference"
+                ]
               }
             }
           }

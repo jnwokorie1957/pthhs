@@ -27,7 +27,12 @@ is required for calendar matching, source changes, report counts or API operatio
 | `POST /settings` | Reviewed configuration with expected `revision` |
 | `GET /readiness` | Redacted setup/source/worker status |
 | `POST /readiness/probe` | Check credential access/shape without sending |
-| `GET /contacts?q=…&cursor=…` | Name/phone search over bounded contact pages; keep `q` with each cursor |
+| `GET /contacts?q=…&cursor=…` | Indexed name-prefix/phone-digit search; optional kind, status, purpose, eligible filters; preserve parameters with each cursor |
+| `GET /contacts/:id` | Fetch a current contact directly |
+| `POST /contacts/:id/conversation` | Open/create the phone conversation without sending |
+| `GET /contact-index` / `POST /contact-index/advance` | Inspect or advance resumable legacy contact indexing |
+| `POST /recipients/preview` | Review up to 100 ids for a purpose; checks current permission, STOP, duplicates and identity |
+| `POST /threads/:id/associate` | Review phone/contact identity with thread revision, contactId, contactRevision and reference |
 | `POST /contacts` | Review/create a contact; optional nested `preferences` commits phone and purpose reviews atomically |
 | `GET /contacts/:id/preferences?cursor=…&optOutCursor=…` | Current language/purpose checks, immutable reviews and agency opt-out evidence |
 | `POST /contacts/:id/preferences` | Save revision plus language and/or explicit purpose reviews |
@@ -92,3 +97,5 @@ requests, not user bearer authentication. They are not general agent write APIs.
 The local walkthrough alone adds `/demo/reply` to simulate an incoming message.
 
 Purpose reviews use general, recognition, welcome or followup. Each entry has allowed, reference and optional expiresOn (office date, or explicit null for no automatic expiry). Server records the reviewer/time and current-number hash. A first purpose review makes other purposes require their own approval. Language-only edits leave reviews unchanged. Existing contacts retain the prior 30-day phone-review rule until purpose reviews exist. STOP overrides every purpose; signed START/UNSTOP or provider OptOutType START may remove that block, without granting a purpose. YES alone never clears it.
+
+Contact search uses normalized word prefixes and contiguous phone fragments of at least three digits. Its bounded index pages return indexComplete; continue indexing before claiming office-wide coverage. Filters can yield empty pages with continuation. Contact/source edits update tokens atomically; unchanged tokens avoid extra writes. No birthday or address is indexed. Recipient previews are a current snapshot, and dispatch rechecks permission and shared-phone identity. A reviewed association requires the exact current phone and sender and remains attached to subsequent replies while that number/link still matches.

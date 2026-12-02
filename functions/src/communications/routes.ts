@@ -1,3 +1,4 @@
+import {Contacts} from './contacts.js';
 import {Preferences} from './preferences.js';
 import {Templates} from './templates.js';
 import {Delivery} from './delivery.js';
@@ -19,6 +20,13 @@ import type {Store} from './store.js';
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const contacts=new Contacts(service);
+ if(path==='/contact-index'&&method==='GET'){exact(data,[]);return {ok:true,index:await contacts.indexStatus()}}
+ if(path==='/contact-index/advance'&&method==='POST'){exact(data,[]);return {ok:true,index:await contacts.advanceIndex()}}
+ if(path==='/recipients/preview'&&method==='POST')return {ok:true,...await contacts.preview(data)};
+ const contactItem=path.match(/^\/contacts\/([A-Za-z0-9_-]+)$/);if(method==='GET'&&contactItem){exact(data,[]);return {ok:true,contact:await contacts.detail(contactItem[1]!)}}
+ const startConversation=path.match(/^\/contacts\/([A-Za-z0-9_-]+)\/conversation$/);if(method==='POST'&&startConversation){exact(data,[]);return {ok:true,thread:await contacts.conversation(startConversation[1]!)}}
+ const association=path.match(/^\/threads\/([A-Za-z0-9_-]+)\/associate$/);if(method==='POST'&&association)return {ok:true,thread:await contacts.associate(association[1]!,data)};
  const preferences=new Preferences(service);
  if(method==='GET'&&path==='/preference-reviews'){exact(data,['cursor']);return {ok:true,...await preferences.reviewQueue(data.cursor===undefined?undefined:identifier(data.cursor))}}
  const preference=path.match(/^\/contacts\/([A-Za-z0-9_-]+)\/(preferences|opt-out)$/);if(preference){const id=preference[1]!;if(method==='GET'&&preference[2]==='preferences'){exact(data,['cursor','optOutCursor']);return {ok:true,...await preferences.detail(id,data.cursor===undefined?undefined:identifier(data.cursor),data.optOutCursor===undefined?undefined:identifier(data.optOutCursor))}}if(method==='POST')return preference[2]==='preferences'?{ok:true,preferences:await preferences.save(id,data)}:{ok:true,...await preferences.recordOptOut(id,data)};}
@@ -47,7 +55,7 @@ export async function communicationsRoute(store:Store,actor:Actor,method:string,
  if(method==='POST'&&path==='/readiness/probe'){exact(data,[]);return {ok:true,...await readiness(service,workspace,true)}}
  if(method==='GET'&&path==='/settings'){exact(data,[]);return {ok:true,settings:await service.settings()}}
  if(method==='POST'&&path==='/settings')return {ok:true,settings:await service.configure(data)};
- if(method==='GET'&&path==='/contacts'){exact(data,['cursor','q']);if(data.cursor!==undefined&&typeof data.cursor!=='string')throw new CommunicationsError('invalid_communications_cursor');return {ok:true,...await service.contacts(data.cursor as string|undefined,data.q===undefined?'':text(data.q,160))}}
+ if(method==='GET'&&path==='/contacts'){exact(data,['cursor','q','kind','status','purpose','eligible']);if(data.eligible!==undefined&&!['true','false'].includes(String(data.eligible)))throw new CommunicationsError('invalid_contact_filter');if(data.cursor!==undefined&&typeof data.cursor!=='string')throw new CommunicationsError('invalid_communications_cursor');return {ok:true,...await service.contacts(data.cursor as string|undefined,data.q===undefined?'':text(data.q,160),{kind:data.kind===undefined?undefined:text(data.kind,30),status:data.status===undefined?undefined:text(data.status,30),purpose:data.purpose===undefined?undefined:text(data.purpose,30),eligible:data.eligible==='true'})}}
  if(method==='POST'&&path==='/contacts')return {ok:true,contact:await service.saveContact(data)};
  if(method==='GET'&&path==='/birthdays'){exact(data,['cursor']);return {ok:true,...await outreach.birthdays(data.cursor===undefined?undefined:identifier(data.cursor))}}
  if(method==='POST'&&path==='/birthdays/plan'){exact(data,['cursor']);return {ok:true,...await outreach.plan(data.cursor===undefined?undefined:identifier(data.cursor))}}

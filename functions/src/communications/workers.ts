@@ -1,3 +1,4 @@
+import {Contacts} from './contacts.js';
 import {ReplyAlerts} from './replyAlerts.js';
 import {authorize,CommunicationsError,hash,type Actor,type Entity,type Message} from './models.js';
 import {CommunicationsService} from './service.js';
@@ -14,6 +15,7 @@ export async function tickCommunications(store:Store,actor:Actor,workspace:Sourc
  const attempt=async(step:string,action:()=>Promise<void>)=>{try{await action()}catch(error){state.errors.push({step,code:error instanceof CommunicationsError?error.code:'operation_deferred'})}};
  try{
   const kinds:SyncKind[]=[];if(settings.recognitionEnabled)kinds.push('caregivers');if(settings.clientMonitoringEnabled)kinds.push('clients','referrals');if(kinds.length){const kind=kinds[state.sourceIndex%kinds.length]!;await attempt('source_'+kind,async()=>{await new SourceSync(service,workspace).run(kind,kind==='caregivers'?200:3)});state.sourceIndex++}
+  await attempt('contact_index',async()=>{await new Contacts(service).advanceIndex()});
   const outreach=new Outreach(service,workspace);
   if(settings.recognitionEnabled)await attempt('birthdays',async()=>{const result=await outreach.plan(state.birthdayCursor??undefined,3);state.birthdayCursor=result.next;if(result.issues.length)state.errors.push({step:'birthdays',code:'birthday_contacts_need_review'})});
   if(settings.clientMonitoringEnabled)await attempt('mail',async()=>{state.mailCursor=(await outreach.collectMailTasks(state.mailCursor??undefined)).next});

@@ -78,7 +78,7 @@ window changes. Account limits are not altered by this work.
 - [x] 4. Delivery timeline, actionable diagnostics and recovery. Replacements preserve the original failed attempt and require a review; uncertain attempts cannot be replaced.
 - [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
 - [x] 6. Versioned templates, personalization, language and previews. Draft/approval/archive history is immutable; archive barriers prevent old wording from being revived.
-- [ ] 7. Indexed office contact search, recipient filters and identity review.
+- [x] 7. Indexed office contact search, recipient filters and identity review. Atomic index maintenance and resumable backfill expose incomplete coverage; shared-phone sends require reviewed identity.
 - [x] 8. Purpose preferences, review history and shared opt-out evidence. Phone-bound reviews, language-only edits, review queue and signed opt-in handling preserve the shared STOP gate.
 - [ ] 9. Grounded inbox assistant with reviewed drafts and follow-up tasks.
 - [ ] 10. SMS segment estimates, spending controls and operational results.
