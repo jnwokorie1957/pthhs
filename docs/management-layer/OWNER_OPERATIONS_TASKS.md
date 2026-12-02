@@ -14,6 +14,13 @@
 
 ## Start here
 
+- [ ] After permitted publication and communications access approval, include
+  approved test reports in read-only office/staff acceptance: newer report
+  selection, Back during paging, current versus old errors and sign-out clearing.
+  The staged view guard establishes no source-record or clinical/financial
+  acceptance and does not authorize a real build or send.
+  [Implementation and remaining acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
+
 - [ ] For the new communications operator workflows, map the already approved
   alert/exception matrix to actual office-hour/deadline, staff/recipient and
   reviewed-template configuration after permitted publication/module approval.

@@ -1,5 +1,17 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] Weekly report navigation context guard implemented locally: superseded
+  list/detail/page reads and failures cannot replace the current report view.
+  Leaving a build stops subsequent page requests while already submitted work
+  may finish. Ten regressions fail before; all 24 controller and 806 root tests
+  pass, along with assets/performance/audit. Normal PR/release evidence pending;
+  no deployment or real report action is claimed.
+  [Scope and acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
+- [ ] After permitted publication and communications access approval, verify
+  exact served report controller and synthetic selection/Back/paging/error/
+  session-clear cases. Retain report-date provenance and independent source,
+  clinical/financial, role-sharing and sending gates.
+
 - [ ] Before a visit-linked reminder bridge, distinguish the local message
   calendar from source appointments/caseload and obtain exact office/patient/
   visit/request/revision/recipient linkage plus owner-approved expiry/overdue

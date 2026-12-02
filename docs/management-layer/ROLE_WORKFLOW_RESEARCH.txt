@@ -2,6 +2,15 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 2, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT REPORT VIEW GUARD — DECEMBER 2, 2026 UTC
+Synthetic office/staff report navigation exposed stale selection, paging and
+error races, plus build continuation after leaving a report. A bounded context
+guard is implemented locally; ten failing-before cases now pass, all 24
+controller and 806 root tests pass, and asset/performance/audit checks pass.
+Normal PR/scope evidence is pending. Production acceptance remains gated by
+January publication and communications approval. No patient/PT link or HHA time
+recovery is established. See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md.
+
 CURRENT STAGED DATE CORRECTION — DECEMBER 2, 2026 UTC
 PR77/b647299 implements the P1 conservative client-event date correction:
 effective dates remain unknown; new report rows label office observation dates
