@@ -39,6 +39,15 @@ is required for calendar matching, source changes, report counts or API operatio
 | `POST /contacts/:id/opt-out` | Record an agency-wide sender/recipient opt-out with reference; never clears one |
 | `GET /preference-reviews?cursor=…` | Contact pages requiring review or expiring within seven days |
 | `GET /threads?cursor=…&view=…&q=…` | Conversations ordered by latest activity; bounded view/search pages |
+| `GET /workflows?cursor=…` / `POST /workflows` | Reviewed one-time schedules, source-event welcomes and unanswered follow-ups |
+| `GET /workflows/:id` / `POST /workflows/:id/preview` | Current schedule and exact personalized recipient preview |
+| `POST /workflows/:id/approve` | revision plus previewHash; requires manage and send authority |
+| `POST /workflows/:id/pause`, `resume`, `cancel` | Revision-checked operational controls |
+| `POST /workflows/:id/queue` | Queue up to three approved jobs for this schedule, idempotently |
+| `POST /workflows/advance` | Worker continuation across schedules; preserve returned cursor |
+| `GET /workflow-calendar?cursor=…` | Due-time ordered scheduled and authorized birthday job records |
+| `GET /workflow-triggers?kind=messages|events&cursor=…` | Page accepted outbound messages or verified new-contact events |
+| `GET /workflow-policy` / `POST /workflow-policy` | Automatic recipient daily cap and minimum interval |
 | `GET /templates?cursor=…` | Office template library |
 | `POST /templates` | Create/revise a draft: key or id, revision, name, language, purpose, body |
 | `GET /templates/:id?cursor=…` | Current template and immutable version history |
@@ -99,3 +108,7 @@ The local walkthrough alone adds `/demo/reply` to simulate an incoming message.
 Purpose reviews use general, recognition, welcome or followup. Each entry has allowed, reference and optional expiresOn (office date, or explicit null for no automatic expiry). Server records the reviewer/time and current-number hash. A first purpose review makes other purposes require their own approval. Language-only edits leave reviews unchanged. Existing contacts retain the prior 30-day phone-review rule until purpose reviews exist. STOP overrides every purpose; signed START/UNSTOP or provider OptOutType START may remove that block, without granting a purpose. YES alone never clears it.
 
 Contact search uses normalized word prefixes and contiguous phone fragments of at least three digits. Its bounded index pages return indexComplete; continue indexing before claiming office-wide coverage. Filters can yield empty pages with continuation. Contact/source edits update tokens atomically; unchanged tokens avoid extra writes. No birthday or address is indexed. Recipient previews are a current snapshot, and dispatch rechecks permission and shared-phone identity. A reviewed association requires the exact current phone and sender and remains attached to subsequent replies while that number/link still matches.
+
+A workflow draft supplies key (or id), revision, name, kind (scheduled/welcome/followup), templateId, templateVersion, contactIds (1–40), office date and time. Welcome/followup require exactly one recipient plus sourceEventId/triggerMessageId respectively. Approval recomputes and matches previewHash, freezes each rendered body/number, and pins the approved template version. Welcome events must identify the same new client/professional; follow-ups require an accepted/delivered message and stop after a reply. These are explicitly reviewed individual enrollments, not automatic enrollment of every new contact. Each workflow/contact has one stable job key across retries or revisions. Changed approved previews hold planning. Editing an API draft requires renewed approval; an existing attempted job is never replaced automatically.
+
+Scheduled jobs honor office hours and current language/permission/identity checks at claim and immediately before submission. Pausing holds queued work and cancelling withdraws it; accepted/unknown attempts remain reconcilable. The existing birthday planner retains its birthday-day/time and yearly idempotency, including weekend recognition, and is not duplicated. Frequency defaults are three automatic texts per number per office day, at least 60 minutes apart; allowed policy ranges are 1–10 per day and 0–1440 minutes. Claims reserve the slot atomically. Unknown/expired claims retain it, known not-submitted attempts release it, and the minimum interval also checks the prior office day. Explicit staff replies are outside the automatic limit.

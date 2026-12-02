@@ -1,3 +1,4 @@
+import {Workflows} from './workflows.js';
 import {Contacts} from './contacts.js';
 import {Preferences} from './preferences.js';
 import {Templates} from './templates.js';
@@ -20,6 +21,15 @@ import type {Store} from './store.js';
 export async function communicationsRoute(store:Store,actor:Actor,method:string,path:string,input:unknown,transport?:()=>Promise<NotificationDeliveryAdapter>,workspace?:SourceWorkspace,options?:{connectionInspector?:ConnectionInspector;teamDirectory?:TeamDirectory}){
  const service=new CommunicationsService(store,actor),messaging=new Messaging(service,transport),outreach=new Outreach(service,workspace),reports=new Reports(service),data=object(input??{});
  if(method==='GET')await authorize(actor,'read');
+ const workflows=new Workflows(service);
+ if(method==='GET'&&path==='/workflow-triggers'){exact(data,['kind','cursor']);return {ok:true,...await workflows.triggers(text(data.kind,20),data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='GET'&&path==='/workflow-policy'){exact(data,[]);return {ok:true,policy:await workflows.policy()}}
+ if(method==='POST'&&path==='/workflow-policy')return {ok:true,policy:await workflows.savePolicy(data)};
+ if(method==='GET'&&path==='/workflows'){exact(data,['cursor']);return {ok:true,...await workflows.list(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='POST'&&path==='/workflows')return {ok:true,workflow:await workflows.save(data)};
+ if(method==='POST'&&path==='/workflows/advance'){exact(data,['cursor']);return {ok:true,...await workflows.advance(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ if(method==='GET'&&path==='/workflow-calendar'){exact(data,['cursor']);return {ok:true,...await workflows.calendar(data.cursor===undefined?undefined:identifier(data.cursor))}}
+ const workflowItem=path.match(/^\/workflows\/([A-Za-z0-9_-]+)(?:\/(preview|approve|pause|resume|cancel|queue))?$/);if(workflowItem){const id=workflowItem[1]!;if(method==='GET'&&!workflowItem[2]){exact(data,[]);return {ok:true,workflow:await workflows.detail(id)}}if(method==='POST'){if(workflowItem[2]==='queue'){exact(data,[]);return {ok:true,...await workflows.advance(undefined,id)}}if(workflowItem[2]==='preview'){exact(data,[]);return {ok:true,...await workflows.preview(id)}}if(['approve','pause','resume','cancel'].includes(workflowItem[2]??''))return {ok:true,workflow:await workflows.review(id,data,workflowItem[2] as 'approve'|'pause'|'resume'|'cancel')};}}
  const contacts=new Contacts(service);
  if(path==='/contact-index'&&method==='GET'){exact(data,[]);return {ok:true,index:await contacts.indexStatus()}}
  if(path==='/contact-index/advance'&&method==='POST'){exact(data,[]);return {ok:true,index:await contacts.advanceIndex()}}
