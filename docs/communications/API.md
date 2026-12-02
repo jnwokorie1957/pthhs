@@ -81,6 +81,17 @@ coverage. An empty page with a continuation is not a whole-office empty result.
 Source sync and birthday planning may need several requests; keep their returned
 progress. Never substitute a partial visit-page cache for the client baseline.
 
+New change-report rows use the office-local day of `observedAt` as `date`, with
+`dateBasis: "observed"`, the original `observedAt`, and `effectiveDate: null`.
+The report's `[from, to)` window selects observations; it is not an effective-date
+census. Neither `GetPatientChangesV2Info/ServiceStartDate` nor `/DischargeDate`
+is automatically interpreted as an event's effective date. Current source event
+categories and configured status mappings are unchanged by this date correction.
+Legacy rows without `dateBasis` retain their stored date and display it as
+unvalidated. Existing events and completed reports are not rewritten or rebuilt;
+starting the same closed report period still returns its existing stored report.
+See [date provenance and acceptance](CLIENT_EVENT_DATES_2026-12-02.md).
+
 Draft keys are idempotent for the authenticated actor and office. Reusing a key
 with changed content is rejected. A send consumes the message revision and claims
 one attempt. Returned states include draft, queued, claimed, accepted, delivered,
