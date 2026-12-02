@@ -15,12 +15,12 @@ export interface Contact extends Entity {
   candidatePhone:string;phone:string;smsAllowed:boolean;reviewedAt:string;reviewReference:string;
   birthday:string;address:string;candidateAddress:string;addressReviewedAt:string;sourceHash:string;
 }
-export interface Thread extends Entity {contactId:string|null;phone:string;sender:string;lastMessageAt:string;unread:boolean;lastInboundAt?:string;lastInboundId?:string;identityReview?:{actorId:string;reference:string;phoneHash:string;reviewedAt:string}}
+export interface Thread extends Entity {contactId:string|null;phone:string;sender:string;lastMessageAt:string;unread:boolean;lastInboundAt?:string;lastInboundId?:string;pendingFollowups?:string[];identityReview?:{actorId:string;reference:string;phoneHash:string;reviewedAt:string}}
 export type MessageState='draft'|'queued'|'claimed'|'accepted'|'delivered'|'failed'|'unknown'|'suppressed'|'received';
 export interface Message extends Entity {
   threadId:string;contactId:string|null;phone:string;sender:string;body:string;direction:'in'|'out';
   state:MessageState;kind:'manual'|'birthday';dueAt:string;attemptId:string|null;providerId:string|null;
-  error:string|null;leaseUntil:string|null;createdBy:string;templateRevision:number|null;occurrence:string|null;attemptedAt?:string;replacementFor?:string;replacementReason?:string;templateId?:string;templateVersion?:number;purpose?:'general'|'recognition'|'welcome'|'followup';language?:string;
+  error:string|null;leaseUntil:string|null;createdBy:string;templateRevision:number|null;occurrence:string|null;attemptedAt?:string;replacementFor?:string;replacementReason?:string;templateId?:string;templateVersion?:number;purpose?:'general'|'recognition'|'welcome'|'followup';language?:string;workflowId?:string;workflowVersion?:number;frequencyKey?:string;
 }
 export interface SourceEvent extends Entity {contactId:string;kind:'baseline'|'newly_observed'|'admitted'|'inactive'|'discharged'|'updated';effectiveDate:string|null;observedAt:string;sourceHash:string;name:string;contactKind:Contact['kind']}
 export interface MailTask extends Entity {contactId:string;eventId:string;name:string;address:string;body:string;state:'needs_review'|'ready'|'prepared'|'mailed'|'cancelled';assignee:string;note:string}

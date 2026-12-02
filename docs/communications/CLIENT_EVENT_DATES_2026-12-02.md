@@ -41,9 +41,9 @@ Validation on December 2, 2026 UTC:
 - All 12 focused source/report tests and ten controller cases pass. A 25-hour
   Central daylight-saving period tests both included/excluded midnight edges;
   original events, counts and repeat-change deduplication remain intact.
-- TypeScript, all 1,112 backend tests and all 792 root tests across 47 files pass.
+- TypeScript, all 1,116 backend tests and all 792 root tests across 47 files pass.
   Generated assets and performance checks pass with existing allowances. Both
-  portal entries reference communications version `04202174a1b2`.
+  portal entries reference communications version `4b946c435eb2`.
 
 The previously isolated control proof
 [46225743350](https://github.com/jnwokorie1957/pthhs/actions/runs/46225743350)

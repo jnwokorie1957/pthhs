@@ -76,7 +76,7 @@ window changes. Account limits are not altered by this work.
 - [x] 2. Team inbox ownership, status, notes and reply coordination. Synthetic browser review verified assignment, a private note, a reply claim, and accepted-send transition to waiting.
 - [x] 3. Reply notifications, acknowledgement and office-hour escalation. Link-only email is separately gated; uncertain notice submissions are held.
 - [x] 4. Delivery timeline, actionable diagnostics and recovery. Replacements preserve the original failed attempt and require a review; uncertain attempts cannot be replaced.
-- [ ] 5. Scheduled workflows, approvals, calendar and frequency controls.
+- [x] 5. Scheduled workflows, approvals, calendar and frequency controls. Exact recipient previews pin approved wording; reviewed welcomes/follow-ups, immediate queued follow-up cancellation on replies, pause/cancel and automatic frequency reservations reuse the existing delivery and birthday engines.
 - [x] 6. Versioned templates, personalization, language and previews. Draft/approval/archive history is immutable; archive barriers prevent old wording from being revived.
 - [x] 7. Indexed office contact search, recipient filters and identity review. Atomic index maintenance and resumable backfill expose incomplete coverage; shared-phone sends require reviewed identity.
 - [x] 8. Purpose preferences, review history and shared opt-out evidence. Phone-bound reviews, language-only edits, review queue and signed opt-in handling preserve the shared STOP gate.
@@ -86,3 +86,5 @@ window changes. Account limits are not altered by this work.
 The expanded communications controller uses Terser compression to retain the existing internal asset budget; public properties stay stable and only its closure-private helper names are shortened.
 
 Phase 2 operator workflows use a bounded 565 KB raw / 150 KB gzip internal-app allowance. The 110 KB per-file cap and marketing allowances remain unchanged; no external runtime is added.
+
+Paused at the user’s December 1 request after pushing the schedule checkpoint. Eight improvements are implemented; 9 (reviewed grounded inbox assistant) and 10 (SMS estimates, spending controls and operational results) remain. Latest usage check was 99% consumed with no reset detected. Validation: all 42 communications tests passed at integration, followed by 9 focused messaging/worker/workflow tests after immediate cancellation was added; 13 asset checks and performance checks passed. Synthetic browser review verified approved wording, exact recipient preview, approval, queue and calendar. No live provider send, deployment or account-limit change was performed.
