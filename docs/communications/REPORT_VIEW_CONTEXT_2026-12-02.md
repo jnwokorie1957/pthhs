@@ -23,6 +23,8 @@ Validation on December 2, 2026:
   those permit only an empty-body advance for one fictional report.
 - All 806 root tests across 47 discovered files pass. The existing asset suite
   imports these cases; no runner or release-control changes are needed.
+- TypeScript and all 1,116 backend tests also pass locally. Backend source is
+  unchanged; local results do not replace the normal two-job CI requirement.
 - Asset consistency, performance limits and repository audit pass. Both portal
   entries reference communications version `4558192a3b18`.
 - No backend, dependency, API path, permission, source mapping or sending control
@@ -41,5 +43,35 @@ test reports. Build continuation is covered synthetically; this work does not
 authorize a real report build. Patient/PT/source-record connections, HHA time
 recovery and clinical/financial interpretation remain separate dependencies.
 
-Normal PR quality and main-push scope evidence will be appended after review.
-No production acceptance is claimed by local tests or skipped deployment jobs.
+## Review and external CI blocker
+
+[PR78](https://github.com/jnwokorie1957/pthhs/pull/78) contains the implementation
+at `d73064272203cd2fb318c9fd54908ffc03926251` plus this evidence update. The PR is
+unmerged. At 16:38 UTC no pull-request or manual quality run had registered for
+that application source. A single normal `quality.yml` dispatch was accepted
+with HTTP 204 at 16:37 UTC for the verified branch; no release workflow was
+requested and no run or successful check is inferred from that response.
+
+GitHub's [December 2 Actions/Webhooks incident](https://www.githubstatus.com/incidents/121bhnw0ptrb)
+started at 16:26 UTC. Its 16:34 update reports Actions partial outage and Webhooks
+degraded performance, including workflow delays. This overlaps the absent PR
+runs; the exact repository-specific cause is not independently established.
+The workflow itself is active. The connector has no dispatch operation, so the
+single quality-only dispatch used the existing noninteractive Git credential;
+no credential, raw response or private record was logged or committed. Normal
+browser navigation to the workflow was not verified and no UI workflow control
+was activated.
+
+Next developer action after GitHub recovery: inspect queued PR/manual runs and
+their exact source SHAs, require both Repository quality jobs to pass for the
+current PR head, and inspect any failure before retrying. Do not repeatedly
+dispatch, merge based on local results, or bypass the quality gate. Then use the
+normal merge/main-push scope verification and verify all publication jobs remain
+held. Main-push scope and authenticated production acceptance are still pending;
+no new owner policy or immediate operational decision is needed.
+
+Public delivery at 16:33 UTC: /primetime is 200 with page/header noindex and
+no-cache; the unauthenticated session endpoint is 401 with no-store/noindex.
+The served shell has no communications.js reference and that asset is 404.
+This is an unpublished module, not a broken referenced production asset or
+production acceptance. The January hold remains unchanged.

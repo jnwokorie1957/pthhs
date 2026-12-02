@@ -5,9 +5,12 @@ Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 CURRENT REPORT VIEW GUARD — DECEMBER 2, 2026 UTC
 Synthetic office/staff report navigation exposed stale selection, paging and
 error races, plus build continuation after leaving a report. A bounded context
-guard is implemented locally; ten failing-before cases now pass, all 24
-controller and 806 root tests pass, and asset/performance/audit checks pass.
-Normal PR/scope evidence is pending. Production acceptance remains gated by
+guard is in unmerged PR78; ten failing-before cases now pass, all 24 controller,
+806 root and 1,116 backend tests pass, and TypeScript/assets/performance/audit
+checks pass. GitHub's December 2 Actions/Webhooks incident overlaps absent CI
+runs; one normal quality dispatch is accepted but no run/check success is
+claimed. Require both jobs at the current PR head after recovery before merge
+and main-push scope verification. Production acceptance remains gated by
 January publication and communications approval. No patient/PT link or HHA time
 recovery is established. See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md.
 

@@ -1,12 +1,19 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] Weekly report navigation context guard implemented locally: superseded
+- [x] Weekly report navigation context guard implemented in unmerged PR78:
+  superseded
   list/detail/page reads and failures cannot replace the current report view.
   Leaving a build stops subsequent page requests while already submitted work
   may finish. Ten regressions fail before; all 24 controller and 806 root tests
-  pass, along with assets/performance/audit. Normal PR/release evidence pending;
-  no deployment or real report action is claimed.
+  pass, along with TypeScript, 1,116 backend tests and assets/performance/audit.
+  GitHub's December 2 Actions/Webhooks incident overlaps absent CI runs; one
+  quality dispatch was accepted, not completed. No deployment or real report
+  action is claimed.
   [Scope and acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
+- [ ] After GitHub recovery, inspect queued PR78/manual quality runs, verify
+  both quality jobs against the current PR head, investigate failures before
+  retrying, then perform normal merge/main-push scope verification. Keep the
+  January publication hold; local passes and dispatch acceptance are not CI.
 - [ ] After permitted publication and communications access approval, verify
   exact served report controller and synthetic selection/Back/paging/error/
   session-clear cases. Retain report-date provenance and independent source,
