@@ -9,7 +9,15 @@ The owner confirmed this four-release plan on November 22, 2026. Each release ha
 | **3 · Admissions and authorizations** | Review authorizations, complete admission forms, collect signatures and retrieve the completed documents from encrypted storage. | Confirm payer and member linkage, effective dates, encrypted retrieval, signature completeness and corrected-copy handling with approved office roles. |
 | **4 · Billing and remittances** | Prepare billing handoffs and reconcile incoming TMHP or payer 835 remittances to claims and outstanding balances. | Establish the authorized trading-partner connection, reconcile a test remittance including adjustments, and approve the exception and duplicate-handling process before live use. |
 
-A later release needs a separate owner decision. February and March are planning estimates. Dates alone do not expand access. Automated caregiver matching can follow Phase 2 once mileage, hours and contact preferences are verified. Finance integration work is deferred to Phase 4.
+A later release needs a separate owner decision. February and March are planning estimates. Dates alone do not expand access. Automated caregiver matching can follow Phase 2 once mileage, hours and contact preferences are verified. Claims posting and balance reconciliation are scheduled for Phase 4.
+
+## Eligibility and 835 routing decision, December 3, 2026
+
+Keep HHAeXchange as the agency’s designated 835 remittance recipient. Enroll the private staff portal for 270/271 Medicaid eligibility checks for a member’s date of service. Finish the applicable eligibility paperwork once TMHP confirms the filing party, submitter type and provider link. Leave ER&S redirection and link removal unselected. An authorized representative signs the completed forms. [TMHP trading-partner agreement](https://www.tmhp.com/sites/default/files/Electronic%20Data%20Interchange%20Trading%20Partner%20Agreement.pdf) · [TMHP long-term-care linking form](https://www.tmhp.com/sites/default/files/F00091_Submitter_ID_Link_Form.pdf)
+
+The agency can prepare a read-only view of HHA-sourced 835 copies alongside eligibility. Phase 2 or Phase 3 are candidates for the viewer. HHA documents a file export under **Admin → File Processing → Remittances** for supported linked contracts. Primetime’s account has that tab. An automated feed for this agency and its payer coverage still need vendor confirmation. [HHAeXchange Texas 835 export instructions](https://knowledge.hhaexchange.com/texas/Content/Documentation/Billing/Bill-N-837-Claim-Files-Linked.htm)
+
+Before releasing the viewer, test an approved sample from each participating payer, including a repeat import. Verify office-scoped finance permissions, encrypted storage and an audit of who imported or viewed each file. The 835 describes how the payer processed a claim, including payments, adjustments and denials. Eligibility status comes from the separately verified 271 for the requested date.
 
 ## Recruiting access and owner preview
 

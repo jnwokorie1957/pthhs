@@ -1,3 +1,4 @@
+import { eligibilityRoute, refreshRosterPage } from '../eligibility/runtime.js';
 import {smsOptedOut} from '../communications/smsPreferences.js';
 import { workforceCommunicationsHttp } from '../communications/staffHttp.js';
 import {resources} from "../portalResources.js";
@@ -377,6 +378,11 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       }
     }
     if(path.startsWith('/staff/communications/')){await recentWorkforceIdentity(req);await workforceCommunicationsHttp(req,res,path.slice('/staff/communications'.length),uid,hhaWorkspace());return;}
+    if (path.startsWith('/staff/eligibility/')) {
+      await recentWorkforceIdentity(req);
+      res.json(await eligibilityRoute(path,req,uid,hhaWorkspace));
+      return;
+    }
     if(path==='/staff/admission-packets/search'||path.startsWith('/staff/admission-packets/')){await recentWorkforceIdentity(req);const packets=new AdmissionPackets();if(path==='/staff/admission-packets/search'&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=1000){res.json(await packets.list(uid,req.body.office,req.body.memberId,req.body.after));return;}const packet=path.match(/^\/staff\/admission-packets\/([a-zA-Z0-9_-]{1,128})(\/pdf)?$/);if(packet){if(req.method==='GET'){if(packet[2]){res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="admission-packet.pdf"');res.set('Content-Security-Policy','sandbox');res.send(await packets.pdf(uid,packet[1]!));return;}res.json(await packets.get(uid,packet[1]!));return;}if(req.method==='POST'&&!packet[2]&&req.is('application/json')&&req.rawBody.length<=4000){res.json(await packets.create(uid,packet[1]!,req.body));return;}}throw new WorkforceError(400,'invalid_request');}
     if(path==='/staff/admission-templates'||path.startsWith('/staff/admission-templates/')){await recentWorkforceIdentity(req);const library=new AdmissionLibrary();if(path==='/staff/admission-templates'){if(req.method==='GET'&&typeof req.query.office==='string'){res.json(await library.list(uid,req.query.office));return;}if(req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=16_000_000){res.json(await library.upload(uid,req.body));return;}}const match=path.match(/^\/staff\/admission-templates\/([a-zA-Z0-9_-]{1,193})(\/pdf)?$/);if(match&&req.method==='GET'){if(match[2]){res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="admission-template.pdf"');res.set('Content-Security-Policy','sandbox');res.send(await library.get(uid,match[1]!,true));return;}res.json(await library.get(uid,match[1]!));return;}throw new WorkforceError(400,'invalid_request');}
     if(path==='/staff/activity'&&req.method==='GET'){await recentWorkforceIdentity(req);res.json(await new StaffActivity(()=>store.actor(uid)).list(String(req.query.stream||'opportunities'),typeof req.query.after==='string'?req.query.after:undefined));return;}
@@ -705,4 +711,9 @@ export const workforceLicenseReminders=process.env.PRIMETIME_API_ONLY_DEPLOY==='
 export const workforceOpportunityMatching=process.env.PRIMETIME_API_ONLY_DEPLOY==='true'?undefined:onSchedule({region:'us-central1',schedule:'* 8-18 * * *',timeZone:'America/Chicago',timeoutSeconds:120,memory:'512MiB',maxInstances:1,retryCount:0,secrets:[hhaCredentials]},async()=>{
  if(staffEnabled.value()!=='true'||publicEnabled.value()!=='true'||hhaPortalApproved.value()!=='true'||hhaDataApproved.value()!=='true'||matchingMapsApproved.value()!=='true')return;
  await matching().tick();
+});
+
+export const workforceEligibilityRoster=process.env.PRIMETIME_API_ONLY_DEPLOY==='true'?undefined:onSchedule({region:'us-central1',schedule:'every 1 minutes',timeZone:'America/Chicago',timeoutSeconds:55,memory:'256MiB',maxInstances:1,concurrency:1,retryCount:0,secrets:[hhaCredentials]},async()=>{
+ if(staffEnabled.value()!=='true'||hhaPortalApproved.value()!=='true'||hhaDataApproved.value()!=='true')return;
+ try {await refreshRosterPage(()=>hhaWorkspace('background'));} catch {console.warn('eligibility_roster_unavailable');}
 });

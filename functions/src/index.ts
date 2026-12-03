@@ -1,5 +1,5 @@
 import { getFirestore } from 'firebase-admin/firestore';
-export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, workforceLicenseReminders, workforceDocumentDecrypt, workforceApplicationMail, workforceHhaApplications } from "./workforce/http.js";
+export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, workforceLicenseReminders, workforceDocumentDecrypt, workforceApplicationMail, workforceHhaApplications, workforceEligibilityRoster } from "./workforce/http.js";
 import { submitLinkedScheduleCreation, LINKED_SCHEDULE_EVIDENCE_VERIFIER_AVAILABLE } from "./operations/linkedScheduleCreations.js";
 import { collectionActionAllowed } from "./auth/workflowPermissions.js";
 import { communicationsHttp } from "./communications/http.js";
@@ -389,3 +389,5 @@ export const primetimeApi = onRequest(
     response.status(404).json({ error: "not_found" });
   },
 );
+
+export { workforceEligibilityMonthly, workforceEligibilityWorker } from './eligibility/runtime.js';

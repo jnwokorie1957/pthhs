@@ -1,8 +1,9 @@
-(()=>{const e=e=>document.getElementById(e),t=[...document.querySelectorAll("[data-manager-panel]")],a=[...document.querySelectorAll("[data-manager-go]")],n={communications:["Communications","Messages, recognition and office follow-through."],clients:["Clients","Find member information and prepare forms."],activity:["Activity history","See who recorded changes and when."],fieldvisits:["Field Visits","Complete client visits and collect signatures securely."],applicants:["Applicants","Review submitted applications and job-related qualifications."],authorizations:["Authorizations","Track expiration dates and payer renewal follow-up."],overview:["Home","Your next actions and workforce activity."],accounts:["Caregivers","Find a caregiver and review their records."],applications:["Applications","Review each application, one step at a time."],opportunities:["Opportunities","Prepare and publish openings for your next great caregiver."],access:["Settings & access","Keep the right people connected to the right work."]};let r=null,o=0;const i=e=>r?.grant.permissions.includes(e);
+(()=>{const e=e=>document.getElementById(e),t=[...document.querySelectorAll("[data-manager-panel]")],a=[...document.querySelectorAll("[data-manager-go]")],n={communications:["Communications","Messages, recognition and office follow-through."],eligibility:["Medicaid eligibility","Check coverage for a date of service."],clients:["Clients","Find member information and prepare forms."],activity:["Activity history","See who recorded changes and when."],fieldvisits:["Field Visits","Complete client visits and collect signatures securely."],applicants:["Applicants","Review submitted applications and job-related qualifications."],authorizations:["Authorizations","Track expiration dates and payer renewal follow-up."],overview:["Home","Your next actions and workforce activity."],accounts:["Caregivers","Find a caregiver and review their records."],applications:["Applications","Review each application, one step at a time."],opportunities:["Opportunities","Prepare and publish openings for your next great caregiver."],access:["Settings & access","Keep the right people connected to the right work."]};let r=null,o=0;const i=e=>r?.grant.permissions.includes(e);
 const s = view => {
   const role = r?.grant.role;
   switch (view) {
     case 'communications': return i('communications.read');
+    case 'eligibility': return r?.release?.modules?.includes('eligibility') && i('eligibility.read');
     case 'clients': return i('field_visits.manage')||i('authorizations.manage');
     case 'activity': return r?.grant.active === true && (!r.release || r.release.modules.includes('activity'));
     case 'overview': return r?.grant.active !== false;
@@ -39,7 +40,17 @@ const s = view => {
       if (sequence === o) teamStatus.textContent = error.message;
     }
   }
+async function openEligibility(session) {
+  const panel=document.getElementById('eligibility-panel');
+  try {
+    await import(panel.dataset.script);
+    if(r===session && !panel.closest('section').hidden && s('eligibility')) await window.WorkforceEligibility.open(session);
+  } catch {
+    if(r===session && !panel.closest('section').hidden) document.getElementById('session-status').textContent='Eligibility could not be loaded. Open it again to retry.';
+  }
+}
 function c(a,writeHistory=true){if(!r||!n[a]||!s(a))return!1;
+if(a==='eligibility')openEligibility(r);
 document.body?.classList.remove("manager-record-focus");
 window.WorkforcePersonnel?.cancelRecordRequests?.();
 if(writeHistory)window.WorkforceStaffNavigation?.set(a);

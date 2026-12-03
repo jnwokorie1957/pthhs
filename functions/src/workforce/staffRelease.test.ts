@@ -24,3 +24,14 @@ test('assignment schedules require Phase 2 approval in all release modes',()=>{
 test('later modules need explicit separate approval; unknown names and date passage never release them',()=>{
  const configuration={...env,WORKFORCE_STAFF_LATER_MODULES_APPROVED:'forms,unknown'};const a=actor();assert(staffRouteReleased(a,'/staff/field-visits',STAFF_PHASE_ONE_AT,configuration));assert(!staffRouteReleased(a,'/staff/authorizations',Date.parse('2028-01-01'),configuration));assert(!staffRouteReleased(a,'/staff/unknown',STAFF_PHASE_ONE_AT,configuration));assert(staffRelease(a,STAFF_PHASE_ONE_AT,{}).permission('field_visits.manage'));
 });
+
+test('eligibility routes and grants require explicit separate approval including owner preview',()=>{
+ for(const role of ['owner','office'] as const){
+  const a=actor(role);
+  for(const closed of [env,{}, {...env,WORKFORCE_STAFF_LATER_MODULES_APPROVED:'authorizations'}]){
+   assert.equal(staffRouteReleased(a,'/staff/eligibility/query',STAFF_PHASE_ONE_AT,closed),false);
+   assert.equal(releasedStaffActor(a,STAFF_PHASE_ONE_AT,closed).grant.permissions.includes('eligibility.verify'),false);
+  }
+  assert.equal(staffRouteReleased(a,'/staff/eligibility/query',STAFF_PHASE_ONE_AT,{...env,WORKFORCE_STAFF_LATER_MODULES_APPROVED:'eligibility'}),true);
+ }
+});

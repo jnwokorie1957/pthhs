@@ -227,7 +227,13 @@ for (const file of workforceFiles) workforceGzip += gzipSync(await fs.readFile(f
 // Persistent packets, member linking and password confirmation retain readable sources and
 // compact served controllers. Measured 370,060 raw / 125,750 gzip; no new runtime library.
   // Includes the on-demand Phase 2 assignment schedule editor and calendar.
-  if (workforceBytes > 393_000 || workforceGzip > 134_000) errors.push(`workforce output exceeds 393 KB raw / 134 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
+  // This later-phase script downloads only when authorized staff open the eligibility screen.
+const eligibilityJs=await fs.readFile(path.join(publicDir,'assets/workforce-eligibility.js'));
+const eligibilityGzip=gzipSync(eligibilityJs).length;
+if(eligibilityJs.length>16_500||eligibilityGzip>6_000)errors.push('On-demand eligibility module exceeds 16.5 KB raw / 6 KB gzip');
+const staffHtml=await fs.readFile(path.join(publicDir,'primetime/workforce.html'),'utf8');
+if(/<script[^>]+src="[^"]*workforce-eligibility/.test(staffHtml))errors.push('Eligibility must load on demand');
+if (workforceBytes-eligibilityJs.length > 393_000 || workforceGzip-eligibilityGzip > 134_000) errors.push(`workforce output exceeds 393 KB raw / 134 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
 // Lazy-loaded, self-hosted PDF/OCR libraries and English data are bounded separately.
 const readerFiles=publicFiles.filter(file=>path.relative(publicDir,file).replaceAll(path.sep,'/').startsWith('assets/authorization-reader/'));
 const readerBytes=(await Promise.all(readerFiles.map(file=>fs.stat(file)))).reduce((sum,stat)=>sum+stat.size,0);
