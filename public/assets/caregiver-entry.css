@@ -68,3 +68,68 @@
 .cg-preview .cg-card>label {display:block;margin-block:1rem}
 .cg-preview .cg-card>label input {display:block;box-sizing:border-box;margin-top:.35rem;width:100%;padding:.65rem .8rem;border:1px solid #839c8f;border-radius:8px;font:inherit}
 .caregiver-portal .cg-dialog .cg-verification button.btn-primary {color:white!important;box-shadow:none!important;text-shadow:none}
+
+/* Orientation checklist */
+.orientation-card .policy-document {
+  --orientation-ink: #163e4a;
+  --orientation-teal: #176c69;
+  --orientation-rule: #d8e4e5;
+  --initials-width: clamp(3.45rem, 12%, 5.5rem);
+  max-width: none;
+  margin: 0;
+  color: var(--orientation-ink);
+  container-type: inline-size;
+}
+.orientation-card:has(.policy-title-button[aria-expanded="true"]) > h3 {
+  margin-bottom: 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #ccdcdd;
+}
+.orientation-progress {padding: 1rem 0 1.35rem}
+.orientation-progress .orientation-prompt {margin: 0 0 .65rem; font-size: 1rem; line-height: 1.4}
+.orientation-progress .orientation-meter {display: flex; align-items: center; gap: .8rem}
+.orientation-meter progress {
+  appearance: none; border: 0; border-radius: 0;
+  height: 3px; width: 6rem; max-width: 30%; background: #dce8e6; color: var(--orientation-teal);
+}
+.orientation-meter progress::-webkit-progress-bar {background: #dce8e6}
+.orientation-meter progress::-webkit-progress-value {background: var(--orientation-teal)}
+.orientation-meter progress::-moz-progress-bar {background: var(--orientation-teal)}
+.orientation-count {font-size: .875rem; font-weight: 600; color: var(--orientation-teal); font-variant-numeric: tabular-nums}
+.orientation-columns, .orientation-card .orientation-list > li {
+  display: grid; grid-template-columns: minmax(0,1fr) var(--initials-width); align-items: center; column-gap: clamp(.65rem, 3%, 1.5rem);
+}
+.orientation-columns {padding: 0 0 .55rem; border-bottom: 2px solid #93adae; color: #385860}
+.orientation-columns h4, .orientation-columns .orientation-initials-heading {
+  margin: 0; color: inherit; font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.35;
+}
+.orientation-initials-heading {text-align: center}
+.orientation-card ol.orientation-list {margin: 0; padding: 0; list-style: none}
+.orientation-card .orientation-list > li {margin: 0; padding: .4rem 0; min-height: 3.5rem; border-bottom: 1px solid var(--orientation-rule)}
+.orientation-topic {display: grid; grid-template-columns: 1.45rem minmax(0,1fr); gap: .4rem; align-items: baseline; line-height: 1.45; font-size: 1rem}
+.orientation-number {color: #536f75; font-size: .86rem; font-variant-numeric: tabular-nums}
+.orientation-card .orientation-initials {display: block; margin: 0; width: 100%}
+.orientation-card .orientation-initials input {
+  appearance: none; display: block; box-sizing: border-box; margin: 0; padding: .35rem .1rem .1rem; width: 100%;
+  min-width: 0; min-height: 44px; font: inherit; font-size: 1rem; font-weight: 600;
+  text-align: center; letter-spacing: .06em; color: #154b55;
+  background: transparent; border: 0; border-radius: 0; border-bottom: 1.5px solid #657e83; box-shadow: none;
+}
+.orientation-card .orientation-initials input:focus-visible {
+  outline: none; border-bottom: 3px solid #096a78; background: linear-gradient(to top, #e8f5f4, transparent 65%);
+}
+@media (forced-colors: active) {
+  .orientation-card .orientation-initials input:focus-visible {outline: 2px solid Highlight; outline-offset: 1px}
+}
+#caregiver-summary .orientation-initials input.required-missing {border: 0 !important; border-bottom: 3px solid #b42318 !important; background: #fff5f4 !important}
+.orientation-card .orientation-record {margin: 1.25rem 0 0; color: #455e65; font-size: .93rem; line-height: 1.5}
+.orientation-card .orientation-record p {margin: .5rem 0}
+.orientation-card .orientation-record .policy-company {color: #455e65; font-size: .83rem; text-transform: none; letter-spacing: 0}
+.orientation-card .orientation-record .policy-note {padding: 0; border: 0; background: transparent; font: inherit}
+.orientation-card:has(.policy-title-button[aria-expanded="true"]) > .application-check {
+  margin: 1rem 0 0; padding-top: 1rem; border-top: 1px solid #ccdcdd; align-items: center;
+}
+@container (max-width: 19rem) {
+  .orientation-topic {grid-template-columns: 1.15rem minmax(0,1fr); gap: .26rem; font-size: .96rem}
+  .orientation-columns, .orientation-card .orientation-list > li {column-gap: .7rem}
+}

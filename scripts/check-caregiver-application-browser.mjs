@@ -141,8 +141,13 @@ try{
       if(index===17){assert(await check.isDisabled());await card.getByRole('radio',{name:'Decline'}).check();}
       if(index===19){
         const inputs=card.locator('.orientation-initials input');assert.equal(await inputs.count(),11);assert(await check.isDisabled());
+        const count=card.locator('.orientation-count');
+        assert.equal(await count.innerText(),'0 of 11 initialed');
+        const boxes=await inputs.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();const style=getComputedStyle(node);return {left:r.left,height:r.height,topBorder:style.borderTopWidth,bottom:style.borderBottomWidth};}));
+        assert(boxes.every(box=>Math.abs(box.left-boxes[0].left)<1 && box.height>=44 && box.topBorder==='0px' && parseFloat(box.bottom)>0));
         for(let i=0;i<11;i++){assert(await check.isDisabled());await inputs.nth(i).fill('SA');}
-        await check.check();await inputs.first().fill('');assert(await check.isDisabled());assert(!await check.isChecked());
+        assert.equal(await count.innerText(),'11 of 11 initialed');
+        await check.check();await inputs.first().fill('');assert.equal(await count.innerText(),'10 of 11 initialed');assert(await check.isDisabled());assert(!await check.isChecked());
         await inputs.first().fill('SA');
       }else assert.equal(await card.locator('.orientation-initials').count(),0);
       assert(await check.isEnabled());await check.check();

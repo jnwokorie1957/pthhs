@@ -14,6 +14,47 @@
       } else { list = null; target.append(text(line.startsWith('## ') ? 'h4' : 'p', line.replace(/^## /, ''))); }
     }
   }
+  function renderOrientation(body, topics, answers, submitted, change) {
+    const list=body.querySelector('ol');
+    const items=Array.from(list?.children || []);
+    if(items.length!==topics.length || topics.some((topic,i)=>items[i].textContent!==topic.label)) throw Error('Checklist changed');
+
+    const progress=document.createElement('div');progress.className='orientation-progress';
+    const prompt=text('p','Initial each topic after you read it.');prompt.className='orientation-prompt';
+    const meter=document.createElement('div');meter.className='orientation-meter';
+    const bar=document.createElement('progress');bar.max=topics.length;bar.setAttribute('aria-hidden','true');
+    const count=text('span','');count.className='orientation-count';count.setAttribute('role','status');
+    function updateCount() {
+      const total=topics.filter(topic=>/^(?:\p{L}\p{M}*){1,8}$/u.test(answers[topic.id] || '')).length;
+      const label=total+' of '+topics.length+' initialed';
+      if(count.textContent!==label){bar.value=total;count.textContent=label;}
+    }
+    meter.append(bar,count);progress.append(prompt,meter);updateCount();
+
+    const heading=body.querySelector('h4'), columns=document.createElement('div');
+    columns.className='orientation-columns';heading.before(progress,columns);
+    const initialsHeading=text('span','Initials *');initialsHeading.className='orientation-initials-heading';
+    columns.append(heading,initialsHeading);
+    list.className='orientation-list';list.setAttribute('role','list');
+    topics.forEach((topic,index)=>{
+      const item=items[index], line=document.createElement('span');line.className='orientation-topic';
+      const number=text('span',String(index+1)+'.');number.className='orientation-number';number.setAttribute('aria-hidden','true');
+      line.append(number,text('span',topic.label));
+
+      const label=document.createElement('label');label.className='orientation-initials';
+      const input=document.createElement('input');input.type='text';input.id='application-'+topic.id;
+      input.setAttribute('aria-label','Your initials for '+topic.label);input.required=true;input.disabled=submitted;
+      input.maxLength=16;input.autocomplete='off';input.setAttribute('autocapitalize','characters');input.spellcheck=false;
+      input.pattern='(?:\\p{L}\\p{M}*){1,8}';input.title='Enter your initials using up to eight letters.';input.value=answers[topic.id]||'';
+      input.addEventListener('input',()=>{change(topic.id,input.validity.patternMismatch?'':input.value.trim());updateCount();});
+      label.append(input);item.replaceChildren(line,label);
+    });
+    const record=document.createElement('div');record.className='orientation-record';
+    const company=body.querySelector('.policy-company');
+    record.append(...Array.from(body.children).filter(node=>node.tagName==='P' && node!==company));
+    if(company)record.append(company);
+    list.after(record);
+  }
   window.WorkforceReadings = {
     clear,
     render(target, readings, answers, onChange, submitted) {
@@ -37,6 +78,7 @@
         checkbox.checked = sources.every(r=>answers['read_page_'+r.page] === 'Read') && (!reading.agreement || choice === 'I agree')
           && (!election || election.includes(choice));
         const topics = reading.initialsTopics || [];
+        if(topics.length)card.classList.add('orientation-card');
         const complete = () => topics.every(topic => /^(?:\p{L}\p{M}*){1,8}$/u.test(answers[topic.id] || ''));
         if (!submitted && checkbox.checked && !complete()) {
           checkbox.checked = false;
@@ -65,27 +107,14 @@
             const company = text('p', 'Primetime Home Health Services, Inc.'); company.className = 'policy-company'; body.append(company);
             documentBody(body, doc.text, [answers.firstName, answers.lastName].filter(Boolean).join(' '));
             }
-            if (topics.length) {
-              const items=body.querySelectorAll('ol > li');
-              if(items.length!==topics.length || topics.some((topic,i)=>items[i].textContent!==topic.label)) throw Error('Checklist changed');
-              const instruction=text('p','Initial each topic to confirm you have read it.');
-              body.querySelector('ol').before(instruction);
-              for(const [i,topic] of topics.entries()){
-                const row=document.createElement('label'), input=document.createElement('input');
-                row.className='orientation-initials';row.append(text('span','Your initials *'));
-                input.type='text';input.id='application-'+topic.id;input.maxLength=16;input.size=8;input.autocomplete='off';
-                input.setAttribute('autocapitalize','characters');input.spellcheck=false;
-                input.pattern='(?:\\p{L}\\p{M}*){1,8}';input.title='Enter your initials using up to eight letters.';
-                input.setAttribute('aria-label','Your initials for '+topic.label);input.required=true;input.disabled=submitted;input.value=answers[topic.id]||'';
-                input.addEventListener('input',()=>{
-                  onChange(topic.id,input.validity.patternMismatch ? '' : input.value.trim());
-                  if(checkbox.checked){checkbox.checked=false;onChange(readId,'');}
-                  checkbox.disabled=submitted || !complete();
-                });
-                row.append(input);items[i].append(row);
-              }
-            }
             if (reading.note) { const note = text('p', reading.note); note.className = 'policy-note'; body.append(note); }
+            if (topics.length) {
+              renderOrientation(body,topics,answers,submitted,(topicId,value)=>{
+                onChange(topicId,value);
+                if(checkbox.checked){checkbox.checked=false;onChange(readId,'');}
+                checkbox.disabled=submitted || !complete();
+              });
+            }
             if (election) {
               const group = document.createElement('fieldset');
               group.append(text('legend', 'Health insurance coverage *'));
