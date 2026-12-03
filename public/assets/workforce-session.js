@@ -89,7 +89,9 @@
     document.getElementById('staff-workspace')?.setAttribute('hidden', '');
     document.getElementById('caregiver-summary')?.setAttribute('hidden', '');
   };
-  async function api(path, body, download = false, documentAccess = '') {
+  async function api(path, body, download = false, documentAccess = '', retried = false) {
+    const originalUser=auth?.currentUser;
+    if(!staff && window.CaregiverPractice?.active){const sample=window.CaregiverPractice.request(path,body,originalUser);if(sample!==undefined)return sample;}
     if (download && window.WorkforceDocumentAccess?.sensitive(path) && !documentAccess) {
       const proof = await window.WorkforceDocumentAccess.authorize(api, path);
       return api(path, body, download, proof);
@@ -104,6 +106,11 @@
     });
     if (r.ok && download) return r.blob();
     const result = await r.json();
+    if (!r.ok && !staff && !retried && originalUser && window.CaregiverEntry && ['phone_verification_required','recent_sign_in_required'].includes(result.error)) {
+      await window.CaregiverEntry.recover(result.error,originalUser);
+      if(auth.currentUser?.uid!==originalUser.uid)throw Error('Your account changed. Sign in again.');
+      return api(path,body,download,documentAccess,true);
+    }
     if (!r.ok) throw Object.assign(Error(errors[result.error] || 'The request could not be completed. Retry or contact the office.'), {code: result.error});
     return result;
   }

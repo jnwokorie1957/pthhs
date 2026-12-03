@@ -1,3 +1,5 @@
+import {caregiverMasterWeek} from "./caregiverMasterWeek.js";
+import {caregiverVerification, requireCaregiverDevice} from "./caregiverVerification.js";
 import {AdmissionLibrary} from './admissionLibrary.js';
 import {ClientDirectory} from './clients.js';
 import {StaffActivity} from './activity.js';
@@ -126,6 +128,20 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     const applicationsEnabled = staffEnabled.value() === "true" && collectionApproved.value() === "true" && packetApproved.value() === "true" && !!intakeOffice.value();
     const uploadsEnabled = applicationsEnabled && documentsApproved.value() === "true" && retentionApproved.value() === "true";
     const existingAccessEnabled=staffEnabled.value()==="true"&&hhaPortalApproved.value()==="true"&&hhaDataApproved.value()==="true";
+    const device = path.match(/^\/application\/device\/(status|send|check|forget|leave)$/);
+    if (device) {
+      if (!earlyAccess) throw new WorkforceError(403, "caregiver_preview_closed");
+      await caregiverVerification(req,res,await workforceIdentity(req),device[1]!,earlyAccess.phoneNumber);
+      return;
+    }
+    if (earlyAccess && caregiverPath && path !== "/existing-caregiver/access") {
+      await requireCaregiverDevice(req,await workforceIdentity(req));
+    }
+    if(path==="/application/master-week" && req.method==="GET"){
+      if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");
+      const uid=await recentWorkforceIdentity(req),enrollment=await hhaEnrollment();
+      res.json(await caregiverMasterWeek(hhaWorkspace(),uid,()=>enrollment.owned(uid)));return;
+    }
     let release: DocumentAccessCheck | undefined;
     if (path.startsWith("/document-access/") || sensitiveDocumentPath(path)) {
       if (path.startsWith("/staff/") && staffEnabled.value() !== "true") throw new WorkforceError(503, "workforce_release_pending");
@@ -135,6 +151,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       const check = async (target: string) => {
         const current = await documentPrincipal(req);
         if (current.uid !== principal.uid || current.email !== principal.email || current.authTime !== principal.authTime) throw new WorkforceError(403, "document_verification_required");
+        if (!window.open && !target.startsWith("/staff/")) await requireCaregiverDevice(req,current.uid);
         await authorizeDocumentPath(current, target);
       };
       if (path.startsWith("/document-access/")) {

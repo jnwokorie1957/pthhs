@@ -25,7 +25,7 @@
     function isolate(){++generation;clearHha();window.WorkforceBoard.clear();byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;dashboard.hidden=true;byId('workforce-signout').hidden=true;byId('portal-release-notice').hidden=true;document.dispatchEvent(new CustomEvent('workforce-session-cleared'));}
     const canSignIn=()=>accountsEnabled||earlySignIn;
     async function configuration(user){const token=user?await user.getIdToken():'';const response=await fetch('/caregiver/workforce-api/configuration',{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}});if(!response.ok)throw Error('Unable to check portal access.');return response.json();}
-    function configure(config){accountsEnabled=config.accountsEnabled===true;providerOnly=config.providerOnly===true;existingEnabled=config.existingAccessEnabled===true;existingReady=config.existingCaregiverEnrollmentReady!==false;earlyAvailable=config.earlyAccessSignInEnabled===true;ownerPhone=config.personalEarlyAccess?config.earlyAccessPhone||'':'';}
+    function configure(config){window.CaregiverEntry?.setPersonal(config.personalEarlyAccess);accountsEnabled=config.accountsEnabled===true;providerOnly=config.providerOnly===true;existingEnabled=config.existingAccessEnabled===true;existingReady=config.existingCaregiverEnrollmentReady!==false;earlyAvailable=config.earlyAccessSignInEnabled===true;ownerPhone=config.personalEarlyAccess?config.earlyAccessPhone||'':'';}
     function closePortal(note='The portal opens January 1, 2027. Authorized early access is limited to approved accounts.'){
       ++generation;clear();accountsEnabled=false;earlySignIn=false;emailLink='';phoneConfirmation=null;if(recaptcha){recaptcha.clear();recaptcha=null;}gateway.hidden=false;form.hidden=true;
       for(const id of ['account-tabs','account-providers','account-verification','account-back','account-password','account-phone','account-existing','account-forgot','account-retry'])byId(id).hidden=true;
@@ -62,12 +62,12 @@
       byId('password-show').textContent='Show password';byId('password-show').setAttribute('aria-pressed','false');
       byId('workforce-email').readOnly=next==='reset'&&!!actor;
       if(['phone','linkphone'].includes(next)){recaptcha=new firebase.auth.RecaptchaVerifier('account-recaptcha',{size:'normal'});recaptcha.render().catch(()=>message('Phone verification could not load. Try an email link.'));}
-      document.title=byId('account-title').textContent+' | Primetime Caregiver Portal';byId('account-title').focus({preventScroll:true});
+      window.CaregiverEntry?.options(next,providerOnly);document.title=byId('account-title').textContent+' | Primetime Caregiver Portal';byId('account-title').focus({preventScroll:true});
     }
     function clear(){clearHha();byId('account-retry').hidden=true;actor=null;dashboard.hidden=true;byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;window.WorkforceBoard.clear();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));byId('portal-release-notice').hidden=true;}
     async function session(user){
       const sequence=++generation;clear();byId('workforce-signout').hidden=!user;
-      if(!user){try{const config=await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
+      if(!user){try{const config=await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(window.CaregiverPractice?.preview&&earlyAvailable)earlySignIn=true;if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
       try {const config=await configuration(user);if(sequence!==generation)return;configure(config);if(!accountsEnabled||config.portalClosed){closePortal('This account does not have early access. The caregiver portal opens January 1, 2027.');return;}earlySignIn=false;}catch{closePortal('Unable to verify portal access. Please try again.');return;}
       gateway.hidden=false;form.hidden=true;byId('account-verification').hidden=true;
       byId('account-tabs').hidden=true;byId('account-back').hidden=true;
@@ -75,7 +75,7 @@
       message('Opening your caregiver account…');
       try{
         await user.getIdToken(true);const detail=await api('/application/session');if(sequence!==generation)return;
-        actor=detail;byId('dashboard-phone').hidden=!ownerPhone;byId('dashboard-phone').textContent=user.phoneNumber?'Phone sign-in is set up':'Set up phone sign-in';byId('dashboard-phone').disabled=!!user.phoneNumber;byId("dashboard-hha").hidden=!detail.existingCaregiver;byId('dashboard-application').hidden=detail.applicationsEnabled===false||detail.existingCaregiver===true;document.title='My portal | Primetime Caregiver Portal';byId('dashboard-password').textContent=user.providerData?.length&&!user.providerData.some(p=>p.providerId==='password')?'Sign-in help':'Reset password';gateway.hidden=true;dashboard.hidden=false;message('');window.WorkforceNavigation.mount({actor:detail,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(detail,api,openApplication)});
+        window.CaregiverPractice?.enable(detail);actor=detail;byId('dashboard-phone').hidden=!ownerPhone;byId('dashboard-phone').textContent=user.phoneNumber?'Phone sign-in is set up':'Set up phone sign-in';byId('dashboard-phone').disabled=!!user.phoneNumber;byId("dashboard-hha").hidden=!detail.existingCaregiver;byId('dashboard-application').hidden=detail.applicationsEnabled===false||detail.existingCaregiver===true;document.title='My portal | Primetime Caregiver Portal';byId('dashboard-password').textContent=user.providerData?.length&&!user.providerData.some(p=>p.providerId==='password')?'Sign-in help':'Reset password';gateway.hidden=true;dashboard.hidden=false;message('');window.WorkforceNavigation.mount({actor:detail,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(detail,api,openApplication)});
 
       }catch(error){if(sequence===generation){message(error.message);form.hidden=true;byId('account-retry').hidden=false;}}
     }
@@ -153,7 +153,7 @@
     byId('verification-check').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await auth.currentUser.reload();await session(auth.currentUser);}catch{message('Unable to verify your account. Please try again.');}finally{button.disabled=false;}};
     byId('account-retry').onclick=()=>session(auth.currentUser);
     byId('portal-signout').onclick=()=>byId('workforce-signout').click();
-    byId('workforce-signout').onclick=async()=>{mode='email';emailLink='';phoneConfirmation=null;earlySignIn=false;++generation;clear();passwords();byId('workforce-email').value='';try{await auth.signOut();}catch{message('Sign-out could not be confirmed. Close this browser window.');}};
+    byId('workforce-signout').onclick=async()=>{await window.CaregiverEntry?.leave(auth?.currentUser);mode='email';emailLink='';phoneConfirmation=null;earlySignIn=false;++generation;clear();passwords();byId('workforce-email').value='';try{await auth.signOut();}catch{message('Sign-out could not be confirmed. Close this browser window.');}};
     byId('dashboard-application').onclick=async()=>{try{await window.WorkforceReview?.flush();openApplication();}catch(error){message(error.message);}};
     byId('dashboard-hha').onclick=async()=>{byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;await window.WorkforceHha?.open(api);};
     byId('dashboard-jobs').onclick=async()=>{try{await window.WorkforceReview?.flush();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));history.replaceState(null,'',location.pathname);if(actor)window.WorkforceNavigation.mount({actor,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(actor,api,openApplication)});}catch(error){message(error.message);}};

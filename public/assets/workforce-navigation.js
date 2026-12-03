@@ -26,6 +26,7 @@
   }
   async function home(target, seq) {
     heading(target,'Welcome to My Primetime',context.actor.existingCaregiver?'Your records and next steps, in one place.':'Your application and next steps, in one place.');
+    window.CaregiverHome?.home(target,{api:context.api,actor:context.actor,current:()=>seq===generation,navigate});
     if(context.actor.existingCaregiver) {
       card(target,'Your caregiver profile','Review the information held by the office.',link('View my profile','profile',{},true));
       card(target,'Your documents','Access your existing personnel files. No duplicate ID upload is needed.',link('View documents','documents'));return;
