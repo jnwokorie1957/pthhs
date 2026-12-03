@@ -2,7 +2,7 @@ import {staffRelease} from './staffRelease.js';
 // Workforce roles never imply access to the legacy clinical/admin API.
 export const roles = ["owner", "office_manager", "hr", "office", "supervisor"] as const;
 export type Role = typeof roles[number];
-export const permissions = ["communications.read", "communications.manage", "communications.send", "communications.recognition", "opportunities.read", "opportunities.edit", "opportunities.review", "opportunities.publish", "staff.manage", "staff.review", "applications.review", "documents.review", "accounts.support", "applicants.review", "authorizations.manage", "authorizations.view", "hr.expirations", "field_visits.manage"] as const;
+export const permissions = ["communications.read", "communications.manage", "communications.send", "communications.recognition", "opportunities.read", "opportunities.edit", "opportunities.review", "opportunities.publish", "staff.manage", "staff.review", "applications.review", "documents.review", "accounts.support", "applicants.review", "authorizations.manage", "authorizations.view", "hr.expirations", "field_visits.manage", "remittances.read", "remittances.import"] as const;
 export type Permission = typeof permissions[number];
 export interface Grant { active: boolean; role: Role; offices: string[]; permissions: Permission[] }
 export interface Actor { uid: string; grant: Grant }
@@ -10,6 +10,7 @@ export class WorkforceError extends Error {
   constructor(public status: number, public code: string) { super(code); }
 }
 function roleAllows(role: Role, permission: Permission): boolean {
+  if (permission.startsWith('remittances.')) return ['owner','office_manager','office'].includes(role);
   if (permission === "communications.recognition") return role === "owner" || role === "office_manager" || role === "hr";
   if (permission === "hr.expirations") return role === "owner" || role === "office_manager" || role === "hr";
   if (permission === 'applicants.review' || (permission === 'authorizations.manage'||permission === 'authorizations.view')) return role !== 'supervisor';

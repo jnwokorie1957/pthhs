@@ -1,0 +1,29 @@
+#remittance-panel{color:#173a40;max-width:72rem}
+#remittance-panel .remit-heading,#remittance-panel .remit-receipt,#remittance-panel .remit-filters{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+#remittance-panel .remit-heading{justify-content:space-between;margin-bottom:1.3rem}
+#remittance-panel h2,#remittance-panel h3,#remittance-panel h4{color:#163d46;margin:.25rem 0 .6rem}
+#remittance-panel h2{font-size:1.5rem}
+#remittance-panel h3{font-size:1.2rem;margin-top:1.25rem}
+#remittance-panel h4{font-size:1rem}
+#remittance-panel label{display:grid;gap:.4rem;font-weight:650;width:fit-content;max-width:100%}
+#remittance-panel input,#remittance-panel select{box-sizing:border-box;max-width:100%;padding:.55rem;border:1px solid #839899;border-radius:.4rem;background:#fff;color:#183d43;font:inherit}
+#remittance-panel .remit-import,#remittance-panel .remit-payment,#remittance-panel .remit-receipt,#remittance-panel .remit-claim{background:white;border:1px solid #ccd9d8;border-radius:.65rem;padding:1rem 1.2rem;margin:.6rem 0}
+#remittance-panel .remit-import{display:grid;gap:1rem;align-items:start;justify-items:start;max-width:39rem}
+#remittance-panel .remit-payment{border-top:3px solid #14736e}
+#remittance-panel .remit-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:1rem;padding-top:.8rem;border-top:1px solid #dce4e3}
+#remittance-panel .remit-metric{display:grid;gap:.35rem;overflow-wrap:anywhere}
+#remittance-panel .remit-metric span,#remittance-panel small{color:#405e63}
+#remittance-panel .remit-metric strong{font-size:1.15rem}
+#remittance-panel .remit-filters{margin:.75rem 0}
+#remittance-panel .remit-filters [aria-pressed=true]{background:#145f5b;color:white;border-color:#145f5b}
+#remittance-panel .remit-claim summary{cursor:pointer;overflow-wrap:anywhere}
+#remittance-panel .remit-claim summary>*{margin:.25rem .6rem .25rem 0}
+#remittance-panel .remit-badge{display:inline-block;border-radius:.3rem;background:#e4f3ed;color:#184d3b;padding:.2rem .55rem;font-size:.85rem;font-weight:650}
+#remittance-panel .remit-denied{background:#fae8e4;color:#792b1d}
+#remittance-panel .remit-line{padding-left:.9rem;border-left:2px solid #b2c8c6;margin:1rem 0}
+#remittance-panel .remit-scroll{overflow-x:auto}
+#remittance-panel table{border-collapse:collapse;width:100%;font-size:.93rem}
+#remittance-panel th,#remittance-panel td{padding:.6rem;text-align:left;border-bottom:1px solid #dce5e4;overflow-wrap:anywhere}
+#remittance-panel .remit-message:empty{display:none}
+#remittance-panel .remit-receipt span{flex:1}
+@media(max-width:580px){#remittance-panel .remit-heading{align-items:start}#remittance-panel .remit-metrics{grid-template-columns:1fr}#remittance-panel .remit-claim summary>*{display:inline-block}#remittance-panel .remit-import,#remittance-panel .remit-payment,#remittance-panel .remit-claim{padding:.85rem}}

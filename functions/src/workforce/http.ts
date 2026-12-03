@@ -1,3 +1,4 @@
+import {remittanceRoute} from '../remittances/store.js';
 import {smsOptedOut} from '../communications/smsPreferences.js';
 import { workforceCommunicationsHttp } from '../communications/staffHttp.js';
 import {resources} from "../portalResources.js";
@@ -375,6 +376,10 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       if (await store.trainingRequired(await store.actor(uid))) {
         throw new WorkforceError(403, "staff_training_required");
       }
+    }
+    if(path.startsWith('/staff/remittances/')){
+      await recentWorkforceIdentity(req);
+      res.json(await remittanceRoute(path,req,uid));return;
     }
     if(path.startsWith('/staff/communications/')){await recentWorkforceIdentity(req);await workforceCommunicationsHttp(req,res,path.slice('/staff/communications'.length),uid,hhaWorkspace());return;}
     if(path==='/staff/admission-packets/search'||path.startsWith('/staff/admission-packets/')){await recentWorkforceIdentity(req);const packets=new AdmissionPackets();if(path==='/staff/admission-packets/search'&&req.method==='POST'&&req.is('application/json')&&req.rawBody.length<=1000){res.json(await packets.list(uid,req.body.office,req.body.memberId,req.body.after));return;}const packet=path.match(/^\/staff\/admission-packets\/([a-zA-Z0-9_-]{1,128})(\/pdf)?$/);if(packet){if(req.method==='GET'){if(packet[2]){res.set('Content-Type','application/pdf');res.set('Content-Disposition','attachment; filename="admission-packet.pdf"');res.set('Content-Security-Policy','sandbox');res.send(await packets.pdf(uid,packet[1]!));return;}res.json(await packets.get(uid,packet[1]!));return;}if(req.method==='POST'&&!packet[2]&&req.is('application/json')&&req.rawBody.length<=4000){res.json(await packets.create(uid,packet[1]!,req.body));return;}}throw new WorkforceError(400,'invalid_request');}

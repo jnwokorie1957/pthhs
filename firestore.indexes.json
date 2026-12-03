@@ -6,6 +6,7 @@
     {"collectionGroup":"workforceHhaProfiles","queryScope":"COLLECTION","fields":[{"fieldPath":"office","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"fetchedAt","order":"ASCENDING"}]}
   ],
   "fieldOverrides": [
+    {"collectionGroup":"remittancePayloadParts","fieldPath":"ciphertext","indexes":[]},
     {
       "collectionGroup": "websiteActiveSessions",
       "fieldPath": "expiresAt",

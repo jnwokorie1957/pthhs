@@ -194,7 +194,8 @@ let managementGzip=0;for(const file of managementFiles)managementGzip+=gzipSync(
 // November 13 source reconciliation: approved staff navigation/training measures
 // Staff tools/navigation bring this group to 75,665 raw / 18,639 gzip bytes.
 // Staff communications navigation and four explicit purpose permissions add bounded markup.
-if(managementBytes>84_000||managementGzip>21_000)errors.push(`workforce management exceeds 84 KB raw / 21 KB gzip budget: ${managementBytes}/${managementGzip}`);
+// The Phase 2 menu item, two permission labels and lazy loader add under 1 KB of staff shell markup and code.
+if(managementBytes>85_000||managementGzip>21_000)errors.push(`workforce management exceeds 85 KB raw / 21 KB gzip budget: ${managementBytes}/${managementGzip}`);
 const trainingBytes = (await fs.stat(path.join(publicDir, 'training/staff-workspace-walkthrough-v1.mp4'))).size;
 if (trainingBytes > 750_000) errors.push('Staff training video exceeds the 750 KB media budget');
 const isWorkforceFile = file => {
@@ -227,7 +228,13 @@ for (const file of workforceFiles) workforceGzip += gzipSync(await fs.readFile(f
 // Persistent packets, member linking and password confirmation retain readable sources and
 // compact served controllers. Measured 370,060 raw / 125,750 gzip; no new runtime library.
   // Includes the on-demand Phase 2 assignment schedule editor and calendar.
-  if (workforceBytes > 393_000 || workforceGzip > 134_000) errors.push(`workforce output exceeds 393 KB raw / 134 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
+  // The Phase 2 viewer loads only when a permitted user opens Remittances.
+const remittanceAssets=await Promise.all(['js','css'].map(ext=>fs.readFile(path.join(publicDir,'assets/workforce-remittances.'+ext))));
+const remitBytes=remittanceAssets.reduce((n,b)=>n+b.length,0),remitGzip=remittanceAssets.reduce((n,b)=>n+gzipSync(b).length,0);
+if(remitBytes>16000||remitGzip>6000)errors.push('Remittance viewer exceeds its on-demand asset budget');
+const staffPage=await fs.readFile(path.join(publicDir,'primetime/workforce.html'),'utf8');
+if(/(?:src|href)="[^"]*workforce-remittances/.test(staffPage))errors.push('Remittance assets must load on demand');
+if (workforceBytes-remitBytes > 393_000 || workforceGzip-remitGzip > 134_000) errors.push(`workforce output exceeds 393 KB raw / 134 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
 // Lazy-loaded, self-hosted PDF/OCR libraries and English data are bounded separately.
 const readerFiles=publicFiles.filter(file=>path.relative(publicDir,file).replaceAll(path.sep,'/').startsWith('assets/authorization-reader/'));
 const readerBytes=(await Promise.all(readerFiles.map(file=>fs.stat(file)))).reduce((sum,stat)=>sum+stat.size,0);
