@@ -18,19 +18,59 @@
     backup.id='caregiver-email-backup';backup.setAttribute('aria-expanded','false');form.hidden=true;form.before(backup);
     backup.onclick=()=>{form.hidden=!form.hidden;backup.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)byId('workforce-email').focus();};
   }
+  function codeInput(){
+    const group=make('fieldset',null,'cg-code');
+    group.append(make('legend','Six-digit code'));
+    const row=make('div',null,'cg-digits');
+    group.append(row);
+    const inputs=Array.from({length:6},(_,i)=>{
+      const input=make('input');
+      input.type='text';input.inputMode='numeric';input.pattern='[0-9]';
+      input.autocomplete=i===0?'one-time-code':'off';
+      input.setAttribute('aria-label','Digit '+(i+1)+' of 6');
+      row.append(input);return input;
+    });
+    function write(index,value){
+      const digits=value.replace(/[^0-9]/g,'').slice(0,6);
+      if(!digits){inputs[index].value='';return;}
+      if(digits.length===6)index=0;
+      for(const [offset,digit] of Array.from(digits).entries()){
+        if(index+offset<6)inputs[index+offset].value=digit;
+      }
+      inputs[Math.min(index+digits.length,5)].focus();
+    }
+    inputs.forEach((input,i)=>{
+      input.addEventListener('focus',()=>input.select());
+      input.addEventListener('click',()=>input.select());
+      input.addEventListener('input',ev=>{
+        if(ev.inputType?.startsWith('delete'))return;
+        write(i,ev.data?.length===1?ev.data:input.value);
+      });
+      input.addEventListener('paste',ev=>{ev.preventDefault();write(i,ev.clipboardData.getData('text'));});
+      input.addEventListener('keydown',ev=>{
+        if(ev.key==='Backspace'&&!input.value&&i>0){ev.preventDefault();inputs[i-1].value='';inputs[i-1].focus();}
+        if(ev.key==='ArrowLeft'&&i>0){ev.preventDefault();inputs[i-1].focus();}
+        if(ev.key==='ArrowRight'&&i<5){ev.preventDefault();inputs[i+1].focus();}
+      });
+    });
+    return {group,value:()=>inputs.map(input=>input.value).join(''),reset(){
+      group.disabled=false;group.hidden=false;for(const input of inputs){input.value='';input.required=true;}inputs[0].focus();
+    }};
+  }
   function verifyUI(target,service,done,initial){
     target.replaceChildren();
     const title=make('h2',initial.enroll?'Verify your mobile number':'Verify it’s you'),desc=make('p',initial.enroll?'Enter a mobile number where you can receive your sign-in code.':'Send a code to your number ending in '+initial.last4+'.');
+    target.classList.add('cg-verification');
     const form=make('form'),field=make('label','Mobile number'),phone=make('input');phone.type='tel';phone.autocomplete='tel';phone.required=initial.enroll;field.hidden=!initial.enroll;field.append(phone);
-    const codeField=make('label','Six-digit code'),code=make('input');code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.pattern='[0-9]{6}';code.maxLength=6;codeField.append(code);codeField.hidden=true;
+    const code=codeInput();code.group.hidden=true;code.group.disabled=true;
     const rememberLabel=make('label','','cg-check'),remember=make('input');remember.type='checkbox';rememberLabel.append(remember,document.createTextNode('Remember this device for 30 days'));rememberLabel.hidden=true;
     const send=make('button','Text me a code','btn-primary');send.type='submit';const resend=button('Send another code','account-text-button');resend.hidden=true;
-    const note=make('p',initial.note||'By continuing, you agree to receive a verification text. Message and data rates may apply.','cg-note'),status=make('p');status.setAttribute('role','status');
-    form.append(field,codeField,rememberLabel,note,send,resend,status);target.append(title,desc,form);
+    const note=make('p',initial.note||'By continuing, you agree to receive a verification text. Message and data rates may apply.','cg-note'),status=make('p');status.setAttribute('role','status');status.className='cg-feedback';
+    form.append(field,code.group,rememberLabel,note,status,send,resend);target.append(title,desc,form);
     let challenge='',busy=false;
     async function act(isResend){if(busy)return;busy=true;send.disabled=resend.disabled=true;status.textContent='';
-      try{if(!challenge||isResend){const r=await service('send',{phone:phone.value,consent:true});challenge=r.id;field.hidden=true;phone.required=false;codeField.hidden=rememberLabel.hidden=resend.hidden=false;code.required=true;code.value='';title.textContent='Enter your verification code';desc.textContent='Enter the six digits sent to the phone ending in '+r.last4+'.';note.textContent=initial.codeHint||'Leave the box unchecked on a shared computer.';send.textContent='Verify and continue';code.focus();}
-        else{await service('check',{id:challenge,code:code.value,remember:remember.checked});done();}
+      try{if(!challenge||isResend){const r=await service('send',{phone:phone.value,consent:true});challenge=r.id;field.hidden=true;phone.required=false;rememberLabel.hidden=resend.hidden=false;title.textContent='Enter your verification code';desc.textContent='Enter the six digits sent to the phone ending in '+r.last4+'.';note.textContent=initial.codeHint||'Leave the box unchecked on a shared computer.';send.textContent='Verify and continue';code.reset();}
+        else{await service('check',{id:challenge,code:code.value(),remember:remember.checked});done();}
       }catch(error){status.textContent=messages[error.code]||error.message||'Please try again.';}finally{busy=false;send.disabled=resend.disabled=false;}}
     form.onsubmit=ev=>{ev.preventDefault();void act(false);};resend.onclick=()=>void act(true);
   }

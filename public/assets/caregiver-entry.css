@@ -1,2 +1,70 @@
-#account-providers .cg-google{display:inline-flex;width:auto;min-width:12rem;align-items:center;justify-content:center;gap:.65rem;padding:.65rem 1.2rem;border-radius:.65rem;font-weight:650;color:#163c37;background:#fff}.cg-google img{width:25px;height:25px}.cg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin-block:1.3rem}.cg-card,.cg-dialog{background:#fff;color:#163c37;border:1px solid #cddbd5;border-radius:14px;padding:clamp(1rem,3vw,1.7rem)}.cg-card h2,.cg-dialog h2{margin:0 0 .6rem;font-size:1.35rem}.cg-card p,.cg-dialog p{line-height:1.5}.cg-card button,.cg-dialog button,.cg-dialog a{margin:.25rem .4rem .25rem 0}.cg-dialog{width:min(92vw,29rem);box-sizing:border-box;max-height:90dvh}.cg-dialog::backdrop{background:#183b37aa}.cg-dialog label,.cg-preview label{display:block;margin-block:1rem}.cg-dialog input:not([type=checkbox]),.cg-preview input:not([type=checkbox]){box-sizing:border-box;display:block;width:100%;border:1px solid #829890;border-radius:6px;padding:.65rem;font:inherit}.cg-check input{margin-right:.5rem}.cg-note{font-size:.9rem;color:#496459}.cg-shift,.cg-opening{display:grid;gap:.2rem;border-top:1px solid #d7e2dc;padding-block:.7rem}.cg-dialog [hidden],.cg-preview [hidden],#workforce-login[hidden]{display:none!important}.cg-preview{font:1rem/1.55 system-ui,sans-serif;margin:0;min-height:100vh;background:#f3f6f2;color:#153b33}.cg-preview header{background:#174e41;color:white;padding:1.1rem max(5%,calc((100vw - 58rem)/2));font-weight:650}.cg-preview main{max-width:55rem;margin:auto;padding:clamp(1rem,4vw,3rem)}.cg-preview .cg-card{max-width:38rem}.cg-preview button,.cg-preview .btn-secondary,.cg-preview .btn-primary{font:inherit;cursor:pointer;display:inline-block;border:1px solid #587269;padding:.55rem .9rem;border-radius:8px;background:#fff;color:#164d40;margin:.2rem .4rem .2rem 0}.cg-preview .btn-primary{background:#155741;color:#fff}.cg-preview button:focus-visible,.cg-preview a:focus-visible{outline:3px solid #bd7818;outline-offset:2px}.cg-preview footer{margin-top:2rem}.cg-preview footer a{color:#164d40}
-.cg-practice{background:#e4f1eb;border-left:4px solid #17624a;padding:.85rem 1rem;margin:0 0 1rem;border-radius:6px;color:#174339;font-weight:600}
+/* Caregiver-only layout and verification controls. */
+.cg-preview,.cg-dialog,.caregiver-portal {
+  --cg-ink:#163e36; --cg-muted:#50655f; --cg-border:#cddbd4; --cg-green:#165944;
+}
+#account-providers .cg-google {display:inline-flex;align-items:center;justify-content:center;gap:.7rem;width:auto;max-width:100%;min-width:min(13rem,100%);padding:.7rem 1.25rem;border-radius:.65rem;font-weight:650;color:var(--cg-ink);background:white}
+.cg-google img {width:25px;height:25px}
+.cg-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1.25rem;margin-block:1.5rem;align-items:start}
+.cg-card,.cg-dialog {box-sizing:border-box;background:white;color:var(--cg-ink);border:1px solid var(--cg-border);border-radius:18px;padding:clamp(1.1rem,3vw,2rem);min-width:0}
+.cg-card h2,.cg-dialog h2 {margin:0 0 .65rem;font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.17;letter-spacing:-.025em}
+.cg-card p,.cg-dialog p {line-height:1.5;overflow-wrap:break-word}
+.cg-shift,.cg-opening {display:grid;gap:.3rem;border-top:1px solid #d8e4dd;padding-block:.8rem}
+.cg-opening button {justify-self:start}
+.cg-practice {background:#edf5ee;border-left:3px solid #287057;padding:.85rem 1rem;margin:0 0 1rem;border-radius:6px;color:#214c3c}
+.cg-dialog {width:min(28rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);padding:clamp(1.25rem,4vw,2rem);box-shadow:0 24px 90px #092c3040;overflow:auto;overscroll-behavior:contain}
+.cg-dialog::backdrop {background:#12302ec2}
+.cg-dialog>button {margin:1rem auto 0;display:block}
+.cg-dialog .account-text-button,.cg-preview .account-text-button {font:inherit;font-size:.92rem;color:var(--cg-green);background:transparent;border:0;box-shadow:none;padding:.55rem;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.cg-verification>p {margin:.5rem 0 1.4rem;color:var(--cg-muted)}
+.cg-verification form {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin:0;padding:0}
+.cg-verification label,.cg-code legend {font-size:.96rem;font-weight:650;color:var(--cg-ink);margin:0}
+.cg-verification input[type=tel],.cg-preview input[type=email] {display:block;width:100%;margin:.4rem 0 0;padding:.7rem .85rem;box-sizing:border-box;border:1px solid #839c8f;border-radius:.6rem;background:white;color:var(--cg-ink);font:inherit}
+.cg-verification .cg-code {position:static;min-inline-size:0;margin:0;padding:0;border:0}
+.cg-code legend {padding:0;margin:0 0 .5rem}
+.cg-digits {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1.5vw,9px)}
+.cg-verification .cg-digits input {appearance:none;position:static;box-sizing:border-box;display:block;min-width:0;width:100%;height:clamp(46px,12vw,59px);margin:0;padding:0;border:1px solid #96ada2;border-radius:9px;color:#124b3d;background:#fbfdfb;font:650 clamp(1.35rem,5vw,1.7rem)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;box-shadow:none}
+.cg-verification input:focus-visible,.cg-preview button:focus-visible,.cg-preview a:focus-visible {outline:3px solid #166a6e;outline-offset:2px}
+.cg-verification .cg-check {position:static;display:flex;align-items:center;gap:.7rem;padding:.85rem;border-radius:.65rem;background:#eff5f0;line-height:1.4}
+.cg-verification .cg-check input {appearance:auto;position:static;flex:0 0 1.15rem;width:1.15rem;height:1.15rem;margin:0;accent-color:var(--cg-green)}
+.cg-verification .cg-note {margin:0;font-size:.88rem;color:var(--cg-muted)}
+.cg-verification .cg-feedback {margin:0;color:#943f28}
+.cg-feedback:empty {display:none}
+.cg-verification .btn-primary,.cg-preview .btn-primary {box-sizing:border-box;display:block;width:100%;min-height:46px;margin:0;padding:.75rem 1rem;border:0;border-radius:9px;background:var(--cg-green);color:white;font:650 1rem/1.4 system-ui,sans-serif;cursor:pointer}
+.cg-verification .btn-primary:hover,.cg-preview .btn-primary:hover {background:#104634}
+.cg-verification button:disabled {opacity:.65;cursor:wait}
+.cg-verification [hidden],.cg-preview [hidden],#workforce-login[hidden]{display:none!important}
+.cg-preview {font:1rem/1.55 system-ui,sans-serif;margin:0;min-height:100vh;background:#f3f6f1;color:var(--cg-ink)}
+.cg-preview header {display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:white;border-bottom:1px solid var(--cg-border);padding:1rem max(5%,calc((100vw - 65rem)/2));font-weight:600;font-size:.9rem}
+.cg-preview header img {display:block;width:clamp(8rem,24vw,13rem);height:auto}
+.cg-preview main {max-width:30rem;margin:0 auto;padding:clamp(1rem,5vw,3.5rem) 1rem}
+.cg-preview main>h1 {font-size:clamp(1.5rem,4vw,2rem);line-height:1.15;letter-spacing:-.04em;margin:0 0 .45rem}
+.cg-preview main>p {margin:0 0 1.35rem;color:var(--cg-muted)}
+.cg-preview .cg-card {box-shadow:0 10px 36px #274d3b0c}
+.cg-preview .cg-card>button {display:block;width:100%;margin:.65rem 0}
+.cg-preview button,.cg-preview .btn-secondary {font:inherit;cursor:pointer;border:1px solid #a2b3aa;padding:.65rem 1rem;min-height:44px;border-radius:9px;background:white;color:#194d3e}
+.cg-preview footer {margin:1.25rem 0;font-size:.94rem;text-align:center}
+.cg-preview footer a {color:#16583f}
+.caregiver-portal .portal-main-nav,.caregiver-portal .application-content,.caregiver-portal #application-fields>* {min-width:0}
+.caregiver-portal #application-navigation {flex-wrap:wrap;gap:.6rem}
+.caregiver-portal .application-heading {align-items:baseline;gap:.65rem;flex-wrap:wrap}
+.caregiver-portal .cg-card button,.caregiver-portal .portal-task a {max-width:100%;white-space:normal;box-sizing:border-box}
+.caregiver-portal .portal-page,.caregiver-portal .portal-task {overflow-wrap:break-word}
+@media(max-width:760px) {
+  .caregiver-portal #caregiver-dashboard {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem;align-items:center}
+  .caregiver-portal #caregiver-dashboard .portal-main-nav {grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:.25rem}
+  .caregiver-portal .portal-main-nav a {flex:0 1 auto;line-height:1.3;padding:.55rem .7rem!important}
+  .caregiver-portal .portal-account-menu {grid-column:2;grid-row:1;margin:0}
+  .caregiver-portal .portal-account-menu[open]>div {width:min(14rem,calc(100vw - 3rem));box-sizing:border-box}
+  .caregiver-portal #application-navigation {position:static}
+  .caregiver-portal .application-layout {grid-template-columns:minmax(0,1fr)}
+  .caregiver-portal #application-fields input:not([type=checkbox]):not([type=radio]),.caregiver-portal #application-fields select {min-width:0;max-width:100%;box-sizing:border-box}
+}
+
+
+.cg-app-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1.25rem 0}
+.cg-app-list .cg-card {display:flex;flex-direction:column;align-items:flex-start;gap:.6rem}
+.cg-app-list .cg-card>* {margin:0}
+.cg-app-list .cg-card button {margin-top:auto}
+.cg-preview .cg-card>label {display:block;margin-block:1rem}
+.cg-preview .cg-card>label input {display:block;box-sizing:border-box;margin-top:.35rem;width:100%;padding:.65rem .8rem;border:1px solid #839c8f;border-radius:8px;font:inherit}
+.caregiver-portal .cg-dialog .cg-verification button.btn-primary {color:white!important;box-shadow:none!important;text-shadow:none}

@@ -28,10 +28,16 @@ async function identity(req:Request,uid:string){
   const user=await getAuth().getUser(uid);
   return {authTime:token.auth_time,revoked:user.tokensValidAfterTime||"",email:user.email!};
 }
+export function codeVerifiedForSignIn(data:FirebaseFirestore.DocumentData|undefined,authTime:number,now:number) {
+  return !!data && data.authTime===authTime && Number.isFinite(data.verified)
+    && data.verified<=now && now-data.verified<15*60*1000;
+}
 export async function requireCaregiverDevice(req:Request,uid:string){
   const key=cookie(req);if(!key)throw fail(401,"phone_verification_required");
   const [doc,who]=await Promise.all([devices().doc(digest(key)).get(),identity(req,uid)]);
-  if(!deviceValid(doc.data(),uid,who.authTime,who.revoked,Date.now()))throw fail(401,"phone_verification_required");
+  const grant=doc.data(),now=Date.now();
+  if(!deviceValid(grant,uid,who.authTime,who.revoked,now))throw fail(401,"phone_verification_required");
+  return codeVerifiedForSignIn(grant,who.authTime,now);
 }
 async function verifyRequest(endpoint:string,fields:Record<string,string>) {
   const credential=getApp().options.credential;

@@ -134,12 +134,19 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       await caregiverVerification(req,res,await workforceIdentity(req),device[1]!,earlyAccess.phoneNumber);
       return;
     }
+    let verifiedCaregiver: string | undefined;
     if (earlyAccess && caregiverPath && path !== "/existing-caregiver/access") {
-      await requireCaregiverDevice(req,await workforceIdentity(req));
+      const uid=await workforceIdentity(req);
+      if(await requireCaregiverDevice(req,uid)) verifiedCaregiver=uid;
+      if(path==="/application/packet" && req.method==="GET" && applicationsEnabled){
+        res.json({packet:intakePacket, inventory:packetInventory});return;
+      }
     }
+    const recentCaregiverIdentity = () => verifiedCaregiver === undefined
+      ? recentWorkforceIdentity(req) : Promise.resolve(verifiedCaregiver);
     if(path==="/application/master-week" && req.method==="GET"){
       if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");
-      const uid=await recentWorkforceIdentity(req),enrollment=await hhaEnrollment();
+      const uid=await recentCaregiverIdentity(),enrollment=await hhaEnrollment();
       res.json(await caregiverMasterWeek(hhaWorkspace(),uid,()=>enrollment.owned(uid)));return;
     }
     let release: DocumentAccessCheck | undefined;
@@ -188,24 +195,24 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     const interest = path.match(/^\/opportunities\/([a-zA-Z0-9_-]{1,128})\/interest$/);
     if (interest && req.method === "POST") {
       if (!applicationsEnabled || publicEnabled.value() !== "true") throw new WorkforceError(503,"application_collection_pending");
-      const uid=await recentWorkforceIdentity(req);
+      const uid=await recentCaregiverIdentity();
       if (!req.is("application/json") || req.rawBody.length>100 || !req.body || Array.isArray(req.body) || Object.keys(req.body).length) throw new WorkforceError(400,"invalid_request");
       res.json(await new WorkforceStore().interest(uid,interest[1]!)); return;
     }
     if(path==='/applications'&&req.method==='GET'){
       if(!applicationsEnabled)throw new WorkforceError(503,'application_collection_pending');
-      res.json(await new IntakeStore().applications(await recentWorkforceIdentity(req)));return;
+      res.json(await new IntakeStore().applications(await recentCaregiverIdentity()));return;
     }
     if(path==='/applications/start'&&req.method==='POST'){
       if(!applicationsEnabled||publicEnabled.value()!=='true')throw new WorkforceError(503,'application_collection_pending');
-      const uid=await recentWorkforceIdentity(req);
+      const uid=await recentCaregiverIdentity();
       if(!req.is('application/json')||req.rawBody.length>300||!req.body||Array.isArray(req.body)||Object.keys(req.body).some(k=>k!=='opportunityId'))throw new WorkforceError(400,'invalid_request');
       res.json(await new IntakeStore().startPosition(uid,req.body.opportunityId,intakeOffice.value()));return;
     }
     const positionApplication=path.match(/^\/applications\/([a-zA-Z0-9_-]{1,128})(\/submit)?$/);
     if(positionApplication){
       if(!applicationsEnabled)throw new WorkforceError(503,'application_collection_pending');
-      const uid=await recentWorkforceIdentity(req),store=new IntakeStore(),id=positionApplication[1]!;
+      const uid=await recentCaregiverIdentity(),store=new IntakeStore(),id=positionApplication[1]!;
       if(req.method==='GET'&&!positionApplication[2]){res.json({application:await store.loadPosition(uid,id)});return;}
       const keys=positionApplication[2]?['revision','signature']:['revision','answers'];
       if(req.method!=='POST'||!req.is('application/json')||req.rawBody.length>64000||!req.body||Array.isArray(req.body)||Object.keys(req.body).some(k=>!keys.includes(k))||!Number.isSafeInteger(req.body.revision)||req.body.revision<0)throw new WorkforceError(400,'invalid_request');
@@ -223,11 +230,11 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     if(ownHhaRecord){
       if(!existingAccessEnabled)throw new WorkforceError(503,'existing_access_pending');
       if(req.method!=='GET'||Object.keys(req.query??{}).length)throw new WorkforceError(400,'invalid_request');
-      const uid=await recentWorkforceIdentity(req),service=await hhaEnrollment();
+      const uid=await recentCaregiverIdentity(),service=await hhaEnrollment();
       res.json(await new HhaRecords(hhaWorkspace(),()=>service.owned(uid),uid,true).read(ownHhaRecord[1]!));return;
     }
     if(path==="/application/hha-profile"||/^\/application\/hha-files\/[1-9]\d{0,9}$/.test(path)){
-      if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");const uid=await recentWorkforceIdentity(req);
+      if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");const uid=await recentCaregiverIdentity();
       if(path==="/application/hha-profile"&&req.method==="GET"){if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");const profile=await(await hhaEnrollment()).profile(uid);res.json({...profile,files:{items:[],truncated:false},filesUnavailable:false});return;}
       const hhaFile=path.match(/^\/application\/hha-files\/([1-9]\d{0,9})$/);
       if(hhaFile&&req.method==="GET")throw new WorkforceError(403,'caregiver_upload_download_forbidden');
@@ -235,7 +242,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     }
     if (path === "/application" || path.startsWith("/application/")) {
       if (!applicationsEnabled) throw new WorkforceError(503, "application_collection_pending");
-      const uid = await recentWorkforceIdentity(req), store = new IntakeStore();
+      const uid = await recentCaregiverIdentity(), store = new IntakeStore();
       const officialForm = path.match(/^\/application\/forms\/(i9|w4|new_hire|cch)(\/pdf)?$/);
       if (officialForm) {
         if (!uploadsEnabled) throw new WorkforceError(503, "document_collection_pending");

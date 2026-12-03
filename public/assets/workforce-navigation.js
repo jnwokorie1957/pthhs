@@ -18,11 +18,8 @@
   function heading(target,title,description) {target.replaceChildren();const h=node('h1',title);h.tabIndex=-1;target.append(h,node('p',description,'portal-lead'));return h;}
   function card(target,title,description,action) {const c=node('section','','portal-task');c.append(node('h2',title),node('p',description));if(action)c.append(action);target.append(c);}
   async function applicationList(target,seq){
-    heading(target,'My applications','Each application is separate. Submitted applications can be viewed and cannot be changed.');
-    const result=await context.api('/applications');if(seq!==generation)return;
-    for(const a of result.items){const title=a.opportunity?'Personal care attendant · '+a.opportunity.location:'General caregiver application';card(target,title,(a.state==='submitted'?'Submitted · view only':'Draft · continue editing')+(a.opportunity?' · '+a.opportunity.weeklyHours+' hours/week':''),link(a.state==='submitted'?'View application':'Continue application','application',{applicationId:a.applicationId||'primary'},true));}
-    if(!result.items.length)target.append(link('Start a general application','application',{applicationId:'primary'},true));
-    target.append(link('Apply for another position','opportunities'));
+    heading(target,'My application','Start a new application or return to a saved one.');
+    await window.CaregiverHome.applications(target,{load:async()=>(await context.api('/applications')).items,current:()=>seq===generation,navigate});
   }
   async function home(target, seq) {
     heading(target,'Welcome to My Primetime',context.actor.existingCaregiver?'Your records and next steps, in one place.':'Your application and next steps, in one place.');
@@ -32,12 +29,7 @@
       card(target,'Your documents','Access your existing personnel files. No duplicate ID upload is needed.',link('View documents','documents'));return;
     }
     if(context.actor.applicationsEnabled===false) {card(target,'Applications are not open yet','Contact the office for help with the current application process.');target.append(link('Browse opportunities','opportunities'));return;}
-    const result=await context.api('/application');if(seq!==generation)return;
-    const app=result.application, submitted=app?.state==='submitted';
-    card(target,submitted?'Application received':app?'Continue your application':'Apply to join Primetime',submitted?'The office will review your application and contact you. Contact the office if a correction is needed.': 'Complete each section, save your progress, and return whenever you are ready.',link(submitted?'View my applications':app?'Continue application':'Start application','application',submitted?{}:{applicationId:'primary'},true));
-    if(submitted)target.append(link('Apply for another position','opportunities'));
-    if(submitted)card(target,'What happens next','Screening, onboarding approval and employer verification are separate. Complete only the tasks requested by the office.',link('View forms and documents','documents'));
-    else card(target,'Required documents & acknowledgment','Review your uploads and complete the DPS CCH acknowledgment before submitting.',link('View checklist','documents'));
+    card(target,'Required documents & acknowledgment','Review your uploads and complete the DPS CCH acknowledgment before submitting.',link('View checklist','documents'));
   }
   async function profile(target,seq,filesOnly=false) {
     if(context.actor.existingCaregiver){
@@ -81,7 +73,7 @@
     for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');
     el('portal-account-menu').open=false;el('session-status').textContent='';
     try {
-      if(route==='application'){if(!params.applicationId&&!params.section&&!params.form){const target=el('portal-home');target.hidden=false;await applicationList(target,seq);return;}context.application(undefined,params);return;}
+      if(route==='application'){if(!params.applicationId&&!params.section&&!params.form){const target=el('portal-home');target.hidden=false;await applicationList(target,seq);return;}if(window.CaregiverPractice?.active)window.CaregiverPractice.select(params.applicationId||'primary');context.application(undefined,params);return;}
       if(route==='opportunities'){if(!fromHistory){const url=new URL(location.href);url.searchParams.delete('opportunity');history.replaceState(null,'',url.pathname+url.search+url.hash);}await context.jobs();return;}
       const target=el('portal-'+route);target.hidden=false;heading(target,titles[route],'Loading…');
       await (route==='home'?home(target,seq):route==='profile'?profile(target,seq):documents(target,seq));
@@ -89,8 +81,8 @@
     }catch(error){if(seq===generation)el('session-status').textContent='Unable to load this section. '+error.message;}
   }
   window.WorkforceNavigation={set,navigate,mount(next){context=next;el('portal-home-link').hidden=false;el('portal-application-link').hidden=next.actor.existingCaregiver||next.actor.applicationsEnabled===false;const current=read();if(!location.hash&&new URLSearchParams(location.search).has('opportunity'))current.view='opportunities';if(!location.hash)set(current.view,{},true);if(new URLSearchParams(location.search).get('intent')==='apply'&&['#home','#application'].includes(location.hash)){current.view='application';const url=new URL(location.href);url.searchParams.delete('intent');history.replaceState(null,'',url.pathname+url.search+url.hash);}navigate(current.view,Object.fromEntries(current.params),true);},
-    step(label,push=false){if(!context||route!=='application')return;const current=read();const params=Object.fromEntries(current.params);params.section=label;delete params.form;set('application',params,!push);try{sessionStorage.setItem('primetime-step-'+context.actor.uid+'-'+(read().params.get('applicationId')||'primary'),label);}catch{};},
-    resume(){try{return context?sessionStorage.getItem('primetime-step-'+context.actor.uid):null;}catch{return null;}},
+    step(label,push=false){if(!context||route!=='application')return;const current=read();const params=Object.fromEntries(current.params);params.section=label;delete params.form;set('application',params,!push);if(window.CaregiverPractice?.active){window.CaregiverPractice.rememberStep(label);return;}try{sessionStorage.setItem('primetime-step-'+context.actor.uid+'-'+(read().params.get('applicationId')||'primary'),label);}catch{};},
+    resume(){if(window.CaregiverPractice?.active)return window.CaregiverPractice.resume();try{return context?sessionStorage.getItem('primetime-step-'+context.actor.uid):null;}catch{return null;}},
     form(kind){const params=Object.fromEntries(read().params);params.form=kind;set('application',params);document.body.classList.add('portal-form-focus');},
     formClosed(){document.body.classList.remove('portal-form-focus');},
     applicationOpened(){document.title='My application | Primetime';if(route!=='application')set('application');route='application';hide();el('caregiver-summary').hidden=false;for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');}
