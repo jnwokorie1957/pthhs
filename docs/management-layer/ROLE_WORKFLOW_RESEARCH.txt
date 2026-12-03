@@ -1,8 +1,94 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: November 15, 2026, America/Chicago
+Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT STATUS INDEX — NOVEMBER 16, 2026 UTC
+CURRENT PRINT-COPY SOFTWARE CORRECTION — DECEMBER 3, 2026 UTC
+PR80 is merged asb38fbd66c81cb45e9f400a252d508728cd932fd4. Cleanup is registered
+before print and handles errors/session/view/mode/office changes; older cleanup
+callbacks cannot remove newer copies. Twenty regressions fail before; all48
+controller/830 root tests and assets/performance/audit pass. Both normal quality
+jobs47137542192 pass at52e2d9e; exact full-scope push47137844377 passes with all
+three deployments skipped. Source version79482bcba561 remains unpublished.
+The P1 software task is complete in staged source; native and P2 document/action
+sharing/retention acceptance remain open. No real print, source call or grant.
+See docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md.
+
+CURRENT REPORT VIEW GUARD — VERIFIED DECEMBER 3, 2026 UTC
+PR78 is merged as20a7aadf3207679ac6702419edd6fc46e747cfd9. Both quality jobs
+46929514256 pass at reviewed headc09c32d; normal push47132557323 verifies full
+scope at the exact merge and skips all three deployments. The earlier absent-CI
+blocker is cleared for this PR; no repeated dispatch or gate bypass was needed.
+All806 root tests pass after integrating newer upstream article work. Its output
+performance gap was repaired separately in PR79/16ebb91; both quality jobs and
+exact full-scope push47134353864 pass with all deployments skipped. The print correction is now merged in PR80; native printing remains pending.
+Production/role/source acceptance stays independent.
+See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md and the appended dated
+reconciliation; earlier observations keep their dates.
+
+CURRENT STAGED DATE CORRECTION — DECEMBER 2, 2026 UTC
+PR77/b647299 implements the P1 conservative client-event date correction:
+effective dates remain unknown; new report rows label office observation dates
+and old report dates remain unvalidated. Original records are preserved. Six
+regressions fail before; local/CI checks and normal scope pass with deployments
+skipped. Production/source interpretation and historical rebuild acceptance
+remain pending. See the appended implementation receipt; dated research below
+retains its observations and does not claim HHA time recovery.
+
+LATEST WORKFLOW RESEARCH — DECEMBER 2, 2026 10:08 UTC HEARTBEAT
+The staged local message calendar is not a patient appointment or staff caseload
+calendar. The appended review maps its approval, reply-aware stops and send
+windows, and identifies the missing visit/expiry contract for time-sensitive
+reminders. Proposed acceptance and existing owner policy mapping are refined;
+no new source/module activation, runtime change or tenant observation is claimed.
+
+EARLIER SOURCE RESEARCH — DECEMBER 2, 2026 UTC
+Upstream ef1344c adds team inbox ownership, reply alerts, delivery recovery and
+versioned text templates. The appended review maps these communications states
+to role permissions and distinct patient/visit/document evidence. This pass
+inspects staged source and primary guidance; no deployment, provider/tenant UI
+acceptance or new patient/PT bridge is inferred. The earlier P1 client-event
+date defect remains open: its source mapper/report were unchanged by this range.
+
+PREVIOUS STAGED IMPLEMENTATION — DECEMBER 1, 2026 UTC
+PR75 keeps office/staff contact reads in the current search context in both
+portal entries. PR76 separately repairs the backend audit gate's critical
+transitive dependencies. Tests and final CI/scope checks pass; deployments skip.
+No production, patient/PT/source or outgoing-delivery acceptance is inferred.
+See the appended implementation receipt; earlier source observations retain dates.
+
+PREVIOUS RESEARCH — DECEMBER 1, 2026 UTC
+The new communications source exposes a reproducible event-date mapping gap:
+discharge changes reuse ServiceStartDate, and reports display that date despite
+selecting events by observed time. The appended synthetic reproduction, exact
+source mapping and P1 correction criteria are research evidence, not a fix.
+Contact/thread identity also needs an independently authorized source-record
+bridge before patient, PT or clinical navigation. Tenant comparison remains
+pending the existing browser-input limitation; no protected record was read.
+
+PREVIOUS RESEARCH — NOVEMBER 26, 2026 UTC
+PR74's calendar-date validation is implemented in staged source; see the appended
+test/release receipt. Source coverage and cross-role acceptance remain pending.
+November vendor release adds partial-day absence and visit-date status concerns.
+The appended review distinguishes public schema/source observations from proposed
+acceptance. No current tenant/API record validation or runtime change is claimed.
+
+CURRENT SOURCE/STAGING INDEX — NOVEMBER 25, 2026 UTC
+PR68/70 add stable own-calendar references and separate office/read timestamps.
+They are tested staged source; production/authenticated acceptance and scheduled
+release-history reconciliation remain pending. See the appended implementation.
+PR66 (2c6d335) guards saved-packet resume against superseded selections/context
+and stale document errors. Four regressions fail before; 17 focused tests on
+both source/generated controllers, 775 root tests and both quality jobs pass.
+This is staged source, not production delivery or authenticated office acceptance.
+The January 1, 2027 Central publication hold and later admissions/forms module
+approval remain. Concurrent recruiting, caregiver and later-module source work
+is preserved; its presence in main is not evidence of live role availability.
+PR52's November 22 delivered caregiver-context correction remains dated evidence.
+See the appended November 25 implementation and Phase 2 calendar-reference
+research entries. The bounded calendar projection is implemented in staged
+source; cross-role acceptance and HHA/clinical joins remain pending/proposed.
+
+HISTORICAL STATUS INDEX — NOVEMBER 16, 2026 UTC
 Runtime c6dcc7e includes PR40 lookup-query guards and concurrent PR38/PR39.
 Both quality and both required Hosting-only release jobs succeeded. At
 01:14:45 UTC, 37 artifacts and 21 served-controller regressions pass.
@@ -4817,3 +4903,1349 @@ https://github.com/jnwokorie1957/pthhs/blob/31ff9b0cf44b36432f353d1868b226375506
 https://github.com/jnwokorie1957/pthhs/blob/31ff9b0cf44b36432f353d1868b2263755069296/public/assets/workforce-document-fields.js
 https://github.com/jnwokorie1957/pthhs/blob/31ff9b0cf44b36432f353d1868b2263755069296/public/assets/workforce-admission-pack.js
 https://github.com/jnwokorie1957/pthhs/blob/31ff9b0cf44b36432f353d1868b2263755069296/functions/src/workforce/directoryActivity.test.ts
+
+
+ADMISSION-PACK PROGRESS AND REFRESH RECOVERY — NOVEMBER 19, 2026 UTC
+Implements the November16 P2 partial-pack progress acceptance in PR47/runtime
+896666cec21842b46d4ca8ad4a4a84ab52749267. Existing patient/PT and source form
+contracts are unchanged; this is reusable office-library workflow only.
+
+Observed source defect: the library list loader swallowed a failed refresh,
+so the importer could announce completion and disable retry after all uploads.
+A throwing refresh likewise left no enabled retry. Added and duplicate results
+were retained but had no separate aggregate progress counts.
+
+Implemented: separate added/already-present/failed/not-attempted row outcomes;
+retry only unfinished uploads; refresh-only recovery after upload results are
+complete. The list loader returns true after a current successful render and
+false on failed/superseded reads. Epoch/session checks retain current context.
+Status still directs the office to prepare a separate client copy. A library
+result does not mark a patient admitted, clinically reviewed or complete.
+
+Verification: four new regressions fail before; all eight focused and 695
+broader frontend/tooling tests pass after. Local browser fixture has four
+fictional blank forms and simulated APIs. It retains one added, one existing,
+one failed and one unattempted result; retries only the last two forms; after a
+failed refresh, its refresh-only retry adds one read and no upload request.
+No real template, client record, signature, source call or message was created.
+
+Both quality44435144629 jobs and all four serial release44435315723 jobs pass.
+AtNovember19 01:19:50UTC six production artifacts match the exact runtime:
+workforce entry, both admission controllers, unchanged Field Visits controller,
+caregiver entry and Primetime entry. New script versions59ffd32dcadc/f07475d77ba9
+are in the served workforce entry. Page/header noindex and no-cache protections
+and anonymoussession401/no-store/noindex pass. All eight tests also pass against
+the served controllers. A fresh Chrome staff entry references both new versions
+and requires staff sign-in; no real-office import acceptance is inferred.
+
+Permissions/shared links: no API payload, record format, office/role grant,
+source read, patient/PT account, signing or configuration change. Current
+Clients/local form navigation and HHA PatientID vs AdmissionID/Medicaid/contract
+namespace limits remain. Old open pages continue their existing requests;
+the reviewed compatible release does not force reloads.
+
+Acceptance/next actions: developer library progress/recovery is delivered.
+An ordinary real-office import still needs the existing approved blank form
+and authorized session/workflow. Owner must approve business form/version,
+intended source fields, signers/reviewer and recipient roles before clinical
+automation or sharing. Patient-copy/clinical packet completeness is independent.
+No new owner question, test-production upload or broader permission is requested.
+OriginalOctober24 remains resolved by October31; other EVV event/history/units/
+readback, CSM/private-channel and held-visit dependencies stay separate.
+
+Evidence:
+https://github.com/jnwokorie1957/pthhs/pull/47
+https://github.com/jnwokorie1957/pthhs/actions/runs/44435144629
+https://github.com/jnwokorie1957/pthhs/actions/runs/44435315723
+docs/workforce/ADMISSION_PACK_RECOVERY_2026-11-19.md
+Local outputs use admission-pack-*-20261118 preparation names; receipt checkedAt
+records actual delivery. Synthetic screenshot and test fixture are not public.
+
+
+ADMISSION LIBRARY READ AND SINGLE-TEMPLATE RECOVERY — NOVEMBER 22, 2026 UTC
+Observed and implemented in PR49/runtime
+c6c4e5f35cef9be210ad4b54318c3ca42a85e503. This extends the existing P2 office
+document-library recovery; patient/PT/clinical source-link proposals stay open.
+
+Observed controller defect: the manual single-template save ignored the list
+loader's false result and replaced a refresh failure with its saved message.
+Initial list failures had no local retry. Four new regressions reproduced the
+gaps before the fix; this observation does not describe a production record.
+
+Implemented: failed reads offer Refresh library. A successful upload retains
+its saved result alongside a failed refresh; repeated retries call only the
+existing list read and never upload that saved template again. Successful
+refresh restores the client-copy instruction. The retry stays disabled during
+an active preparation/save. Superseded or signed-out reads cannot restore an
+old failure/retry. Existing pack behavior remains covered.
+
+Permissions and shared record links: current office readers keep their existing
+list access; template upload retains existing role/documents.review/server
+office checks. View form and Use this form retain the same local template and
+separate client-copy links. No patient, representative or PT self-service grant,
+clinical document-instance join, source write, signing or financial action is
+added. API payloads/record formats/configuration and HHA/time mappings are
+unchanged; existing open pages are not reloaded.
+
+Acceptance evidence: 13 focused and 700 frontend/tooling tests over 45 root test files
+pass; asset, syntax, audit and diff checks pass. Both quality 44973171842 jobs
+and all four compatible full-release 44973251782 jobs pass. At November 22
+01:53:49 UTC six production artifacts match runtime c6c4e5f; workforce references
+library 6cce01206c6e and unchanged pack 59ffd32dcadc. Private workforce/Primetime
+noindex/cache and anonymous session 401/no-store/noindex pass. All 13 tests also
+pass against actual served controllers using simulated requests and extractor.
+No real form upload, patient copy, signature or message was created, and no
+authenticated real-office UI acceptance was performed in this pass.
+
+Priority/dependency: this bounded P2 library recovery is delivered. Ordinary
+office acceptance still needs the existing approved blank form and authorized
+session/workflow. Before clinical automation/sharing, the owner must select
+business form/version, exact intended identifier/time sources, signers/reviewer
+and permitted recipients. Typed PatientID/office versus AdmissionID/Medicaid/
+contract namespaces, effective patient/PT assignments and clinical instance/
+version/source-receipt decisions remain separate proposed work.
+No HHA historical/current-day comparison or recovered times are claimed.
+Original October 24 stays resolved by October 31; remaining event/history/units/
+readback, paid-hours interpretation, CSM/private-channel and held-visit gates
+are unchanged. No new grant or communication is requested.
+
+Implementation and dated evidence:
+https://github.com/jnwokorie1957/pthhs/pull/49
+https://github.com/jnwokorie1957/pthhs/blob/c6c4e5f35cef9be210ad4b54318c3ca42a85e503/public/assets/workforce-admission-library.js
+https://github.com/jnwokorie1957/pthhs/blob/c6c4e5f35cef9be210ad4b54318c3ca42a85e503/scripts/workforce-admission-pack.test.mjs
+https://github.com/jnwokorie1957/pthhs/actions/runs/44973171842
+https://github.com/jnwokorie1957/pthhs/actions/runs/44973251782
+docs/workforce/ADMISSION_LIBRARY_RECOVERY_2026-11-22.md
+Local nonsensitive admission-library-*-20261122 receipts keep production
+delivery, served-controller simulation and real-office acceptance distinct.
+
+
+AUTHORIZATION DATE RESTRICTIONS AND ROLE HANDOFF — NOVEMBER 22, 2026 19:16 UTC
+Public primary-source research compared with main 3e490a5. No authorized HHA UI
+or source record was read. The earlier URL-verification access gate remains;
+this does not infer a current sign-in state or tenant feature activation.
+
+DOCUMENTED PRODUCT, NOT TENANT ACCEPTANCE
+[R12, rechecked] HHA's Authorizations guide describes payer blackout dates that
+cancel particular days inside an authorization. Its additional period rules
+and current-period Remaining Auth display are separate from the outer date
+range. The guide describes quarter-hour increments for that grid; this does
+not establish SOAP RemainingUnits or ActualHours/ActualHoursRounded units.
+[R7, rechecked] The Family Portal separates a proposed schedule change from an
+agency decision and its resulting appointment. [R73, rechecked] Clinical E-Docs
+remain tied to configured discipline, service/contract and a specific skilled
+visit. These product descriptions supply neither an agency scheduling rule
+nor source-write authority.
+
+OBSERVED CURRENT SOURCE
+operations/reads.ts retains AuthorizationInfo identifiers, Patient/ID,
+Contract/ID, ServiceCode/ID, StartDate, StopDate and raw unit/limit fields for
+GetPatientAuthorizationInfo. No blackout-date fields are in that projection.
+This is a projection limit, not evidence that the vendor API has no supported
+blackout data or that this patient has no restriction.
+patientAuthorizationRead verifies enabled reads, patient/office, unique detail,
+authorization and optional contract identity; it deliberately returns
+authorization_limits_unvalidated. StaffOperations separately stores reviewed
+local authorization attachments and renewal follow-up, with authorizations.manage
+and office checks. Its expiry bucket uses the local end date. Local review,
+renewed follow-up or a non-expired bucket is not date-specific source approval.
+
+PROPOSED ROLE AND SHARED-LINK ACCEPTANCE
+P2 before future automatic date-eligibility checks: connect exact source office,
+patient, authorization, contract/service and effective period to any supported
+date-restriction evidence and fetched coverage. Missing or partial restriction
+coverage remains unknown; do not manufacture a blackout field or treat an
+omitted projection as a complete empty set.
+Patient/representative: retain the permitted appointment and independent request
+decision; keep public navigation at sign-in and documents separately released.
+PT/staff: an assigned My day encounter and applicable document version do not
+establish authorization for that date. Keep effective clinical assignment and
+form applicability separate. Office manager: preserve local renewal follow-up,
+source date/period restrictions, EVV, document review and billing queues as
+distinct linked records; no universal ready badge follows from positive units.
+
+Synthetic acceptance for a future approved bridge: a visit inside the outer
+dates but on a restricted day; unknown/partial/stale restriction coverage;
+and another office, contract or service with an identical-looking authorization.
+Keep date-specific source evidence separate from a current-period balance,
+expiry category, local reviewed PDF or family request. No code/test/deployment
+is added here: the existing unvalidated interpretation gate stays in force.
+
+Next owner/vendor evidence, only before implementing that bridge: a supported
+same-office/patient/authorization/contract/service example, exact restriction
+field paths/history coverage and intended unit/period interpretation through
+the existing approved private workflow. Patient/PT relationships, approved
+form/version/field sources, signers/reviewer and recipients remain separate.
+No new grant, source request, clinical/financial decision or communication.
+PR49 office-library recovery remains delivered; clinical linkage is proposed.
+Original October 24 remains resolved by October 31.
+
+Dated primary and implementation sources:
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Authorizations-P.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Family-Portal-Schedule-Function-P.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Clinical-E-Docs-P.htm
+https://github.com/jnwokorie1957/pthhs/blob/3e490a5fbbba21ededc15c044f4fc5252d731753/functions/src/operations/reads.ts
+https://github.com/jnwokorie1957/pthhs/blob/3e490a5fbbba21ededc15c044f4fc5252d731753/functions/src/operations/patientAuthorizations.ts
+https://github.com/jnwokorie1957/pthhs/blob/3e490a5fbbba21ededc15c044f4fc5252d731753/functions/src/workforce/staffOperations.ts
+
+
+CLIENT-FORM CAREGIVER CONTEXT — NOVEMBER 22, 2026 UTC
+Implemented in PR52/runtime afc91238ff377394c725d72e3a8379900cfe0fdb. This is the existing local office
+form workflow, not a new clinical/source link or patient/PT role grant.
+
+Observed defect: caregiver-query edits discarded search matches without
+invalidating pending packet preparation. A delayed template response could
+still save a draft for the former caregiver; a late save could reopen that
+packet. A detached old caregiver-result callback could replace the selection.
+Three regressions reproduce these cases before correction.
+
+Implemented: caregiver edits/selections invalidate the existing epoch/read
+context and clear packet navigation. Pending template responses stop before
+sending another draft save; old save/open/error responses cannot reopen the
+old packet. Explicit preparation after a new selection uses that selection.
+A local save sent before the context change may finish under its original
+data. It is neither deleted nor silently rewritten; saved drafts retain the
+existing Saved client forms workflow. Durable packet resume and clinical
+admission completeness are separate remaining work.
+
+Permissions and shared links: existing office/client/caregiver lookup and
+local template/draft IDs remain. API payloads/records, office/role checks,
+source reads, signing, configuration and all HHA/time mappings are unchanged.
+Old open pages keep their requests without a forced reload. Patient/rep
+appointment/document release and effective PT encounter/form assignments
+remain proposed contracts; this fix grants no clinical or financial status.
+
+Evidence: 10 focused and 758 frontend/tooling tests over 46 root files pass.
+The cases cover pending templates, late saves, detached choices, an existing
+packet cleared on edit and a new explicit preparation with the new caregiver.
+Fictional people and simulated requests only; no production record or message.
+Assets, repository audit, exact tree and diff checks pass. The separate
+guarded scope proof 44995753708 completes scope with all three deployment jobs
+skipped before this non-control compatible change.
+
+Both quality 45062151095 jobs and all four normal compatible full-release
+45062312677 jobs succeed. At November 22 19:47:16 UTC six exact production
+artifacts and private noindex/cache/anonymous 401 controls pass. The served
+workflow version 3830f5bcdb62 and unchanged private-PDF 3a7b169dc233 are referenced
+by the workforce page. All 10 focused tests also pass against actual served
+controllers with simulated dependencies. No authenticated real-office UI
+acceptance or native-browser acceptance is claimed.
+
+Next acceptance: an approved ordinary office workflow and independently
+approved blank form remain required for real-office UI acceptance. Business
+form/version, field sources, signers/reviewer/recipients, typed patient/visit/
+clinical document links and effective assignments remain open. No HHA UI/API
+source read or time comparison was performed. Original October 24 remains
+resolved by October 31; existing source/event/history/units/readback and held-
+visit requirements remain separate. No new owner decision or grant requested.
+
+https://github.com/jnwokorie1957/pthhs/pull/52
+https://github.com/jnwokorie1957/pthhs/actions/runs/45062151095
+https://github.com/jnwokorie1957/pthhs/actions/runs/45062312677
+docs/workforce/FORM_CAREGIVER_CONTEXT_2026-11-22.md
+
+SAVED-PACKET RESUME CONTEXT — NOVEMBER 25, 2026 UTC
+Priority: bounded office form-navigation correction, implemented in staged
+source by PR66 / 2c6d335927207b40e82f560a2f99ae9e61c26876. Production and
+authenticated role acceptance remain pending; this is not a live feature.
+
+Observed in current source and fictional regression fixtures: a slow earlier
+packet response could replace a newer packet or reopen a document after a
+form/editor change. A superseded document error could replace current status.
+The same four tests fail on the prior controller (13 prior tests still pass).
+
+Implemented: resume captures navigation generation and editor context before
+reading. Only the latest current response can replace the queue or open its
+document. Document errors share current-context checks; current failures stay
+visible. Saved packet IDs and local document IDs retain their existing exact
+membership links. No new patient, caregiver, encounter or source-record join.
+
+Permissions: existing office/client/local-form access and document-specific
+review/sign/export remain. Patient/representative released-copy permission and
+PT/staff assignment/encounter/document-version linkage are independent open
+work. Office scheduling, authorization, EVV and billing source decisions do not
+follow from a successful form read or local signed-state display.
+
+Validation: all 17 focused tests pass on editable and generated controllers;
+all 775 root tests across 47 files, runtime/asset checks, syntax, repository audit
+and diff review pass. Both quality jobs in run45531133785 pass. Workflow asset
+version 537565512e8e is staged. Run45531274060 scope/date checks pass; all
+three deployment jobs skip under the publication hold. No delivery or tenant/
+native-browser/source acceptance is claimed.
+
+Dependencies/next acceptance: January 1, 2027 Central publication gate remains;
+later admissions/forms module approval is separate. After authorized delivery,
+office review with approved test records must confirm rapid two-packet resume
+under delayed responses, changed form/editor context, durable membership across
+reload, recoverable current read errors and existing signing/export controls.
+Record exact deployed source and browser results. Approved blank form/business
+version, field sources, signers/reviewer and recipients remain owner decisions.
+
+No new HHA UI/API read, actual/EVV time comparison, clinical/financial decision,
+source mutation, message or grant. Prior browser URL verification remains dated;
+original October 24 was resolved October 31. Earlier durable-resume TODOs are
+historical: membership/resume is now staged source, not production acceptance.
+
+Dated implementation/evidence links (November 25, 2026 UTC):
+https://github.com/jnwokorie1957/pthhs/pull/66
+https://github.com/jnwokorie1957/pthhs/blob/2c6d335927207b40e82f560a2f99ae9e61c26876/source/workforce/workforce-form-workflow.js
+https://github.com/jnwokorie1957/pthhs/blob/2c6d335927207b40e82f560a2f99ae9e61c26876/scripts/workforce-form-workflow.test.mjs
+https://github.com/jnwokorie1957/pthhs/actions/runs/45531133785
+https://github.com/jnwokorie1957/pthhs/actions/runs/45531274060
+Detailed acceptance: docs/workforce/PACKET_RESUME_CONTEXT_2026-11-25.md.
+Existing dated primary role research is retained; no new vendor research claimed.
+
+PHASE 2 CALENDAR REFERENCES AND ROLE HANDOFF — NOVEMBER 25, 2026 UTC
+Source basis: df83509ad7d3c720ec92d76d10aaba3a3ba1c053, including staged
+PR63/64 caregiver selection/response, PR65 local assignment calendars and PR66.
+This is source observation and proposed acceptance, not a new tenant UI result
+or production deployment. January 1 publication hold and module approval remain.
+
+Observed source:
+- An opportunity selection identifies its application, caregiver account,
+  caregiver ID and office. Accept/decline is recorded transactionally after
+  verifying the recipient's existing caregiver link. Acceptance alone creates
+  neither the weekly assignment calendar nor an HHA visit.
+- assignmentSchedule separately requires the scheduling module, office
+  opportunities.edit permission, an accepted selection and the filled/closed
+  opportunity revision (or its subsequent archived revision). Confirmation
+  writes a local revisioned calendar and audit. Conflicts checked here are
+  other local portal assignment calendars, not a complete HHA schedule census.
+- WeeklySchedule is a Central, same-day recurrence: start/end dates, weekdays
+  and start/end clocks. Nominal duration times weekdays must match the opening's
+  weeklyHours. This is planned local coverage, not ActualHours or paid hours.
+- ownAssignmentSchedules revalidates the caregiver link and filters every
+  returned assignment by authenticated UID and linked office. Its current DTO
+  returns only schedule, location and weeklyHours. It does not return its
+  stored assignment key, revision, updatedAt, or a source/receipt marker.
+- The stored local assignment is keyed by opportunity and retains application,
+  caregiver calendar and office linkage. No exact patient ID, HHA VisitID,
+  contract/service-code or clinical-document instance is established by this
+  schedule. Matching names, location or equal time spans cannot add that join.
+
+Priority P2, feasible next implementation (proposed, not implemented here):
+Extend the existing own-schedule projection with an opaque local assignment
+reference, current revision/update time and explicit portal/office-confirmed
+origin and timezone. Retain exact existing recipient/office filters and the
+scheduling gate. Give each rendered card its stable reference and useful
+update label. Do not add patient details, addresses, staff selectors, HHA reads,
+source mutations or a clinical action. These references can support reliable
+later navigation, but do not themselves establish an HHA/clinical record link.
+
+Acceptance for this bounded projection:
+1. Two same-location/same-time assignments retain distinct stable references.
+   A schedule edit changes only that assignment's revision/update marker.
+2. Same-recipient retries keep the same reference. A removed link, other UID,
+   other office or closed scheduling module returns no unauthorized assignment.
+   Added metadata cannot bypass the existing recipient/office checks.
+3. Render provenance and dates as data, including Central timezone. Missing
+   legacy update metadata is unavailable rather than fabricated or labelled live.
+   A read receipt is separate from when the office last changed the record.
+4. No HHA VisitID, clinical-complete, verified-work or paid-hour status is created
+   from a local assignment, caregiver acceptance or calculated recurrence.
+
+Role experiences and linked records:
+Patient/representative — continue to anchor an authorized calendar to actual
+patient visit identities and release only approved document instances. Local
+caregiver recruitment/coverage events cannot become a family appointment.
+Schedule-change requests and completed-visit concerns need separate office
+review/history; family feedback cannot silently edit source scheduling/billing.
+PT/staff — show local office-confirmed plans with their own provenance, and
+show source visits/caseload only with verified effective assignment, discipline,
+patient/office/contract/service and visit/document-instance/version linkage.
+A local recurrence is not an approved clinical encounter or form/signature grant.
+Office manager — retain selection, caregiver response, filled opening and
+local schedule confirmation as separate states. Reconcile actual source visits,
+authorization/service-date evidence, EVV exceptions and billing follow-up in
+their existing independent queues. Local overlap checks cannot clear unknown
+HHA conflicts, leave, scope, clinical qualifications or authorization coverage.
+Public/admin — public opportunity and secure portal entry may initiate an
+authenticated recruiting flow. A public ID/link or acceptance grants no staff,
+patient, source-visit, clinical-document, authorization or billing permission.
+
+Primary guidance rechecked November 25 UTC; earlier November 3 Carematch
+research remains valid and is not presented as a newly discovered capability:
+HHA's standard open-shift guide describes requests followed by coordinator
+assignment and restricts pre-assignment patient location disclosure. Its
+Broadcast Dashboard requires schedule-edit authority and a successful saved
+assignment; cancellation/mismatch handling and other applicants remain distinct.
+https://knowledge.hhaexchange.com/Caregiver/Content/Documentation/Mobile/Mobi-CG-UW-Request-Open-Shift-S.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Action/Act-N-Broadcast-Dashboard-P.htm
+The October 2026 release describes embedded shift actions/synchronization only
+for agencies using Carematch. It does not establish this tenant's enablement,
+integration/event schema or authority to replicate those actions in Primetime.
+https://knowledge.hhaexchange.com/enterprise/Content/Release-Notes/New-UI/RN-N-Release-Notes-26.10.01.htm
+Family schedule guidance separates appointment-change requests and completed-
+visit concerns; the office dashboard supplies their review/history workflow.
+Clinical E-Docs depend on discipline, contract service code and a specific skilled
+visit. Those published capabilities do not prove tenant access or an API join.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Schedule-P.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Patient-Visit-Family-Dashboard-P.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Clinical-E-Docs-P.htm
+
+Dependencies and precise next evidence:
+Before proposing an HHA assignment bridge, establish the agency's actual enabled
+product/module and supported read/event identities through normal authorized
+tenant access and the existing approved private/vendor channel. Identify who
+may assign/reassign, the source system of record and exact readback/revision
+contract; do not copy a vendor accept button into a source-write permission.
+Before PT or patient links, approve the patient/representative capability scope,
+discipline/encounter/form versions, reviewers and released-copy permissions.
+For office authorization/EVV/billing, retain existing service-date coverage,
+original-event/history, duration-unit and financial interpretation gates.
+January 1 publication and scheduling/clinical module activation are separate.
+No new activation, permission, message or owner decision was made in this review.
+
+Implementation evidence:
+Existing store.test.ts includes recipient/decline, filled acceptance, phase
+closure, link removal, revision conflicts, overlap and audit cases. This pass
+read those tests; it did not rerun them or claim new integration acceptance.
+PR66's 775 root tests/both quality jobs and its skipped deployment jobs retain
+their separate dated scope; they do not test a future HHA calendar bridge.
+https://github.com/jnwokorie1957/pthhs/blob/df83509ad7d3c720ec92d76d10aaba3a3ba1c053/functions/src/workforce/store.ts
+https://github.com/jnwokorie1957/pthhs/blob/df83509ad7d3c720ec92d76d10aaba3a3ba1c053/functions/src/workforce/store.test.ts
+https://github.com/jnwokorie1957/pthhs/blob/df83509ad7d3c720ec92d76d10aaba3a3ba1c053/functions/src/workforce/assignmentSchedule.ts
+https://github.com/jnwokorie1957/pthhs/blob/df83509ad7d3c720ec92d76d10aaba3a3ba1c053/functions/src/workforce/staffRelease.ts
+https://github.com/jnwokorie1957/pthhs/blob/df83509ad7d3c720ec92d76d10aaba3a3ba1c053/source/workforce/workforce-schedule.js
+
+No current authorized HHA UI/browser state was captured: the prior URL-policy
+stop was not retried/bypassed. Earlier tenant observations retain their dates.
+No source record, private patient/staff value, credential, communication,
+clinical/financial decision, access expansion or production deployment.
+Original October 24 remains resolved by October 31.
+
+IMPLEMENTED OWN-CALENDAR REFERENCES — NOVEMBER 25, 2026 UTC
+PR68 adds the read-only projection proposed above. Final source 743c406a51897ada91901056be717297247168a5
+includes isolated PR69 runner restoration and PR70 test registration.
+This is staged Phase 2 scheduling source, not a production or tenant acceptance.
+
+The same own-schedule endpoint returns an opaque recipient/office/caregiver/
+assignment-scoped reference, stored positive revision and canonical UTC office
+update (null if missing/invalid), office_confirmed_portal origin, America/Chicago
+timezone and a separate portal fetchedAt. Internal identity/application IDs and
+editor IDs stay out of the DTO. References grant no lookup or authorization.
+No stored record, assignment, signature, HHA call, IAM setting or grant changes.
+
+Cards retain valid references in a data attribute and display office changes,
+version and Central timezone separately from when the portal was checked.
+Unknown legacy metadata stays unavailable. This is local plan provenance;
+it cannot establish a patient appointment, HHA VisitID, clinical document/visit
+version, authorization sufficiency, EVV verification or paid/billable hours.
+Existing recent-authentication, reciprocal link, recipient/office and scheduling
+module gates remain. Patient/PT/source bridges and private sharing remain open.
+
+Six regressions fail before implementation (four frontend/two backend).
+Four controller cases pass on editable/generated code; all 17 affected store,
+779 root tests across 47 discovered files and 1,059 backend tests pass.
+TypeScript, assets, syntax, repository/diff and existing raw/gzip budgets pass.
+Calendar cases are imported by the normal navigation suite; no runner change
+remains in the final content. Fictional data only; no production record testing.
+
+Release evidence is deliberately separate. PR68 quality45641742449 succeeds,
+but main45642037469 correctly rejects its mixed release-control test-runner edit;
+all deployment jobs skip. PR69 quality45642673632 and isolated proof45642988257
+pass, scope none/all deploy jobs skipped. PR70 quality 45643465128 and its
+normal push scope 45643774885 pass with all deployments skipped under the date
+hold. These forward corrections preserve PR68's failed/mixed first-parent edge.
+Scheduled publication still needs release-history review under existing policy;
+do not waive that history, force-push, alter allowlists or bypass the date gate.
+
+Next acceptance: after permitted publication and scheduling approval, verify
+stable distinct assignment references, an office edit's new version/time versus
+a fresh read receipt, missing legacy metadata, withdrawn/cross-account/office
+links, recent login and closed module behavior using approved test records.
+Record exact deployed source/browser results. January 1 publication, module
+activation and authenticated acceptance are separate. Browser input geometry
+remains the independently recorded access blocker, not a source-data diagnosis.
+
+https://github.com/jnwokorie1957/pthhs/pull/68
+https://github.com/jnwokorie1957/pthhs/pull/69
+https://github.com/jnwokorie1957/pthhs/pull/70
+https://github.com/jnwokorie1957/pthhs/actions/runs/45642988257
+Detailed implementation, failed-scope record and remaining review:
+docs/workforce/CALENDAR_PROVENANCE_2026-11-25.md
+No HHA time was recovered; original October 24 remains resolved October 31.
+
+PARTIAL-DAY ABSENCE, EFFECTIVE STATUS AND FORM PREPARATION — NOVEMBER 26 UTC
+Continuation of the November 25 18:42 UTC role-research heartbeat. Actual public
+schema receipt: November 26 at 04:55 UTC. Source reviewed: ca4a9f7b7501ec3f707696dd818999258f6151b1.
+This is research and proposed acceptance, not new tenant observation, integration
+delivery, staffing approval or activation. Earlier dated observations remain.
+
+Current primary-source findings (public documentation, checked November 26):
+HHA's November 2026 release describes hourly absences and caregiver status checks
+for the visit date. It also describes advance form preparation from future
+authorizations, clinical/forms-permission-dependent OASIS authentication and
+questionnaire-save guidance before clock-out. These are vendor capabilities;
+this review establishes neither tenant enablement nor an approved API contract.
+https://knowledge.hhaexchange.com/enterprise/Content/Release-Notes/New-UI/RN-N-Release-Notes-26.11.01.htm
+The general absence guide distinguishes absences, payroll PTO and contract
+restrictions. Its date-oriented instructions do not resolve the new hourly API
+encoding. The status guide separately describes scheduled employment changes.
+Primary-office timezone guidance applies to caregiver absence/availability and
+status information; a fixed UTC offset must not be assumed from its label.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Caregiver/CG-N-Absence-Restriction-Page-S.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Caregiver/CG-N-Caregiver-Status-S.htm
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Caregiver/CG-N-Time-Zone-Primary-Office-P.htm
+
+Observed source and public schema, not patient/staff record values:
+- reads.ts projects GetCaregiverAbsenceChangesV2Info: OfficeID,
+  CaregiverAbsenceID, CaregiverID, ModifiedDate, AbsenceTypeID/Name, StartDate,
+  EndDate, ContractID and PayRateID. Its changePreview explicitly leaves
+  completeness not_inferred and checkpointAdvanced false. A preview is not a
+  complete absence census. Notes are not needed for the proposed conflict view.
+- The anonymous ENT v1.8 WSDL declares
+  GetCaregiverAbsenceChangesV2Result/GetCaregiverAbsenceChangesV2Info/StartDate
+  and /EndDate as optional xsd:string. Their names/types establish neither
+  date-only nor timestamp semantics. No separate hourly field is declared on
+  that record type. V3 has pagination and reuses the V2 record type; V4 has
+  Pagination and a corresponding record with the same named date fields.
+  Existence in WSDL is not approval to enable or query a new version.
+  https://cloud.hhaexchange.com/Integration/ENT/V1.8/ws.asmx?WSDL
+- caregiverAvailability.ts scopes permanent/special availability by caregiver
+  and office, rechecks membership/settings and retains weekday From/To/LiveIn
+  values as raw fields. It explicitly returns caregiver_availability_unvalidated.
+  This read is not an absence interval or employment-status-history interpreter.
+- GetCaregiverDemographics currently projects CaregiverInfo/Status/Name and
+  LastModifiedDate. HhaProfileSource returns that status; matchingCommitments
+  requires current Active, one office and complete visit discovery/detail reads.
+  It does not query absence changes or assemble effective-date status history.
+  Its complete schedule result does not establish absence/restriction coverage.
+- matchingStore additionally requires recent weekly other-work review and
+  qualification/actor checks. Those reviews are not a mapped source-absence
+  ledger. The paid-hour guard remains separate. This review did not run matching,
+  create a notice, activate Maps/SMS or change any of these controls.
+
+Immutable implementation evidence for those observations:
+https://github.com/jnwokorie1957/pthhs/blob/ca4a9f7b7501ec3f707696dd818999258f6151b1/functions/src/operations/reads.ts
+https://github.com/jnwokorie1957/pthhs/blob/ca4a9f7b7501ec3f707696dd818999258f6151b1/functions/src/operations/caregiverAvailability.ts
+https://github.com/jnwokorie1957/pthhs/blob/ca4a9f7b7501ec3f707696dd818999258f6151b1/functions/src/workforce/hhaSource.ts
+https://github.com/jnwokorie1957/pthhs/blob/ca4a9f7b7501ec3f707696dd818999258f6151b1/functions/src/workforce/matchingSource.ts
+https://github.com/jnwokorie1957/pthhs/blob/ca4a9f7b7501ec3f707696dd818999258f6151b1/functions/src/workforce/matchingStore.ts
+
+Proposed priorities and shared records (design inference, not delivered):
+P1 before any source-backed matching/scheduling eligibility activation: require
+validated absence/restriction coverage for the requested period. Preserve the
+current access and module gates; a successful visit scan cannot supply this
+missing evidence. Use exact source office/caregiver/absence identities plus
+applicable contract, interval, revision/receipt and coverage, not names or PTO
+balances. An absence record and a local office-confirmed assignment retain
+distinct identities; equal dates or locations cannot create a source-visit join.
+P2 bounded read-only presentation after contract validation: a scoped timeline
+with planned visits, unavailability and explicitly unknown coverage, each with
+source/update/read labels. Do not disclose absence reasons to patients or the
+public. Do not call an unchecked interval available or a snapshot live.
+P2 service-date evidence: show current employment/account access separately
+from approved effective-date eligibility for a particular source visit. Current
+Status/Name plus LastModifiedDate cannot reconstruct a daily history. Historical
+service evidence must never reactivate an account or authorize current access.
+
+Proposed acceptance, using approved synthetic/test records first:
+1. An hourly absence blocks only its documented interval under confirmed
+   endpoint-boundary rules; earlier/later windows remain unknown unless their
+   complete coverage and other constraints are established. Test partial-day,
+   whole-day, midnight crossing, adjacent boundaries and daylight-saving changes.
+   Require source timezone/offset rules; missing or ambiguous endpoints hold.
+2. Wrong caregiver/office/contract, duplicate or changed records, deletion,
+   missing pages, deferred reads, quota and stale receipts cannot produce a
+   clear conflict result. A changes-since preview alone cannot prove no absences.
+   Establish initial coverage and deletion/replay semantics before sync design.
+3. Test current-active/future-inactive and current-inactive/past-active examples,
+   same-date transitions, gaps and corrected history. Exact effective dates and
+   ordering need an approved source contract; unsupported history stays unknown.
+   An inactive/disabled or withdrawn portal actor remains denied independently.
+4. Preserve recipient, office, patient/representative and discipline permissions
+   through linked navigation and delayed responses. Opaque local assignment
+   references confer no new source lookup or clinical-document capability.
+5. Keep a future authorization's draft form distinct from authorization valid
+   for the encounter date, restrictions, units and financial interpretation.
+   Saved questionnaire/packet/signature state is separate from EVV clock-out,
+   source verification and billing. Test changed authorization/form versions and
+   same-day multiple visits; no document attaches by patient/date alone.
+
+Role experience implications (proposed):
+Patient/authorized representative: see only the permitted appointment and
+released document instance/version; route change requests to the existing office
+review flow. Internal absence reasons, employment history and PTO stay private.
+PT/staff: show own planned schedule separately from source caseload; require
+effective assignment, discipline, source visit and document/version before
+clinical navigation. Generic packet signatures establish neither OASIS scope
+nor clinical completion; public vendor templates establish no PTHHS service.
+Office manager: show the missing interval/history evidence beside a scheduling
+conflict, not a staffing recommendation inferred from current status. Keep
+authorization review, EVV exception/original-event review and billing follow-up
+as independent linked queues. No clock span proves worked/payable/billable time.
+Admin/public: secure entry and scoped links may connect existing roles; public
+opportunities and clinical vendor features confer no private record permission.
+
+Dependencies / precise next owner-vendor action:
+Through the existing approved private channel, confirm tenant enablement and
+supported read contract for partial-day StartDate/EndDate encoding, timezone,
+boundary semantics, absence/restriction scope, complete baseline, changes and
+deletions. Request the supported daily/scheduled status-history read and exact
+effective-date/office/caregiver linkage. If another operation/version is needed,
+obtain the required read approval before adding it. Use approved test records
+to compare authorized UI and response; retain private values outside research.
+No message was sent. Owner must separately approve eligibility policy and role
+scope; vendor documentation cannot supply an agency decision.
+
+Access and validation limits:
+No current authorized HHA UI was observed in this pass. The November 25 browser
+input-geometry blocker remains the dated access issue; restore a visible,
+targetable normal Primetime window and normal sign-in if needed before tenant
+comparison. No bypass or new diagnosis. Anonymous WSDL metadata reads contained
+no credentials or record query. Repository/link and diff checks cover this
+documentation update: audit passes for 1,007 tracked files and 646 Markdown
+links; diff whitespace checks pass. No runtime tests or deployment were needed
+for these three documentation-only changes; tenant acceptance remains pending.
+January 1 publication, scheduled-history review, module activation and production
+acceptance remain separate pending gates. Original October 24 stays resolved
+by the independent October 31 reread; no new time recovery is claimed here.
+
+IMPLEMENTED CALENDAR-DATE GUARD — NOVEMBER 26, 2026 UTC
+PR74 / add5b13dbe8ca997ba2ad38d2b733505ff04f643 implements a bounded validation
+improvement supporting the proposed interval acceptance. JavaScript normalized
+impossible offset dates into another month; a mocked malformed source schedule
+then disappeared outside the selected week. Matching now checks calendar dates
+before converting entered shifts or source schedule/recorded clocks. Existing
+invalid-input/source-unverified outcomes hold; no source value is corrected.
+Valid leap days, fractional precision, explicit DST offsets and supported
+end-of-day notation are preserved; ambiguous unzoned Central times still hold.
+
+Three new regressions fail before; all 18 matching/source tests and 1,063 backend
+tests pass after. Focused tests also pass under UTC and Pacific/Auckland. Four
+frontend and 28 article tests, TypeScript, asset consistency, repository and diff
+checks pass. Four public generated-register context cells were refreshed from
+preserved article text, with all 871 classifications/rationales unchanged.
+No served asset, read operation/permission, grant or source record changed.
+
+Both final quality jobs45765261113 pass. Normal push45765392934 verifies full
+scope at the merged source; backend/Hosting/analytics deployments all skip under
+the January 1 Central hold. PR72/73 isolated control no-deploy proofs were checked
+before application commits; their controls and concurrent articles are preserved.
+No deployment, authenticated role/source acceptance or recovered time is claimed.
+This does not implement absence/status contracts, complete availability, a
+patient/PT/clinical bridge or paid/billable-hour interpretation. Those research
+items remain open. After approved publication/module activation, verify exact
+deployed source and synthetic invalid/valid-date outcomes; do not mutate HHA
+records to manufacture malformed inputs. Existing owner/vendor actions remain.
+https://github.com/jnwokorie1957/pthhs/pull/74
+https://github.com/jnwokorie1957/pthhs/actions/runs/45765261113
+https://github.com/jnwokorie1957/pthhs/actions/runs/45765392934
+docs/workforce/MATCHING_CALENDAR_DATE_GUARD_2026-11-26.md
+
+IMPLEMENTED CONTACT-READ CONTEXT — DECEMBER 1, 2026 UTC
+Current upstream communications source adds office-scoped contact search and
+explicit purpose grants. Review reproduced a UI gap inside one Contacts view:
+an old search could replace a newer result, an old page could append to another
+query, and an old error could overwrite current status. Global view/session
+checks already handled sign-out; same-view reads needed their own context.
+PR75 / 305964ff852bf06e9b72d76a51ece18f7d50a0a5 versions each contact read and
+rejects superseded results/errors before rendering or cache/cursor updates.
+The shared reader also serves recipient-list paging. API paths and existing
+office, recent-login, live-mode, purpose-grant and staff-release checks remain.
+
+Six regressions fail before across editable/generated controllers. All eight
+focused cases and all 790 root tests across 47 files pass, with current errors
+and session clearing retained. The mocked API asserts GET-only calls; every
+record is fictional. Assets/performance and both jobs in CI run 46746368798 pass.
+Both entries reference generated communications version 63c3c405bc05. No budget
+or CI runner/control file changes. Normal push 46746725544 verifies full scope
+at the merged source; all three deploy jobs skip under the January 1 hold.
+
+The first backend CI stopped at existing dependency advisories. Separate PR76 /
+771f9d4f46e1a15c6c448076640a396becd2bdc4 updates cross-spawn 7.0.6 to 7.1.2,
+websocket-driver 0.7.5 to 0.8.3 and its extensions 0.1.4 to 0.3.0 within supported
+ranges. Direct dependencies, XML parser, application source and audit policy
+remain unchanged by that repair. Clean install, TypeScript and all 1,088 backend
+tests pass. The audit has 0 high/critical and 5 remaining low/moderate findings;
+this is not a zero-findings or production audit claim. Both CI run 46745942538 jobs
+and normal full-scope push 46746188954 pass; deployment jobs skip. The contact
+branch was updated to this repaired baseline before its final quality checks.
+
+Role impact and remaining acceptance:
+Office/staff contact lists retain the requested query and correct status while
+reads finish out of order. No draft, source record, provider setting, opt-out,
+grant, clinical/financial decision or real communication was created/changed.
+Patient/representative and PT caseload/document-instance/source-visit bridges
+remain proposed with their existing permission/identity dependencies. This UI
+correction does not supply absence/status coverage, original EVV history,
+duration units, paid hours or billing interpretation. No protected HHA UI/data
+was read in this pass; original October 24 remains resolved October 31.
+
+After allowed publication and communications access approval, verify exact
+served source and repeat synthetic newest-query, old-page/error and current-error
+cases in an approved context, including sign-out clearing. Do not send messages
+or mutate source records for these tests. Production/authenticated acceptance
+and remaining low/moderate dependency maintenance stay open. The unfinished
+November 26 SEO receipt was separately preserved as historical evidence; it is
+not a fresh December 1 Search Console observation or readiness result.
+https://github.com/jnwokorie1957/pthhs/pull/75
+https://github.com/jnwokorie1957/pthhs/pull/76
+docs/communications/CONTACT_READ_CONTEXT_2026-12-01.md
+docs/security/BACKEND_AUDIT_REPAIR_2026-12-01.md
+
+CLIENT CHANGE DATES AND CONTACT-TO-RECORD LINKS — DECEMBER 1, 2026 UTC
+Reviewed clean main d2acf5629c84822733470091888436c721b048f0. This pass
+researches the recently added communications domain; it changes documentation
+only. PR75/76's earlier staged implementation evidence remains independent.
+
+Primary sources checked December 1 (vendor capability, not tenant acceptance):
+R78. HHA patient status distinguishes patient-level discharge from active
+contracts and describes dated status changes. A current status is not a full
+event history or a clinical disposition for Primetime to decide.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Change-Patient-Status-S.htm
+R79. HHA's contract discharge workflow records its own discharge date. Its
+single-contract example also updates patient status; do not generalize a
+contract transition into a patient-wide event without the applicable linkage.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Discharge-Patient-Contracts-S.htm
+R80. Public SOAP metadata, checked 21:40:55 UTC, declares ServiceStartDate and
+DischargeDate as distinct optional s:string children of GetPatientChangesV2Info.
+OfficeID, PatientID and StatusID are required numeric fields; ModifiedDate and
+AdmissionID are optional strings. These types alone establish neither date
+encoding/timezone nor tenant-specific clinical/contract interpretation.
+https://cloud.hhaexchange.com/Integration/ENT/V1.8/ws.asmx?WSDL
+R81. Family schedule management is enabled for each family member and applicable
+patient. A communications contact or reviewed phone supplies no such membership.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Enable-Manage-Schedule-P.htm
+R82. The Family Dashboard keeps schedule-change review and visit exceptions in
+separate grids, with patient/caregiver calendar links and their own histories.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Patient-Visit-Family-Dashboard-P.htm
+R83. Clinical E-Docs require vendor activation and apply to a specific skilled
+visit, caregiver discipline and service code per contract. A contact link cannot
+choose or authorize the encounter's clinical form.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Clinical-E-Docs-P.htm
+
+Observed source mapping and independently reproduced gap:
+- operations/reads.ts projects GetPatientChangesV2Info/ServiceStartDate and
+  /DischargeDate separately, alongside OfficeID, PatientID, ModifiedDate,
+  StatusID and AdmissionID. Communications SourceSync.run filters changes to
+  the actor's office, then stores facts[patientId] as [ServiceStartDate,
+  DischargeDate]. SourceSync.client validates one demographics row with exact
+  PatientID and OfficeID, maps PatientStatusName through explicit settings,
+  and passes dateOnly(facts[0]) as upsert's effectiveDate for every event kind.
+- SourceSync.upsert chooses discharged/inactive from a prior mapped status
+  transition. It does not select facts[1] for a discharged event. Thus even a
+  supplied DischargeDate is ignored for that date; an inactive transition also
+  inherits the service-start date without status-effective-date evidence.
+- Reports.advance includes non-baseline events by observedAt in the selected
+  office-midnight period, but sets ReportRow.date to effectiveDate, falling back
+  to the observed local day only when null. Selection and displayed date are
+  therefore different concepts. No separate date-basis field exists on that row.
+- A memory-only probe using current compiled source and fictional inputs
+  reproduced an active-to-discharged change with distinct old service-start and
+  later discharge dates: the event and report show the old service-start date,
+  outside the report's observation window. TypeScript and probe assertions pass.
+  Mock operations were limited to SearchPatients, GetPatientDemographics and
+  GetPatientChangesV2; there were zero network, real-record or provider calls.
+  Existing source tests assert discharge count/deduplication, not its date basis.
+  This proves a staged mapping/display gap, not an affected production record.
+
+Observed identities and permissions:
+The office-partitioned contact has local id, kind, source, externalId, revision,
+sourceUpdatedAt and fetchedAt. Local ids for source caregiver/client contacts
+are hash(kind, source id); professional externalId combines referral-source/contact ids. Office-added
+contacts have no HHA external id. These are not PatientID/AdmissionID aliases.
+Threads use sender/phone within the office; incoming contactId is null unless
+the current phone index has exactly one contact. Individual messages retain
+their own contactId. Consequently a thread title/current phone match cannot
+establish the subject of every historical message or a source visit link.
+Contacts UI currently offers review/mail preparation, not a patient/caregiver
+source-record shortcut. Explicit communications.read/manage/send/recognition
+staff grants remain separate; contactView removes birthday without recognition.
+This is source inspection, not proof of deployed grant configuration.
+
+Immutable implementation evidence:
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/operations/reads.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/sources.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/reports.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/messaging.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/service.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/functions/src/communications/staff.ts
+https://github.com/jnwokorie1957/pthhs/blob/d2acf5629c84822733470091888436c721b048f0/source/primetime/communications.js
+
+Proposed priorities, dependencies and acceptance (not implemented):
+P1 date provenance before relying on client-change reports: stop assigning a
+service-start date to discharge/inactive events. Preserve observedAt separately;
+use an event-specific effective date only after its source meaning is validated,
+otherwise show effective date unknown with an explicitly labelled observation
+date. Keep observation-period selection distinct from effective-period counts.
+Do not silently rewrite persisted reports/events or call them a patient census.
+Test distinct start/discharge/observed days, missing/empty/malformed dates,
+inactive status with no supported effective date, late/corrected changes,
+baseline/deduplication, multiple contracts, office boundary and DST periods.
+Existing stored wrong/unknown dates need a separately reviewed correction plan.
+
+P2 record navigation: prepare a typed office/source/kind/source-id reference
+from a verified contact, with its revision and receipt. The target must recheck
+current actor/office/record entitlement; navigation is not permission. Preserve
+both referral source/contact components rather than guessing from a name/phone.
+Test office-added and unknown-source contacts, same/shared/reassigned phone,
+ambiguous/null thread subject, historical messages with different contactIds,
+wrong office/person, revoked access and delayed results after selection change.
+
+Role experience (design inference): patients/representatives retain only their
+permitted schedule/request history and explicitly shared document instances;
+no office contact list, raw thread history or personnel birthday exposure.
+PT/staff retain assigned caseload and exact encounter/form/version/action checks;
+a caregiver contact is not an authenticated staff account or clinical assignment.
+Office managers should see an observation-date label, unknown effective dates
+and a scoped record-review link. Keep source-status review, authorization,
+EVV exceptions, clinical review and billing follow-up as distinct linked queues.
+Message delivery, mail prepared/mailed and local report complete do not establish
+care completion, source verification, paid work or billing readiness. Admin/public
+entry points may route to secure role entry; public pages carry no record data.
+
+Precise next actions and verification limits:
+Developer can implement the conservative date-basis correction and synthetic
+cases without more source reads or sending approval. Through the existing
+approved private review, owner/vendor should confirm the patient-level versus
+contract-level meaning and date encoding of both changes fields, corrections
+and status-effective history. Do not enable another endpoint to fill that gap.
+Patient/PT navigation still depends on the existing account, office, effective
+assignment, sharing and form/reviewer/action examples. Restore targetable normal
+Primetime/browser input before protected same-record comparison; December 1's
+address-control click failed with input geometry unavailable, not an HHA login
+or data failure. No unchanged browser retry was made in this research pass.
+Repository audit passes for 1,059 tracked files and 658 Markdown links; diff
+whitespace checks pass. No asset or runtime source changed, so broader unchanged
+application suites and release jobs were not rerun for this research update.
+No HHA source record, grant, provider setting, source import or communication
+changed. No fresh visit clocks/hours were recovered. Original October 24 stays
+resolved by the October 31 reread. January 1, 2027 Central publication and later
+module approval remain; this documentation update makes no deployment or
+authenticated tenant/role acceptance claim.
+
+TEAM INBOX, ACKNOWLEDGEMENTS AND TEMPLATE VERSIONS — DECEMBER 2, 2026 UTC
+Observed source: ef1344c10abb8715261e94c3c19bd05945dd94e0, preserving concurrent
+communications work. Five upstream commits since f89fcc9 add provider inspection,
+team inbox, reply alerts, delivery recovery and reviewed text templates. These
+are staged implementation observations. The upstream implementation document
+reports synthetic browser work; it was not repeated or accepted as production
+or authenticated HHA/patient/PT evidence during this research pass.
+
+Primary sources checked December 2 UTC:
+R84. HHA Family Portal connects each registered family member to specific
+patients, with separate schedule-management permission. Its patient-linked
+messages/announcements retain recipients and history. An SMS contact/thread
+does not establish that portal relationship or access to every attachment.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Admin/Admin-N-Family-Portal-S.htm
+R85. HHA clinical documents distinguish required-field completion, clinician
+review, optional office review and reviewer approval; access depends on agency
+permissions and history identifies the people working on the document. These
+clinical stages cannot be supplied by a communications acknowledgement.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Additional-Clinical-E-Doc-P.htm
+R86. Twilio distinguishes submission, carrier acceptance, delivery confirmation
+and channel-specific read receipts. Its delivered status is not evidence that
+the intended person reviewed the content. The vendor's statuses are also not
+identical to every local Primetime queue state; retain the local mapping.
+https://www.twilio.com/docs/messaging/api/message-resource#message-status-values
+
+Observed implementation and exact local records:
+- InboxThread adds open/waiting/resolved, assigneeId, tags, actor-specific
+  readBy and a two-minute replyClaim. Assignment candidates are bounded office
+  staff with communications.read; editing requires manage or send. A read marker
+  and temporary reply claim are separate from assignment and from source care.
+  Filtered lists scan bounded pages; next remains the underlying page cursor.
+- ReplyAlert links threadId, messageId and inboundAt, with stage, due timestamps,
+  assignee and acknowledgement actor/time. Acknowledgement does not resolve the
+  thread; stage advancement clears its earlier acknowledgement. Alerts exclude
+  recognized STOP/START/HELP handling and track the latest actionable inbound.
+  Office-hour deadlines use configured timezone/days; defaults are code defaults,
+  not independently verified agency response commitments. Optional link-only
+  email has its own switch; unknown submission is retained without blind resend.
+- Messaging moves a thread to waiting after an accepted/delivered outbound,
+  while a newer racing inbound retains open. A successful reply can close its
+  reply alert even though the underlying visit/concern still needs office action.
+  Neither waiting nor resolved writes an HHA schedule, EVV exception or document.
+- DeliveryEvent retains message transitions and attempt/provider identifiers.
+  Reviewed replacements remain distinct drafts linked by replacementFor; uncertain
+  attempts cannot be replaced through that action. Messaging.prepare retains an
+  original template context on replacement and validates the pinned version.
+- TextTemplate uses a separate template id/revision, purpose, language, owner,
+  approval actor/time and withdrawnThroughVersion. Message stores templateId,
+  templateVersion, purpose and language. Allowed substitutions are name,
+  firstName and agencyName; language is a label, not automatic translation.
+  Editing creates a draft; an archive barrier prevents withdrawn versions from
+  being reused after later approval. This text-template approval is unrelated
+  to a clinical form template, signed encounter or family-sharing decision.
+
+Immutable source and synthetic-test coverage locations (no new test run claimed):
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/inbox.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/replyAlerts.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/messaging.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/templateModel.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/templates.test.ts
+https://github.com/jnwokorie1957/pthhs/blob/ef1344c10abb8715261e94c3c19bd05945dd94e0/functions/src/communications/delivery.test.ts
+
+Proposed experience and acceptance, not delivered role connections:
+P1 before activating these operator workflows: map the already approved alert/
+exception matrix to actual configured reply policy, office, staff grants and
+recipient evidence. Do not substitute default office hours/deadlines or reopen
+accepted EVV decisions merely because the communications module is new.
+P2 shared-record bridge: carry local thread/message/alert/template identities
+and versions alongside independently verified office/patient/source-visit/case
+and document-instance references. A thread assignee is an office reply owner,
+not automatically the source caregiver, assigned PT or clinical reviewer.
+
+Patient/representative: expose only explicitly shared request status and released
+documents within current patient membership. Do not expose private notes, tags,
+team directory, raw thread history or delivery diagnostics through that bridge.
+PT/staff: retain My day/caseload and exact encounter/form/version permissions;
+reading or acknowledging an inbox item cannot sign or approve a clinical record.
+Office manager: display inbox handling, reply acknowledgement, provider outcome
+and source follow-up separately. Link schedule/authorization/EVV/billing review
+only after target-side entitlement and exact subject/visit checks. Admin/public
+entry remains secure navigation; an outbound link confers no record authority.
+
+Acceptance should cover actor-specific read versus acknowledgement versus
+resolution, new inbound during reply/acknowledgement, claim expiry/competing staff,
+office-hour/weekend/DST boundaries, changed policy and revoked/wrong-office grants.
+Test old/new template versions, archive then reapproval, replacement provenance,
+missing recipient variables and independently reviewed language. Verify unknown
+submission stays held and provider delivery never resolves a source concern,
+clinical review, authorization, paid-hour or billing task. Begin with memory-only
+fixtures; this research authorizes no actual message or operational disposition.
+
+Precise next owner/developer action and limits:
+Use existing approved policy evidence to review actual configured field mappings
+and the scoped staff/recipient/template examples after permitted publication and
+module activation. Identify any unmapped case for its normal owner decision;
+do not change deadlines, grants, sending switches or records during research.
+Current patient/representative, assignment, clinical reviewer/signature and
+document-sharing prerequisites remain. Normal URL-verifiable browser input must
+work before tenant comparison; the December 1 geometry limitation was not retried.
+The mapper/report P1 date correction remains independently developer-ready and
+unfixed in this reviewed source. No fresh HHA clocks, event history or units were
+recovered; original October 24 remains resolved by the October 31 reread.
+Repository/link audit passes for 1,071 tracked files and 660 Markdown links;
+diff whitespace checks pass. No asset/runtime source was changed and no unchanged
+application suite was rerun. January 1, 2027 Central publication,
+release-history controls and separate module/provider acceptance remain intact.
+
+IMPLEMENTED CLIENT-EVENT OBSERVATION DATES — DECEMBER 2, 2026 UTC
+PR77 / b64729997facbad3a90fb04e6627528b807bc823 implements the conservative
+date-basis correction identified December 1. SourceSync.client now passes null
+for event effectiveDate, rather than interpreting GetPatientChangesV2Info/
+ServiceStartDate or /DischargeDate. Their optional-string source contract,
+patient/contract meanings and date encoding still need the existing review.
+Configured status/event categories, source hashes, baseline and deduplication
+remain unchanged; no clinical admission/discharge decision was added.
+
+New ReportRow changes select by observedAt and display its office-local day,
+dateBasis=observed, original observedAt and effectiveDate=null. The UI explicitly
+labels observation versus unknown effective dates. Rows without the marker
+retain a Stored date / Legacy date unvalidated label. Existing events and
+completed reports are not rewritten; reusing a closed period returns its stored
+report. An approved historical correction/rebuild plan remains independent.
+
+Four backend and two editable/generated UI regressions fail before; all five
+new backend cases, 12 focused source/report tests and ten controller cases pass.
+Tests cover distinct/empty/malformed dates, inactive/ordinary/new-client events,
+repeat deduplication, immutable legacy records and both edges of a 25-hour
+Central reporting day. All 1,116 backend and 792 root tests across 47 files,
+TypeScript, asset/performance and repository/diff checks pass. UI mocks assert
+GET-only calls; all fixtures are fictional and memory-only. Both entries use
+communications version4b946c435eb2. Concurrent purpose/contact/shared-phone and
+reviewed scheduling/follow-up controls were integrated and preserved.
+
+Final PR quality46790397560 has both jobs successful. Normal push46790572882
+verifies full scope at the exact merged source; backend/Hosting/analytics jobs
+all skip under the January 1 Central hold. Isolated control proof46225743350
+at02015a7 was checked before application edits; no release control changed.
+Public01:51:30UTC checks retain Primetime noindex/no-cache and anonymous session
+401/no-store/noindex. Communications asset is404 and the current shell does not
+reference it, consistent with the module remaining unpublished. This does not
+establish production acceptance of the fix or a full-bundle delivery receipt.
+
+After permitted publication and module/access approval, verify exact delivered
+source and approved synthetic new/legacy labels, period boundaries and preserved
+history. Do not modify HHA dates or send a report to create test evidence. Owner/
+vendor date interpretation, historical correction planning and patient/PT/
+clinical links remain open. No real HHA/provider read, source mutation, grant,
+communication, clinical/financial decision or recovered clock/hour is claimed;
+original October24 remains resolved by October31. ROLE output mirror is updated
+from committed bytes; runtime/source acceptance remains separate from this fix.
+https://github.com/jnwokorie1957/pthhs/pull/77
+https://github.com/jnwokorie1957/pthhs/actions/runs/46790397560
+https://github.com/jnwokorie1957/pthhs/actions/runs/46790572882
+docs/communications/CLIENT_EVENT_DATES_2026-12-02.md
+
+MESSAGE CALENDAR, VISIT CONTEXT AND EXPIRY — DECEMBER 2, 2026 UTC
+Reviewed clean source3582bd10167c145c5c07ac0bc3f3a97d7f6652a3. This expands the
+role comparison for the concurrent scheduled-workflow implementation introduced
+in5e449c5; it does not repeat PR77's completed date correction or its test run.
+
+Primary sources checked December 2:
+R87. HHA Family Portal schedule functions attach change requests and concerns to
+particular visits, with separate agency review/status. Its documented future-
+visit request window is a vendor capability, not a new Primetime timing policy.
+An SMS reply or paused follow-up does not approve a visit change or resolve the
+source concern. Patient POC details remain visit-specific.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Family-Portal-Schedule-Function-P.htm
+R88. Twilio's provider-side scheduled Message uses ScheduleType, SendAt and
+MessagingServiceSid and can still fail at send time. That provider API and its
+cancellation/opt-out semantics do not describe a Primetime job merely waiting
+in the local database. Do not apply vendor scheduling limits to local workflows
+or claim a provider reservation exists before the actual submission evidence.
+https://www.twilio.com/docs/messaging/features/message-scheduling
+
+Observed implementation (source inspection; no new runtime acceptance):
+- TextWorkflow carries local id/revision, kind scheduled/welcome/followup,
+  state draft/approved/paused/cancelled, pinned template/version/purpose/language,
+  contactIds, dueAt, triggerMessageId/sourceEventId, owner/approval metadata and
+  approvalVersion. Save converts entered date/time using the configured office
+  timezone. Approval checks a current recipient preview hash and records its
+  phone/body. Approved is local workflow authority, not source-visit approval.
+- Workflows.advance creates idempotent queued Message records linked by
+  workflowId/workflowVersion. Preview eligibility is checked again and changed
+  approved phone/body is held. Message.dueAt is a send target, not a service date.
+  Calendar rows project message id/contactId/dueAt/state/kind/workflowId/error;
+  they are filtered from bounded message pages and have a continuation cursor.
+- Dispatch rechecks approval, current contact/language/purpose and
+  office-day/hour conditions before submission, including after provider setup.
+  Follow-ups require the exact accepted/delivered trigger/contact/phone/sender;
+  a subsequent inbound holds follow-up dispatch. It establishes receipt of a
+  reply, not who authored it, acceptance of a requested change or completed care.
+- Frequency reservations apply within the office to automatic message attempts
+  by sender/recipient and office day, including the preceding day's ledger. Unknown
+  attempts remain reserved; known-not-submitted requests can release a slot.
+  These are message controls, not visit counts, staffing hours or payroll limits.
+- The reviewed workflow model has dueAt but no source visit/appointment reference,
+  expiresAt or source-schedule revision. The worker defers office-hour/frequency
+  holds and skips not-yet-due jobs; it does not establish a visit-aware latest
+  useful send time. Thus a queued message may remain due beyond its intended
+  context. This is a dependency for a future visit-reminder bridge, not a claim
+  that an actual delayed message exists or a confirmed agency rule was violated.
+- TwilioRestAdapter.submit sends the message at dispatch; it sets no provider
+  ScheduleType or SendAt. Cancelling a local workflow suppresses unsent local
+  drafts/jobs. It cannot retract an already accepted or delivered provider message.
+
+Immutable implementation and existing synthetic-test locations:
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflowModel.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflows.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workers.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/communications/workflows.test.ts
+https://github.com/jnwokorie1957/pthhs/blob/3582bd10167c145c5c07ac0bc3f3a97d7f6652a3/functions/src/revisions/notifications.ts
+
+Proposed roles, priorities and acceptance (design inference; not current gates):
+P1 before using generic text workflows for appointment-dependent reminders:
+establish exact office/patient/source-visit/request/recipient references, source
+revision/receipt and owner-approved expiry/overdue handoff semantics. Do not
+invent a grace period, expiry or automatic rescheduling decision. Keep the
+already approved EVV/alert matrix; map any additional time-sensitive case through
+the existing owner review. A due time alone cannot satisfy this dependency.
+
+Patient/representative: retain the authorized appointment, requested replacement
+time, office decision and shared document instance as separate visible facts.
+An incoming reply can await office review while local text follow-ups stop.
+It must not silently alter the patient's calendar or expose internal queue notes.
+PT/staff: My day/caseload remains the source-assigned encounter list. A message
+calendar item is a communication task, not an assignment, discipline grant,
+documentation due date or signed/reviewed note. Preserve encounter/form/version
+and independent actor authority before any clinical navigation.
+Office manager: offer distinct message-calendar and service-calendar views,
+with explicit due/held/unknown outcomes and loaded/continuation counts. An empty
+filtered page with next is not zero office jobs. A proposed linked reminder
+should show its source receipt, current visit context and missing expiry policy
+beside the local job; source appointment/authorization/EVV/billing review remains
+independent. Public/admin entry links provide secure navigation only.
+
+Acceptance should cover policy/office-timezone changes after approval, midnight/
+DST/weekend boundaries, stale or changed source schedules and recipient sharing,
+hold continuing past a visit, template withdrawal and contact status changes.
+Define the approved outcome for each expired/overdue case before implementation.
+Test patient/representative reply versus explicit agency/source acceptance,
+multiple visits on one day, wrong office/encounter and revoked access. Keep
+local cancellation separate from accepted delivery; reconcile unknown attempts
+without duplicate sends. Start with synthetic records and a no-provider transport.
+
+Precise next action and limits:
+Developer should keep message/visit record types and date labels distinct and
+prepare synthetic expiry/context cases once the policy and source linkage are
+available. Owner should map existing approved wording/stop/escalation decisions
+to actual workflow settings and identify any unmapped late-reminder handoff.
+No new deadline, sending setting or permission was chosen here. Normal verified
+browser input is still needed for tenant UI/source comparison; the last observed
+input limitation was December 1, not a fresh login diagnosis in this pass.
+No browser retry, HHA/provider call, source edit, message, grant or clinical/
+financial decision occurred. PR77 remains staged, original October24 remains
+resolved October31, and current HHA time/units/history acceptance is unchanged.
+Only documentation is updated; repository/link audit passes for 1,082 tracked
+files and 663 Markdown links; diff whitespace checks pass. No
+unchanged runtime suite or release is repeated. January 1, 2027 Central
+publication, module and provider/source acceptance remain separate gates.
+
+PRINT COPIES, DOCUMENT STATES AND SESSION CLEARING — DECEMBER 2, 2026 UTC
+Research heartbeat16:41; reviewed clean main37448eb786f163a565488eff6ceee85316ce0953
+and the independent unmerged PR78 headc09c32d01ae0a5ae9316cb1a2a3e102635ab05d6.
+PR78's selection guard does not change the print helper. Its local test receipts
+remain dated implementation evidence, not successful CI or production delivery.
+At this review the current PR head still has no registered run. Do not dispatch
+again or merge before the existing quality requirement is satisfied.
+
+Current primary sources checked December2:
+R89. Mozilla documents window.print as a blocking dialog operation and afterprint
+as a printing/preview lifecycle event. A DOM cleanup callback
+must already exist when its event can occur; that event is not a delivery,
+identity, saved-file or clinical-approval receipt. Browser timing still needs
+native synthetic acceptance; no real print was performed here.
+https://developer.mozilla.org/en-US/docs/Web/API/Window/print
+https://developer.mozilla.org/en-US/docs/Web/API/Window/afterprint_event
+R90. HHA Forms distinguishes form lifecycle stages from printing saved submissions.
+Its skilled/non-skilled patient document locations, office assignment and visit
+configuration are separate dependencies. This supports keeping a printable
+copy, submitted/reviewed/completed state and exact encounter/form instance
+separate. Public vendor documentation does not establish tenant enablement,
+API support, PT authority or Primetime's external-role permission contract.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Clinical/Clinical-N-HHAX-Forms-Basic.htm
+
+Observed source defect and bounded synthetic evidence:
+- printText removes an older communicationsPrint node, appends a fresh plain-text
+  div directly under communicationsRoot, invokes window.print, then registers
+  afterprint cleanup. The callback is installed after the potentially blocking
+  operation. If printing throws, callback registration is never reached.
+- invalidate clears report/other panels and session state, but does not remove
+  that root-level print copy. Both the current main and unmerged PR78 retain
+  this code. The shared helper is used by Print loaded report and Print letter.
+- Twelve memory-only DOM scenarios cover editable/generated controllers on both
+  sources with an event during the print call, a deferred event and a throwing
+  print call. All twelve retain the fictional print node after the call and
+  after workforce-session-cleared. A later afterprint removes it in the first
+  two models; the throw model has no registered cleanup. All mocked API calls
+  are GET-only. These reproduce lifecycle behavior, not browser/tenant timing,
+  actual paper/PDF output, real private data or an observed production incident.
+- Local probe: outputs/report-print-context-probe-20261202.mjs and its JSON
+  receipt. It adapts the existing synthetic DOM harness with innerText, remove,
+  print and event stubs; no repository runtime/test source is changed. The probe
+  asserts the current defect rather than asserting a fix has passed.
+- The December2 16:33 public-boundary receipt from the prior feature task shows
+  no communications script reference in the delivered Primetime shell; the
+  module is unpublished. This is a pre-publication software task. No new public
+  delivery, authenticated HHA UI, source clock/hour recovery or clinical finding
+  is claimed. Original October24 remains resolved by the October31 reread.
+
+Immutable code locations:
+https://github.com/jnwokorie1957/pthhs/blob/37448eb786f163a565488eff6ceee85316ce0953/source/primetime/communications.js
+https://github.com/jnwokorie1957/pthhs/blob/c09c32d01ae0a5ae9316cb1a2a3e102635ab05d6/source/primetime/communications.js
+https://github.com/jnwokorie1957/pthhs/pull/78
+
+Proposed roles and record links; none activated by this research:
+Patient/representative: any future print action must use the explicitly shared
+patient/document instance and version under current membership. Do not offer
+internal office reports, private notes or caseload-wide exports through public
+navigation. A printed copy does not extend sharing after it is revoked.
+PT/staff: keep the assigned patient/encounter, discipline, form/template version,
+document state and permitted action distinct. Printing cannot submit, review,
+sign or certify a note; a message/report grant does not grant clinical access.
+Office manager: retain report period/date basis, coverage and loaded-page limits
+on a report copy, independently of patient service schedules and source records.
+Printing a change report or mailing letter does not mark a task mailed, accept a
+schedule request, fix authorization/EVV or establish billing readiness.
+Admin/public: a secure entry link confers no patient/document/print authority.
+Session/view/office transitions should clear temporary output copies as well as
+panels. Already copied, saved or printed material cannot be recalled by DOM
+cleanup; existing approved sharing/retention examples must govern those outputs.
+
+P1 developer-ready before communications publication:
+Make print-artifact cleanup independent of a late callback. Establish cleanup
+before invoking print, handle a thrown call, clear output on session/view/mode/
+office invalidation, and ensure an old event cannot delete a newer print copy.
+Verify actual permitted browser behavior without making the printable content
+blank. No new HHA endpoint, owner deadline, clinical choice, sending action or
+expanded permission is needed for this bounded DOM lifecycle correction.
+P2 existing external-role dependency: add print/export to the already requested
+exact account/patient/assignment/form-instance/version/action/sharing/retention
+examples. Do not import HHA bulk-export limits or capabilities as new Primetime
+policy, or assume view permission always includes export.
+
+Acceptance criteria for the fix and later role bridge:
+1. Editable/generated fixtures fail before and pass after for synchronous,
+   deferred and throwing print calls; the current authorized output remains
+   correct until capture and its temporary node is subsequently removed.
+2. Sign-out, view/mode change and office change remove temporary text; a pending
+   print event from an old copy cannot remove a newer authorized copy. Cover the
+   staff and Primetime session events separately. Assert no mutation API call.
+3. Preserve normal report/letter content, observation versus effective-date
+   labels, loaded/partial coverage and current error visibility. Do not treat
+   afterprint as evidence of physical delivery or a completed mailing task.
+4. After normal quality/release checks and permitted publication/module approval,
+   verify exact served source with fictional records in the approved native
+   browser. Never print actual clinical/patient content merely to create evidence.
+5. The later patient/PT bridge must deny wrong-office, wrong-patient, revoked
+   membership/assignment, unshared version and disallowed print/export action.
+   Source authorization, EVV time verification, billing follow-up and signed
+   clinical workflow remain independent records and controls.
+
+Next actions and limits:
+Developer can implement the P1 software correction after preserving PR78 and
+upstream work; require normal quality and exact main-push scope evidence. GitHub
+Actions service recovery remains the existing external release blocker, not a
+reason to bypass checks. Owner has no immediate new operational decision:
+include permitted printing/local-copy handling in the existing P2 sharing review
+when that review occurs. Accepted EVV/agency policy decisions are not reopened.
+No native HHA or print UI retry, record/file/source write, provider call, import,
+communication, grant, clinical/financial decision or runtime deployment occurred.
+Only research/task documents change. January1 2027 Central shared publication
+hold, source interpretation and separate module/role acceptance remain intact.
+
+
+REPORT GUARD RELEASE EVIDENCE AND PUBLIC ENTRY BOUNDARY — DECEMBER 3, 2026 UTC
+Actual execution is December3; this continues the delayed December2 19:45 UTC
+research heartbeat. Required handoff/DEV/OWNER records were read first. Upstream
+public article, author and authorized publication-date changes were preserved;
+no service claim, source status or owner policy decision was invented.
+
+Implementation evidence reconciled:
+- PR78 applicationd730642 plus evidencec09c32d had both normal quality jobs
+  successful in run46929514256. These are actual job results, not dispatch204.
+  Merge20a7aad retains all ten concurrently changed public-source/output files
+  byte-for-byte from preceding maind09823b and retains the appended print study.
+- Normal push47132557323, scopejob144345908297 verifies full scope at exact
+ 20a7aadf3207679ac6702419edd6fc46e747cfd9; backend, Hosting and analytics all
+  skip under the January1 2027 Central shared-publication hold. No control file,
+  named incident, runner, dependency or API grant changed.
+- All806 root tests/47 discovered files pass on that merged source. Direct
+  performance verification found eight intermediate-logo attribute findings on
+  the two new public article pages; it was not a report-controller regression.
+  Do not carry forward the earlier blanket performance pass to that candidate.
+- PR79/16ebb91e0db6862a4f26ffe83ad013a377d1ac46 completes the existing canonical
+  output sequence for those two pages and refreshes the generated register.
+  Approved text, bylines/dates, canonicals and JSON-LD are retained. All871 prior
+  occurrence classifications/rationales/contexts remain; nine new occurrences
+  use unchanged rules. Twenty-two private artifact hashes remain identical.
+  All28 article tests and normal metadata/sitemap/navigation/accessibility/
+  performance/insurance/Batch A/B/frontend checks pass. Both quality jobs in
+ 47133985552 pass. Push47134353864/scopejob144352269990 verifies full scope at
+  exact16ebb91 and skips all three deployment jobs. This is repository output
+  repair, not a new content, service, policy or publication decision.
+
+Primary-source comparison checked December3:
+R90's HHA Forms page was reread: office/visit-type configuration, saved/printed
+output and submitted/reviewed/completed clinical states remain distinct. It
+supplies no tenant, PT, patient-sharing, source API or Primetime authority.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Clinical/Clinical-N-HHAX-Forms-Basic.htm
+The existing print-copy P1 is unchanged in merged code. Its December2 synthetic
+probe remains dated defect evidence; no unchanged probe suite was rerun or fix
+claimed. Next developer action is still bounded cleanup before print/on errors
+and context invalidation, with old-event/new-copy and both-portal regressions.
+
+Observed delivery and UI limits, not broad production acceptance:
+At15:04UTC Primetime returns200/no-cache/page+headernoindex; anonymous session
+returns401/no-store/noindex. The served shell has no communications.js reference
+and that asset is404, so the private module and report guard remain unpublished.
+The two public article URLs return200 with correct canonicals/titles. The license
+article exactly matches the earlier intermediate HTML; grocery-help matches
+neither the reviewed intermediate nor repaired candidate bytes. Neither equals
+PR79's final output. Retain these precise observations; do not infer that all
+public routes are frozen, every page is stale or the repaired output deployed.
+The recorded push jobs did not publish either repair.
+
+Supported Computer Use state capture on December3 returns one Chrome/window and
+one address control, but the active Primetime URL is not verified. No browser
+input, authentication or HHA record read was attempted. Temporary observations
+were discarded; this does not diagnose a current sign-in or source failure.
+The earlier HHA tenant observations remain historical. OriginalOctober24 remains
+resolved by the October31 reread; no new time/history/unit recovery is claimed.
+
+Role experience, priorities and shared references:
+Patient/representative: public educational articles and contact links are not a
+patient calendar, service commitment or released document. Future authenticated
+links still require current patient membership and exact shared request/document
+instance/version; an office report read grant is not a patient-sharing grant.
+PT/staff: source-assigned caseload/encounter and document read/edit/review/sign/
+print authority remain independently required. Vendor skilled-form capability
+or a public provider-lookup guide does not activate a Primetime clinical service.
+Office manager: the merged report guard improves selection/paging continuity,
+not care-event effectiveness, clinical completion, authorization/EVV review or
+billing readiness. Keep local report identity/period/date-basis/coverage separate
+from exact office/patient/source-visit/case/document references and source receipt.
+Admin/public: retain secure entry and existing noindex/session protections;
+public article navigation confers no private record or clinical authority.
+
+Current acceptance/dependencies and next owner action:
+P1 print cleanup is developer-ready and not blocked by a new operational policy.
+After permitted shared publication and communications approval, verify exact
+served guard and synthetic selection/Back/paging/current-versus-old error/session
+cases. The later P2 bridge still needs exact actor/patient/assignment/form/version/
+action/sharing/retention examples; wrong-context and revoked access must deny.
+Reuse that existing owner review for print/export/local-copy handling; no urgent
+new grant, deadline, real print, source edit or repeated EVV policy decision.
+No communication, provider call, real report build, clinical/financial decision,
+HHA write, permission expansion or private data import occurred. Both completed
+software changes remain staged, and authenticated role/source acceptance stays
+open. No backend/Hosting/analytics deployment was performed in this continuation.
+
+Evidence:
+https://github.com/jnwokorie1957/pthhs/pull/78
+https://github.com/jnwokorie1957/pthhs/actions/runs/46929514256
+https://github.com/jnwokorie1957/pthhs/actions/runs/47132557323
+https://github.com/jnwokorie1957/pthhs/pull/79
+https://github.com/jnwokorie1957/pthhs/actions/runs/47133985552
+https://github.com/jnwokorie1957/pthhs/actions/runs/47134353864
+docs/seo/ARTICLE_OUTPUT_2026-12-03.md
+
+
+IMPLEMENTED PRINT-COPY CLEANUP — DECEMBER 3, 2026 UTC
+This implements the bounded software task from the December2 print-copy study;
+its earlier synthetic defect observations remain dated rather than rewritten.
+PR80/b38fbd66c81cb45e9f400a252d508728cd932fd4 retains PR78 report context,
+PR79 public outputs and cumulative task/research evidence from3e44957.
+
+The communications helper owns a cleanup callback for its temporary print node.
+It installs afterprint before invoking print, removes its node/listener on the
+event, and cleans up/rethrows a print error for the existing status handler.
+Existing invalidation now clears that copy on session/view/mode/office changes.
+A deferred print keeps its authorized text until event/invalidation, and an old
+cleanup callback can only remove its original node/listener, not the new copy.
+This does not recall OS print previews, saved/downloaded files or paper output.
+
+Twenty tests fail against baseline controllers using the final fixture model.
+All48 controller cases pass after: 24 new print cases across editable/generated
+controllers and both staff/Primetime host branches with mocked APIs, plus24
+existing report/contact/date cases. Cases cover blocking/deferred/throw models,
+both sign-outs, view/mode/office changes, current errors, report observation labels,
+letter content, listeners and older callbacks. A Primetime Demo switch makes no
+office read. New print scenarios are GET-only with fictional in-memory records;
+existing report-build tests retain their explicit narrow mock exception. No
+real printer, PDF export, HHA/provider read or message is used. These verify
+software lifecycle, not native browser capture timing or clinical authority.
+
+All830 root tests in47 discovered files pass. Primetime asset and unchanged
+performance limits pass; both Git portal entries reference version79482bcba561.
+Normal quality47137542192 has both jobs successful at final head52e2d9e. Normal
+push47137844377/scopejob144364761046 verifies full scope at exact mergeb38fbd6;
+backend, Hosting and analytics all skip under January1 2027 Central publication.
+Isolated control proof46225743350/02015a7 was rechecked before runtime edits.
+No backend, dependency, source mapping, API path, permission, release control,
+runner, stored record, public article or sending setting changed.
+
+After-push public15:23:43UTC verification preserves Primetime200/no-cache/page+
+headernoindex and anonymous session401/no-store/noindex. Its delivered shell
+references no communications.js and that asset is404: this module remains
+unpublished, not a broken referenced production asset or accepted print fix.
+No authenticated/tenant UI or native print acceptance is claimed. The preceding
+live-task Computer Use stop for unverified browser URL was not retried or bypassed.
+
+Role and next-action boundaries remain:
+Patient/representative needs exact current membership and released document/
+instance/version/action sharing; internal reports/private notes remain separate.
+PT/staff still needs effective source assignment, encounter/discipline/form and
+read/edit/review/sign/print authority. Office manager retains independent schedule,
+authorization, EVV and billing review. Printing or afterprint does not submit a
+clinical note, mark a letter mailed, accept a service change, verify EVV or
+establish payment/billing readiness. Admin/public entry confers no such grants.
+
+P1 software lifecycle is complete in staged source. Next developer acceptance,
+after permitted publication/module approval and restored normal browser URL
+verification: exact served version and approved fictional native print/close/
+failure and context-change cases, without real patient content or a source write.
+Owner's existing P2 exact patient/representative/PT/document/version/action and
+sharing/retention examples remain open; include print/export/local-copy handling
+at that normal review. No immediate new policy decision or operational deadline.
+OriginalOctober24 stays resolvedOctober31; no recovered source time/unit/history,
+clinical/financial decision, communication, grant or production deployment.
+https://github.com/jnwokorie1957/pthhs/pull/80
+https://github.com/jnwokorie1957/pthhs/actions/runs/47137542192
+https://github.com/jnwokorie1957/pthhs/actions/runs/47137844377
+docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md

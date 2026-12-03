@@ -1,5 +1,242 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] December 3 actual-hour unit display correction merged in staged PR81:
+  supplied ActualHours/ActualHoursRounded strings no longer acquire `h` from
+  numeric spelling. Both fields retain raw text with unverified-unit labels;
+  empty/missing/zero, schedule units and separate written spans remain distinct.
+  Eight baseline assertions fail; all317 focused and833 root cases plus assets,
+  performance and audit pass. Both quality jobs47167831741 and normal full-scope
+  push47168149865 pass at merged6aa2f51; all deployments skip. After the push the
+  served formatter remains the prior bytes, with private noindex/cache/401
+  protections intact. No source recovery or production label acceptance claimed.
+  [Mapping, tests and remaining acceptance](ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md).
+- [ ] After permitted publication, verify exact served formatter and synthetic
+  Preview/Review raw-unit labels. Existing vendor units/rounding/readback and
+  normal authorized source-session gates remain; no recovered clock or accepted
+  financial/verified status is established by this display correction.
+
+- [x] PR80 temporary print cleanup merged as staged `b38fbd6`. Cleanup is
+  registered before print and handles errors/session/view/mode/office changes;
+  old callbacks cannot remove newer copies. Twenty before-fix failures;
+  all48 controller/830 root cases and assets/performance/audit pass. Both
+  quality jobs47137542192 and exact full-scope push47137844377 pass; all
+  deployment jobs skip. No native/tenant acceptance or real print is claimed.
+  [Scope and acceptance](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
+- [ ] After permitted publication/module approval and restored normal browser
+  URL verification, validate exact served print controller with fictional
+  native print/close/failure and both-portal context-change cases. This does
+  not authorize patient printing or satisfy P2 document-sharing/retention.
+
+- [x] PR78 report-context guard merged as staged `20a7aad`. Both quality jobs
+  in run46929514256 pass at reviewed c09c32d; main push47132557323 verifies
+  exact full scope and skips all deployments. Newer article/source changes and
+  print research are preserved. All806 root tests pass on the merged source.
+  [Scope and acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
+- [x] PR79 repairs the new article outputs separately as staged `16ebb91`.
+  Eight performance findings are resolved by the existing canonical sequence;
+  28 article tests and normal output verifiers pass. All871 prior register
+  classifications/rationales/contexts and all22 private artifact hashes remain.
+  Both quality jobs47133985552 and full-scope push47134353864 pass; all deploys
+  skip. Approved content/author/dates and release controls are preserved.
+  [Evidence and publication limits](../seo/ARTICLE_OUTPUT_2026-12-03.md).
+- [ ] After permitted publication and communications access approval, verify
+  exact served report controller and synthetic selection/Back/paging/error/
+  session-clear cases. Retain report-date provenance and independent source,
+  clinical/financial, role-sharing and sending gates.
+
+- [ ] Before a visit-linked reminder bridge, distinguish the local message
+  calendar from source appointments/caseload and obtain exact office/patient/
+  visit/request/revision/recipient linkage plus owner-approved expiry/overdue
+  handoff. Current TextWorkflow has dueAt but no visit reference or expiry;
+  office-hour/frequency holds may outlast the intended appointment context.
+  Prepare synthetic changed-visit, late hold, timezone/DST, reply-versus-office
+  acceptance and revoked-sharing cases without choosing operational cutoffs.
+  [December 2 message-calendar/source comparison](ROLE_WORKFLOW_RESEARCH.txt).
+
+- [ ] Phase 2 cross-role acceptance: map inbox assignment/read/acknowledgement/
+  waiting/resolved, provider delivery and text-template approval as independent
+  states. Carry thread/message/alert/template-version references with separately
+  authorized patient/visit/case/document links. Test racing inbound, claims,
+  office-hour boundaries, revoked context and withdrawn template replacements;
+  no local communications state may close a clinical/EVV/authorization/billing
+  task. Source `ef1344c` implements communications controls; role/tenant delivery
+  acceptance remains pending. [December 2 research](ROLE_WORKFLOW_RESEARCH.txt).
+
+- [x] P1 client-change date provenance corrected in staged PR77/`b647299`.
+  Client observations no longer borrow either unvalidated source date. New
+  report rows retain observation timestamps and labelled office-local days;
+  effective dates stay unknown. Legacy dates display as unvalidated, with no
+  stored event/report rewrite. Six regressions fail before; 12 focused source/
+  report, ten controller, 1,116 backend and 792 root tests pass. Assets,
+  performance and both CI jobs pass; normal full-scope verification passes with
+  all deployments skipped. Concurrent contact/scheduling controls are preserved.
+  [Implementation and verification](../communications/CLIENT_EVENT_DATES_2026-12-02.md).
+- [ ] PR77 production acceptance after permitted publication/module approval:
+  verify exact served source and synthetic new/legacy report labels, office
+  midnight/DST boundaries and unchanged stored history. Source date meanings,
+  encoding/corrections and any historical rebuild plan remain separate owner/
+  vendor work; this correction establishes no clinical admission/discharge.
+- [ ] P2 communications-to-record navigation: use typed office/source/kind/id
+  provenance and target-side entitlement checks. Names, reviewed/shared phones,
+  current thread labels and communications grants do not authorize patient,
+  staff-account, assignment, visit or clinical-document access. Preserve message
+  contact identity, contact revision and separate source/read receipts; test
+  ambiguous/reassigned phones and revoked/wrong-context access before activation.
+
+- [x] PR75 contact-read context guard merged as staged `305964f`. Old search
+  responses, old pages and old errors cannot replace the current contact query.
+  Six regressions fail before; eight source/generated cases and all 790 root
+  tests across 47 files pass, including current errors and session clearing.
+  Asset/performance checks and both final CI jobs pass. Version `63c3c405bc05`
+  is referenced by both entries. Full scope passes; all deploy jobs skip.
+  [Implementation and acceptance](../communications/CONTACT_READ_CONTEXT_2026-12-01.md).
+- [x] PR76 repairs the existing backend audit gate separately as staged
+  `771f9d4`: three compatible transitive lock entries change. Clean install,
+  TypeScript, all 1,088 backend tests and both CI jobs pass. High/critical audit
+  findings are zero; one low/four moderate remain. Audit policy is unchanged.
+  Full scope passes with all deployments skipped.
+  [Dependency scope and evidence](../security/BACKEND_AUDIT_REPAIR_2026-12-01.md).
+- [ ] After permitted publication and communications access approval, verify
+  the exact served contact controller and synthetic old/new search, paging,
+  current-error and session-clear cases. Source/clinical and sending acceptance
+  remain independent; no provider action is required for this read-only test.
+- [ ] Triage the remaining low/moderate parser and glob-chain audit findings
+  separately, using compatible updates and meaningful source/parser regressions.
+  Passing the existing high threshold does not close that maintenance work.
+
+- [x] November 26 dated SEO delivery review: five public article files matched
+  `1df1879` with self canonicals, one H1, descriptions and parseable JSON-LD.
+  Homepage/About, sitemap36 and private noindex/cache/session protections passed
+  at the recorded times. This receipt, preserved December 1, is not a current
+  Google index report, whole-bundle release or launch-readiness acceptance.
+  [Historical delivery and limits](../seo/2026-11-26-public-article-delivery-and-release-readiness.md).
+
+- [x] PR74 calendar-date guard merged as staged source `add5b13`. Impossible
+  entered/source dates can no longer roll into another month and disappear from
+  matching's selected week. Three regressions fail before; 18 focused, 1,063
+  backend, four frontend and 28 article tests pass. Valid leap days, precision,
+  explicit DST offsets and supported end-of-day notation retain their behavior.
+  Four generated register context cells now match the preserved public articles;
+  all 871 classifications/rationales remain unchanged. Both final quality jobs
+  and normal full-scope verification pass; all deployments skip under the hold.
+  [Implementation and evidence](../workforce/MATCHING_CALENDAR_DATE_GUARD_2026-11-26.md).
+- [ ] PR74 production/authenticated acceptance after authorized publication and
+  applicable module approval: verify deployed source, invalid-date rejection and
+  valid offset/precision behavior with approved synthetic/test cases. Do not
+  change HHA records to test malformed source dates. This guard establishes no
+  absence/status history, complete availability, paid hours or recovered EVV time.
+
+- [ ] P1 before source-backed matching/scheduling eligibility activation:
+  validate complete absence/restriction coverage. Current visit commitments and
+  weekly other-work review do not read the absence ledger. November vendor
+  guidance supports partial-day absences, but V2 StartDate/EndDate remain raw
+  optional strings; do not infer date-only or hourly semantics. Confirm source
+  timezone/boundaries, identity/contract scope, baseline/change/deletion coverage
+  before an interval mapper. Test unknown/stale/partial coverage, cross-office,
+  midnight, adjacent boundaries and DST. No new read/module is enabled here.
+- [ ] P2 effective-date status and read-only role timeline: obtain supported
+  daily/scheduled history before interpreting status on a visit date. Current
+  Status/Name and LastModifiedDate cannot reconstruct it. Keep current account
+  and actor access independent; test past/future transitions, gaps, corrections
+  and disabled/withdrawn actors. Keep future-authorization draft forms, clinical
+  document versions, EVV clock-out and billing state distinct.
+  [November 26 source comparison and proposed acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+
+- [x] PR68/70 caregiver calendar references and update provenance implemented
+  as staged source `743c406`. Own-record references remain stable across
+  office edits; version/office update and portal read time stay separate.
+  Unknown metadata remains unavailable under the existing recipient/office/
+  link/module gates. All 779 root tests (47 discovered files), 1,059 backend
+  tests, four editable/generated controller cases and both final quality jobs
+  pass. Existing size limits pass. Final normal push scope passes; deployments
+  skip under the publication hold.
+  [Implementation and release evidence](../workforce/CALENDAR_PROVENANCE_2026-11-25.md).
+- [ ] Calendar production/authenticated acceptance after January 1, 2027
+  Central publication and separate scheduling approval: verify distinct stable
+  references, office edits versus read receipt, legacy unknowns, withdrawn/
+  cross-account/office links, recent login and closed-module cases in the
+  deployed app with approved test records. HHA visit/patient/PT/document and
+  financial interpretation bridges remain independent.
+- [ ] Before scheduled publication, release operator must reconcile failed/
+  mixed first-parent release history, including PR68/`3ca8601` and failed
+  scope45642037469. Its test-runner edit was wrongly combined with application
+  changes; no deployment ran. PR69 restores the runner in isolation and
+  proof45642988257 selects none/all deploy jobs skipped. PR70 test registration
+  and scope45643774885 pass. These forward fixes preserve the earlier mixed
+  edge; they do not waive the scheduled-history guard or date/module gates.
+  Use the existing reviewed release/recovery workflow; no allowlist change,
+  force-push, manual early release or blind rerun clears this item.
+
+- [x] PR66 saved-packet resume context guard merged November 25 UTC as staged
+  source. A late packet response cannot replace a newer selection or reopen
+  after a form/editor change; stale document-read errors cannot replace current
+  status. Four regressions fail before; 17 focused tests pass against editable
+  and generated controllers; all 775 root tests across 47 files and both GitHub
+  quality jobs pass. Normal release scope passes; Hosting/backend/analytics
+  deployment jobs are skipped under the publication hold (run45531274060).
+  Generated workflow version: `537565512e8e`.
+  [Scope and acceptance](../workforce/PACKET_RESUME_CONTEXT_2026-11-25.md).
+- [ ] PR66 production/authenticated acceptance: retain January 1, 2027 Central
+  publication hold and separate later admissions/forms module approval. After
+  authorized delivery, verify latest-packet selection, changed form/editor
+  context, saved membership, current errors and existing signing/export with
+  approved test records. Staged/local test success does not close this item.
+
+- [x] PR52 caregiver context guard deployed November 22 UTC. Caregiver edits/
+  selections invalidate pending form preparation and clear packet navigation;
+  delayed saves or detached choices cannot reopen/replace the old context.
+  A save already sent may finish under its original data and remains under
+  Saved client forms. Three regressions fail before; 10 focused and 758 broader
+  tests pass. Both quality/all four normal release jobs, six exact production
+  artifacts and 10 served-controller tests pass at 19:47 UTC. No authenticated
+  office/clinical/source acceptance is claimed.
+  [Implementation, compatibility and limitations](../workforce/FORM_CAREGIVER_CONTEXT_2026-11-22.md).
+
+- [ ] P2 future authorization date-eligibility bridge: source date restrictions
+  and additional period rules need exact office/patient/authorization/contract/
+  service linkage and coverage. The current detail projection has no blackout
+  fields and explicitly retains authorization_limits_unvalidated. Positive raw
+  units, outer dates, local reviewed PDF/renewal or an expiry bucket cannot clear
+  that gate. Add synthetic restricted-day, unknown/partial/stale coverage and
+  wrong-context cases only with a supported approved source contract.
+  [November 22 research and proposed acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+
+- [x] PR49 admission-library read recovery deployed November 22 UTC. A saved
+  single template keeps any failed list refresh visible; Refresh library retries
+  only the read. Initial read failures can also retry, and the action is blocked
+  during a pending template preparation/save. Four regressions fail before;
+  13 focused and 700 broader tests pass. Both quality and all four normal release
+  jobs pass; six exact production artifacts and 13 served-controller tests pass
+  at 01:53 UTC. No authenticated office upload or clinical/source acceptance is
+  claimed; existing form, role and source decisions remain open.
+  [Implementation, delivery and remaining acceptance](../workforce/ADMISSION_LIBRARY_RECOVERY_2026-11-22.md).
+
+- [x] November 19 SEO acceptance: the laundry guide is verified indexed with
+  matching Google-selected canonical; canonical sitemap Success/36 discovered
+  is dated November 17. About remains discovered/not crawled. Explicit weekly
+  Web (text) property totals and seven exact public artifacts/private protections
+  at 01:47 UTC are recorded separately. Concurrent PR48 is preserved; this
+  receipt predates its publication. No additional runtime change or deployment;
+  owner claims/location/directory decisions remain pending.
+  [Search scope, delivery and limitations](../seo/2026-11-19-laundry-indexing-and-search-evidence.md).
+
+- [x] PR47 admission-pack recovery deployed November 19 UTC. Added/existing/
+  failed/not-attempted forms stay distinct; unfinished uploads resume and a
+  failed library refresh retries without uploading saved forms again. Four
+  regressions failed before; eight focused and 695 broader tests pass. Both
+  quality and all four release jobs pass; six exact production artifacts and
+  eight served-controller checks pass at 01:19 UTC. The staff entry still
+  requires sign-in, so real-office import acceptance remains separate.
+  [Implementation, compatibility and remaining acceptance](../workforce/ADMISSION_PACK_RECOVERY_2026-11-19.md).
+
+- [x] Scoped About-page indexing diagnostic recorded November 17 UTC for the
+  November 16 SEO review. Stored URL Inspection remains discovered/not indexed
+  with no crawl; current About metadata, robots, homepage link and sitemap pass.
+  Four exact public artifacts and private noindex/cache/anonymous denial pass
+  at 13:20 UTC. No runtime defect or new release; other URL/report scopes and
+  owner decisions remain open. Recheck after the stored crawl/report advances.
+  [Dated scope and evidence](../seo/2026-11-13-indexing-examples-review.md).
+
 - [x] PR45 recorded-clock interpretation guard deployed November 16 UTC.
   A past recorded visit span no longer establishes complete paid hours for
   matching. Completed in-week spans hold; unfinished clocks retain pending.
@@ -14,6 +251,22 @@
   string, clock pair or non-visit-hours attestation bypass. Restore approved
   Primetime sign-in for the dated October 23/24/current-day comparison. Matching
   activation, financial policy and source/sending authority stay separate.
+  November 19 follow-up confirms the same administrator session gate and no
+  newer matching vendor reply in a bounded November 12-onward search. PR47
+  preserves every Functions/Primetime time mapping; no source recovery claimed.
+  November 22: URL-verification tooling stopped before browser-state capture;
+  no new session/source acceptance. A bounded November 19-onward vendor-reply
+  search has no matches; approved-session/URL access and existing contracts remain.
+  November 23 UTC source review: later workforce work is staged for January 1,
+  2027 publication and phased approval. It does not recover/verify HHA visit times;
+  existing approved read access and source interpretation gates remain separate.
+
+  November 25 14:45 UTC follow-up: Computer Use state capture works again, but
+  navigation input fails with "coordinate input geometry is unavailable" before
+  and after fresh-window recovery. No current Primetime session/source read is
+  accepted. Open the normal Primetime entry in a visible, targetable Chrome
+  window and sign in if needed; restore supported input before any source retry.
+  This is an access-tooling blocker, not a missing-field or HHA-read diagnosis.
 
 - [x] November 16 UTC SEO publication-date delivery (PR41): registered the
   verified November 15 laundry article and two listing changes in the sitemap
@@ -25,7 +278,7 @@
   resubmission or new service/payer/location assertion.
   [Source, tests and production evidence](../seo/2026-11-16-laundry-sitemap-dates.md).
 
-- [ ] P2 admission-form identity namespace and pack acceptance, researched
+- [ ] P2 admission-form identity namespace and patient-pack acceptance, researched
   November 16 UTC: preserve typed HHA PatientID/office and source receipts
   separately from mutable AdmissionID, contract alternate ID and an independently
   approved Medicaid field. Current generic memberId uses AdmissionID or PatientID;
@@ -35,6 +288,8 @@
   partial/duplicate/failed pack outcomes. Existing template hash/mapping/signers
   are content integrity, not clinical approval or complete patient admission.
   Do not migrate real records or add source/role authority for this research.
+  PR47 completes library-import progress/recovery only; clinical/business form
+  version, patient-copy completeness, field sources and recipient decisions remain.
   [Exact current mapping and proposed acceptance](ROLE_WORKFLOW_RESEARCH.txt).
 
 - [x] PR40 field-visit client/caregiver query context deployed November 16 UTC.
@@ -2047,3 +2302,15 @@ Do not begin until Owner / Operations has defined and approved correction workfl
 September 30 continuation: limited CreateLinkedSchedule workflow now has independent scheduling review, explicit field scope, office serialization and partial source reconciliation. Persisted ScheduleType is absent from readback; keep the lock: applied recovery and production dispatch are server-blocked until a supported independent persisted-type evidence verifier exists. An attestation, case reference or checkbox cannot unlock it. Gate stays false. Remaining ordinary implementations are listed in HHA_REMAINING_CATEGORIES.md; the September 30 checkpoint did not close those categories or DEV-006/007/009. The latter prerequisites were subsequently accepted October 14 in the [dated evidence](LIVE_HHA_ACCEPTANCE_2026-10-14.md); remaining source/operational validation and linked-schedule gates stay open.
 
 October 1 usability review: owner read preferences now support text filtering, selected-only display and selection counts without changing hidden selections or release gates. Remaining automated queues, financial calculations, retention/archival and role expansion still require validated source mappings or owner policy; the exact operation prerequisites remain in HHA_REMAINING_CATEGORIES.md.
+
+
+## December 2 research — temporary print-copy lifecycle
+
+- [x] **P1 print-copy software correction:** PR80/`b38fbd6` passes normal
+  quality and exact full-scope verification with all deployments skipped.
+  Twenty regressions fail before; all48 controller/830 root tests pass after.
+  Native/role/sharing acceptance remains pending; no real print or source call.
+  [Implementation and limits](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
+- [x] Preserve merged PR78, PR79 and cumulative research through PR80; both
+  final-head quality jobs and normal exact-source main-push scope are verified.
+  January1 publication/module gates and P2 print/export contracts remain open.

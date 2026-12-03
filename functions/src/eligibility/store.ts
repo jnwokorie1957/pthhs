@@ -212,7 +212,7 @@ export class EligibilityStore {
       const link=(await tx.get(this.db.collection('medicaidIdentityLinks').doc(member.key))).data() as IdentityLink|undefined;
       const group=link?.fingerprint?(await tx.get(this.db.collection('medicaidIdentityGroups').doc(link.fingerprint))).data() as IdentityGroup|undefined:undefined;
       const roster=(await tx.get(this.db.collection('medicaidRoster').doc(member.office))).data() as RosterState|undefined;
-      let recorded=result;
+      let recorded: Result = result.asOf === current.asOf ? result : {status:'unable_to_verify',source:'tmhp',asOf:current.asOf,checkedAt:now.toISOString(),coverage:null,mco:null,reason:'invalid_response'};
       if(recorded.status!=='unable_to_verify'&&(member.identityRevision!==job.identityRevision||member.sourceState!=='present'||!member.active||!rosterReady(roster,now.getTime())||matchState(member,link,group).hold))
         recorded={status:'unable_to_verify',source:'tmhp',asOf:job.asOf,checkedAt:now.toISOString(),coverage:null,mco:null,reason:'member_mismatch'};
       // Only explicit pre-submission/transient failures are retryable. Unknown delivery
@@ -222,8 +222,8 @@ export class EligibilityStore {
       tx.set(memberRef,applied.member);
       tx.update(ref,{state:retry?'queued':recorded.status==='unable_to_verify'?'failed':'completed',error:recorded.reason,
         nextAttemptAt:retry?now.getTime()+retryDelay(job.attempts):0,leaseToken:null,leaseUntil:0,finishedAt:retry?null:now.toISOString()});
-      tx.create(this.db.collection('medicaidResults').doc(job.id+'-'+job.attempts),{...recorded,memberKey:member.key,office:member.office,jobId:job.id});
-      tx.create(this.db.collection('medicaidAudit').doc(),{actor:'eligibility_worker',action:'verification_recorded',office:member.office,
+      tx.create(this.db.collection('medicaidResults').doc(job.id+'-'+job.attempts),{...recorded,requestedBy:current.requestedBy,memberKey:member.key,office:member.office,jobId:job.id});
+      tx.create(this.db.collection('medicaidAudit').doc(),{actor:'eligibility_worker',action:'verification_recorded',requestedBy:current.requestedBy,serviceDate:current.asOf,office:member.office,
         memberKey:member.key,jobId:job.id,at:now.toISOString(),status:recorded.status,reason:recorded.reason});
       if (applied.changed || recorded.status==='unable_to_verify') {
         tx.set(this.db.collection('medicaidExceptions').doc(job.id),{memberKey:member.key,office:member.office,department:member.department,

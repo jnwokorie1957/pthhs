@@ -6,6 +6,7 @@ import { resolve, sep } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { buildPrimetimeAssets, compactStaticAttributes, PRIMETIME_ASSETS, renderPrimetimeAssets } from './build-primetime-assets.mjs';
+import './communications-view-cases.mjs';
 
 const sample = `(() => {
   function retainedFunctionName() { const descriptiveLocalVariable = 7; return descriptiveLocalVariable; }

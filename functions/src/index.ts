@@ -1,7 +1,13 @@
+import { getFirestore } from 'firebase-admin/firestore';
 export { workforceOpportunityMatching, workforceApi, workforceCaregiverSync, workforceLicenseReminders, workforceDocumentDecrypt, workforceApplicationMail, workforceHhaApplications, workforceEligibilityRoster } from "./workforce/http.js";
-export { workforceEligibilityMonthly, workforceEligibilityWorker } from './eligibility/runtime.js';
 import { submitLinkedScheduleCreation, LINKED_SCHEDULE_EVIDENCE_VERIFIER_AVAILABLE } from "./operations/linkedScheduleCreations.js";
 import { collectionActionAllowed } from "./auth/workflowPermissions.js";
+import { communicationsHttp } from "./communications/http.js";
+import { communicationsProviderHttp } from "./communications/twilio.js";
+import { communicationsSmsEnabled, outgoingProvider } from "./communications/twilio.js";
+import { communicationsAutomationEnabled } from "./communications/config.js";
+import { tickCommunications } from "./communications/workers.js";
+import { FirestoreCommunicationsStore } from "./communications/store.js";
 import { submitCollectionNote } from "./operations/collectionNotes.js";
 import { submitReferralCreation } from "./operations/referralCreations.js";
 import { submitContractCreation } from "./operations/contractCreations.js";
@@ -50,6 +56,7 @@ import { visitCallRead } from "./operations/visitCalls.js";
 import { WorkflowError } from "./operations/reads.js";
 import { RevisionBackend, type RevisionActor, type RevisionApprovals } from "./revisions/service.js";
 import { revisionRoute } from "./revisions/routes.js";
+import {smsOptedOut} from "./communications/smsPreferences.js";
 import { createSmsAdapter, handleSmsCallback } from "./revisions/sms.js";
 import type { NotificationDeliveryAdapter } from "./revisions/notifications.js";
 
@@ -106,7 +113,7 @@ function revisionBackend(actor: RevisionActor) {
       let provider;
       try {
         const configuration = await backend.smsConfiguration(actor);
-        provider = await createSmsAdapter(configuration.config, configuration.context);
+        provider = await createSmsAdapter(configuration.config, configuration.context, {isOptedOut: smsOptedOut});
         const fresh = await backend.smsConfiguration(actor);
         if (!provider || fresh.fingerprint !== configuration.fingerprint || !fresh.config.policyApproved || !fresh.config.sourceApproved
           || !await backend.smsDispatchAllowed(actor, configuration.context.officeId)) return { state: "not_submitted", providerId: null, errorCode: "sms_policy_deferred_before_dispatch" };
@@ -114,7 +121,7 @@ function revisionBackend(actor: RevisionActor) {
       return provider.submit(input);
     },
     reconcile: async input => {
-      const configuration = await backend.smsConfiguration(actor), provider = await createSmsAdapter(configuration.config, configuration.context);
+      const configuration = await backend.smsConfiguration(actor), provider = await createSmsAdapter(configuration.config, configuration.context, {isOptedOut: smsOptedOut});
       return provider ? provider.reconcile(input) : { state: "unknown", providerId: input.providerId, errorCode: "sms_reconciliation_not_configured" };
     },
   };
@@ -159,11 +166,33 @@ function apiPath(path: string): string {
 function liveReadWorkspace(lane: "interactive" | "background" = "interactive") {
   const repository = new FirestoreWorkspaceRepository();
   let client: HhaSoapClient | undefined;
-  return new OperationsWorkspace(repository, (input, scope) => {
+  const workspace = new OperationsWorkspace(repository, (input, scope) => {
     client ??= new HhaSoapClient(hhaBaseUrl.value(), getHhaCredentials(), { beforeRequest: () => repository.reserveRead(lane), defer: seconds => repository.deferReads(seconds) });
     return operationalRead(client, input, scope);
   }, operationalDataApproved.value() === "true");
+  return Object.assign(workspace, { cachedCaregiver: async (id: string) => {
+    const row = (await getFirestore().collection('workforceHhaProfiles').doc(id).get()).data();
+    return row && row.id === id && typeof row.office === 'string' && typeof row.fetchedAt === 'string' && row.fields
+      ? {id,office:row.office as string,fetchedAt:row.fetchedAt as string,fields:row.fields as Record<string,string|null>} : null;
+  }});
 }
+
+export const primetimeCommunications = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? undefined : onSchedule({
+  region: "us-central1", schedule: "*/5 * * * *", timeZone: "America/Chicago",
+  timeoutSeconds: 300, memory: "256MiB", maxInstances: 1, concurrency: 1, retryCount: 0, secrets: [hhaCredentials],
+}, async () => {
+  if (communicationsAutomationEnabled.value() !== "true") return;
+  try {
+    const workspace = liveReadWorkspace("background"), configuration = await workspace.settings();
+    if (!configuration.settings.officeId) return;
+    const permissions: import("./communications/models.js").Permission[] = ["read", "manage", "recognition"];
+    if (communicationsSmsEnabled.value() === "true") permissions.push("send");
+    const result = await tickCommunications(new FirestoreCommunicationsStore(), {
+      id: "system:communications", office: configuration.settings.officeId, permissions,
+    }, workspace, outgoingProvider);
+    logger.info("Primetime communications worker", result);
+  } catch { logger.warn("Primetime communications deferred", { code: "communications_worker_deferred" }); }
+});
 
 export const primetimeApi = onRequest(
   {
@@ -178,6 +207,10 @@ export const primetimeApi = onRequest(
     response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 
     const path = apiPath(request.path);
+    if (path.startsWith("/communications/provider/")) {
+      await communicationsProviderHttp(request, response, path.slice("/communications/provider".length));
+      return;
+    }
     if (path === "/revisions/sms/status") {
       try {
         const actor: RevisionActor = { actorId: "sms_status_callback", roles: ["admin"], mode: "live" }, backend = revisionBackend(actor);
@@ -208,6 +241,11 @@ export const primetimeApi = onRequest(
     try { assertLiveDataMode(request.method, path, request.get("X-Primetime-Data-Mode")); }
     catch (error) {
       response.status(error instanceof WorkflowError ? error.status : 400).json({ ok: false, error: error instanceof WorkflowError ? error.code : "invalid_data_mode" });
+      return;
+    }
+
+    if (path.startsWith("/communications/")) {
+      await communicationsHttp(request, response, path.slice("/communications".length), principal.uid, liveReadWorkspace("background"));
       return;
     }
 
@@ -351,3 +389,5 @@ export const primetimeApi = onRequest(
     response.status(404).json({ error: "not_found" });
   },
 );
+
+export { workforceEligibilityMonthly, workforceEligibilityWorker } from './eligibility/runtime.js';

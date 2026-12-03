@@ -33,6 +33,167 @@
     for(const box of form.querySelectorAll('[name=shifts]'))box.checked=!!o?.public.shifts?.includes(box.value);
     window.WorkforceOverlay?.open('staff-editor-panel',{title:o?'Edit opportunity':'New opportunity'});
   }
+  const centralTime = value => Number.isFinite(Date.parse(value))
+    ? new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Chicago'}).format(new Date(value)) + ' Central'
+    : 'Date unavailable';
+  const responses = {accepted:'Accepted', declined:'Declined', pending:'Awaiting response'};
+  function caregiverSelection(panel, opening, applicant, result, path, current) {
+    const action = document.createElement('div');
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+    panel.append(action, feedback);
+    const button = (label, onclick) => {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.className = 'btn-secondary';
+      element.textContent = label;
+      element.onclick = onclick;
+      return element;
+    };
+    const selected = () => {
+      action.replaceChildren();
+      feedback.textContent = 'Awaiting response. The notification is available in the caregiver’s portal.';
+    };
+    if (result.response) {
+      feedback.textContent = 'Caregiver response: ' + responses[result.response] + ' · ' + centralTime(result.respondedAt);
+      return;
+    }
+    if (result.selection === 'selected') { selected(); return; }
+    if (result.selection === 'another_selected') {
+      feedback.textContent = 'A caregiver has already been selected for this opening.';
+      return;
+    }
+    if (!result.canSelect) return;
+    const start = button('Select caregiver', () => {
+      feedback.textContent = 'Send a portal notification to ' + (applicant.name || 'this caregiver') + ' for ' + opening.public.location + '?';
+      action.replaceChildren(confirm, cancel);
+      confirm.focus();
+    });
+    const cancel = button('Cancel', () => {
+      feedback.textContent = '';
+      action.replaceChildren(start);
+      start.focus();
+    });
+    const confirm = button('Confirm selection and notify', async () => {
+      if (confirm.disabled || !current()) return;
+      confirm.disabled = cancel.disabled = true;
+      try {
+        const receipt = await workforceApi(path + '/select', {revision: opening.revision});
+        if (!current()) return;
+        if (receipt.selected !== true) throw Error('The selection could not be confirmed. Try again.');
+        selected();
+      } catch (error) {
+        if (current()) {
+          feedback.textContent = error.message;
+          confirm.disabled = cancel.disabled = false;
+        }
+      }
+    });
+    confirm.className = 'manager-primary';
+    action.append(start);
+  }
+  async function openRecruitingProfile(opening, applicant) {
+    const sequence = generation;
+    const panel = document.createElement('section');
+    panel.className = 'office-hiring-profile';
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Loading caregiver profile…';
+    panel.append(status);
+    window.WorkforceOverlay.open(panel, {title: applicant.name || 'Caregiver profile'});
+    const path = '/staff/opportunities/' + encodeURIComponent(opening.id) + '/caregiver-applicants/' + encodeURIComponent(applicant.id);
+    const current = () => sequence === generation && panel.isConnected;
+    try {
+      const result = await workforceApi(path);
+      if (!current()) return;
+      const details = document.createElement('dl');
+      const add = (label, value) => {
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const definition = document.createElement('dd');
+        definition.textContent = value || 'Not on file';
+        details.append(term, definition);
+      };
+      add('Opportunity', opening.public.location);
+      add('HHA caregiver ID', result.caregiverId);
+      add('Applied', centralTime(result.createdAt));
+      if (result.profile) {
+        const {status, disciplines, location, email, phone, fetchedAt} = result.profile;
+        add('HHA status', status);
+        add('Disciplines', disciplines.join(', '));
+        add('City and state', location);
+        add('Email', email);
+        add('Phone', phone);
+        add('HHA profile last checked', centralTime(fetchedAt));
+      }
+      status.textContent = result.profile ? '' : 'Basic profile details aren’t available from the office’s HHA sync yet.';
+      panel.prepend(details);
+      caregiverSelection(panel, opening, applicant, result, path, current);
+      if (result.response === 'accepted' && result.selection === 'selected' && ['closed','archived'].includes(opening.state) &&
+          can('edit') && actor.release?.modules.includes('scheduling')) {
+        const schedulePath = '/staff/assignment-schedules/' + encodeURIComponent(opening.id) + '/' + encodeURIComponent(applicant.id);
+        await import(document.body.dataset.scheduleSrc);
+        if (!current()) return;
+        void window.WorkforceSchedule.office(panel, opening, applicant, schedulePath, workforceApi, current);
+      }
+    } catch (error) {
+      if (sequence === generation && panel.isConnected) status.textContent = error.message;
+    }
+  }
+  function caregiverApplicants(opening) {
+    const panel = document.createElement('details');
+    panel.className = 'office-hiring-profile';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Existing caregiver applications';
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    const applicants = document.createElement('ul');
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.hidden = true;
+    more.textContent = 'Load more';
+    panel.append(summary, status, applicants, more);
+    const sequence = generation;
+    let cursor = null, loaded = false, pending = false;
+    async function load() {
+      if (pending) return;
+      pending = true;
+      more.disabled = true;
+      status.textContent = 'Loading caregiver applications…';
+      try {
+        const path = '/staff/opportunities/' + encodeURIComponent(opening.id) + '/caregiver-applicants';
+        const page = await workforceApi(path + (cursor ? '?after=' + encodeURIComponent(cursor) : ''));
+        if (sequence !== generation || !panel.isConnected) return;
+        for (const entry of page.items) {
+          const row = document.createElement('li');
+          const name = entry.name || 'Caregiver name unavailable';
+          if (entry.id) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.setAttribute('aria-label', 'Review caregiver profile for ' + name);
+            button.onclick = () => openRecruitingProfile(opening, entry);
+            row.append(button);
+          } else row.textContent = name;
+          row.append(' · HHA ' + entry.caregiverId + ' · ' + centralTime(entry.createdAt));
+          if (responses[entry.response]) row.append(' · ' + responses[entry.response]);
+          applicants.append(row);
+        }
+        cursor = page.next;
+        loaded = true;
+        more.hidden = !cursor;
+        status.textContent = applicants.childElementCount ? '' : 'No existing caregivers have applied.';
+      } catch (error) {
+        if (sequence === generation && panel.isConnected) status.textContent = error.message + ' Close and reopen to retry.';
+      } finally {
+        pending = false;
+        more.disabled = false;
+      }
+    }
+    panel.ontoggle = () => { if (panel.open && !loaded) void load(); };
+    more.onclick = load;
+    return panel;
+  }
   function render() {
     list.replaceChildren();
     const coverage = document.getElementById('staff-coverage');
@@ -75,6 +236,7 @@
         card.append(button);
       }
       const matchingSequence=generation;window.WorkforceMatching?.openingButton(card,o,{current:()=>matchingSequence===generation});
+      if (actor.grant.permissions.includes('applicants.review') && (o.publishedBy || ['published', 'closed', 'archived'].includes(o.state))) card.append(caregiverApplicants(o));
       list.append(card);
     }
   }

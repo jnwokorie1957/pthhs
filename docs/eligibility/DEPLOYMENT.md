@@ -14,7 +14,7 @@ Status: **development branch only — do not merge or deploy without the owner's
 ## Engineering remaining before a live pilot
 
 - [ ] Implement and certify the licensed EdiCodec. Validate envelopes, identifiers, counts, delimiters, repeating loops, errors/acknowledgments, correlation, membership/program/date/service scope, MCO dates and ambiguous responses against approved fixtures. Unit evidence normalization is not an X12 parser certification.
-- [ ] Bind the approved TMHP connector to versioned Secret Manager credentials in the runtime worker. Add rotation and environment separation. The present worker deliberately binds `pendingConnector`; no TMHP secret exists in this change. CORE 4.0 requires another transport implementation if selected.
+- [ ] Provision the environment-specific secret in the approved project, grant only the worker identity access, and verify rotation and revocation in UAT. The worker reads a pinned numeric version only after release approval and codec registration. Confirm the chosen transport. CORE 4.0 requires a separate implementation if selected.
 - [x] Implement source-roster reconciliation, protected duplicate identity grouping and reviewed canonical selection with synthetic coverage of missing/inactive records, leases, replay and 2,000-client traversal.
 - [ ] Accept this reconciliation in an approved nonproduction environment: verify HHA full-search semantics, supported status vocabulary, index/IAM behavior and KMS key restore. Validate the actual roster and duplicate decisions only after explicit live-record authorization. Confirm payer-specific PAS authorization semantics.
 - [ ] Connect real admissions and configurable pre-service events to `enqueueLifecycle`. Implement the scheduled/actual-visit join and code/unit/payer discrepancy rules. Current code displays date/unknown-data warnings only.
@@ -38,9 +38,11 @@ All new release parameters default closed:
 | ELIGIBILITY_HHA_SYNC_APPROVED | false | Approved source reads and private eligibility snapshots |
 | ELIGIBILITY_PRE_SERVICE_APPROVED | false | Pre-service event hook allowed |
 | ELIGIBILITY_APPROVED_REQUESTS_PER_MINUTE | 0 | Written vendor allowance, bounded by application ceiling |
+| ELIGIBILITY_TMHP_ENVIRONMENT | empty | Approved test or production environment, matched to its project |
+| ELIGIBILITY_TMHP_SECRET_VERSION | empty | Pinned numeric version of the stage-specific Secret Manager secret |
 | ELIGIBILITY_APPROVED_OFFICES | empty | Explicit office allowlist |
 
-`CERTIFIED_CODEC_AVAILABLE` remains false in source. Do not flip it to bypass missing work. After certification, replace the runtime connector binding and test the full path before considering a release. Existing HHA data/portal/staff gates and per-operation approvals also apply. The existing KMS helper requires its reviewed `WORKFORCE_DOCUMENT_KMS_KEY` configuration. The matching key is created only on an approved sync path and wrapped by this cipher. Back up and protect medicaidControl/matchingKey-v1 together with the identity registry. Key loss fails closed; do not delete/recreate the key or rotate it independently of an approved registry migration. Legacy manifests/links must be fully reconciled before dispatch.
+Register a licensed implementation in `certifiedCodec()` after acceptance. The worker selects the TMHP connector only when a codec is registered. Keep test and production secrets in separate projects, named `tmhp-eligibility-test` and `tmhp-eligibility-production`. Each contains the approved environment, submitterId, password, providerNpi and receiverId. Supply values directly through Secret Manager. Rotate using a new numeric version, UAT verification and the normal deployment process. Existing HHA data/portal/staff gates and per-operation approvals also apply. The existing KMS helper requires its reviewed `WORKFORCE_DOCUMENT_KMS_KEY` configuration. The matching key is created only on an approved sync path and wrapped by this cipher. Back up and protect medicaidControl/matchingKey-v1 together with the identity registry. Key loss fails closed; do not delete/recreate the key or rotate it independently of an approved registry migration. Legacy manifests/links must be fully reconciled before dispatch.
 
 The branch adds three scheduled exports: `workforceEligibilityMonthly`, `workforceEligibilityWorker`, and `workforceEligibilityRoster`. Discovery tests were updated; API-only deployments omit these. The scheduled functions exit with gates closed. They must still not be deployed by this task. Existing main-branch workflow can deploy automatically, so merging is itself a release-sensitive action.
 
@@ -69,3 +71,9 @@ Rollback: disable connectivity, scheduling, pre-service and HHA synchronization 
 | Owner merge/deployment/live-record authorization | Not requested or granted for this release |
 
 This checklist remains open until evidence is recorded. A passing test suite is not regulatory approval or proof of production connectivity.
+
+## Staff checks for a date of service
+
+Eligibility requires explicit inclusion in `WORKFORCE_STAFF_LATER_MODULES_APPROVED` as well as the eligibility data and connection approvals above. Keep it excluded from the January 1 recruiting release. Once enabled, authorized staff choose a member and date of service, request verification, and open History / follow-up. History preserves the requested date and the time the check ran. A reply for a different date is recorded as unable to verify.
+
+As of December 1, 2026, TMHP directs signed EDI forms through its [Contact page](https://www.tmhp.com/contact). See its [current submission instructions](https://www.tmhp.com/news/2026-12-01-new-edi-trading-partner-agreement-forms-and-submission-process-effective-december-1). Confirm the submitter owner, transaction type, filing responsibility and test access before enrollment. Vendor remittance paperwork alone does not establish eligibility access.

@@ -11,6 +11,7 @@ export interface SmsFactoryConfig {
 export interface SmsDependencies {
   request?: typeof fetch;
   getAccessToken?: () => Promise<{ access_token: string; expires_in: number }>;
+  isOptedOut?: (config: TwilioConfig, phone: string) => Promise<boolean>;
 }
 export interface SmsCallbackRequest { method: string; query: unknown; rawForm: string; signature: string; contentType: string; }
 interface Credentials { accountSid: string; authToken: string; from?: string; messagingServiceSid?: string; }
@@ -77,7 +78,7 @@ export async function createSmsAdapter(config: SmsFactoryConfig, context: Notifi
   if (!authorized(config, context)) return null;
   callback.searchParams.set("officeId", config.allowedOfficeId);
   const twilio: TwilioConfig = { ...secret, statusCallbackUrl: callback.toString(), timeoutMs: timeout };
-  try { return new TwilioRestAdapter(twilio, deps.request ?? fetch); }
+  try { return new TwilioRestAdapter(twilio, deps.request ?? fetch, deps.isOptedOut && (phone => deps.isOptedOut!(twilio, phone))); }
   catch { throw new WorkflowError("sms_credentials_invalid", 503); }
 }
 export function canonicalSmsCallbackUrl(config: SmsFactoryConfig, query: unknown): { externalUrl: string; officeId: string; outboxId: string; attemptId: string } {

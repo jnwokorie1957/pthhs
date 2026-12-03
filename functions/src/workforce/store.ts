@@ -1,9 +1,13 @@
 import {actorLabels} from './activity.js';
+import {weeklySchedule, schedulesOverlap, type WeeklySchedule} from './assignmentSchedule.js';
+import {schedulingReleased} from './staffRelease.js';
 import { createHash, randomUUID } from "node:crypto";
 import { getFirestore, type Transaction } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { parseGrant, requirePermission, validId, WorkforceError, type Actor, type Grant } from "./policy.js";
 import { saveOpportunity, transition, publicOpportunity, type Opportunity, type Action } from "./opportunities.js";
+import { canApplyWithCaregiverProfile, caregiverRecruitingProfile } from "./existingCaregiverInterest.js";
+import type { HhaProfile } from "./hhaSource.js";
 
 const INVITATION_LIFETIME_MS = 86_400_000;
 const TRAINING_VERSION = "workspace-walkthrough-v1";
@@ -19,6 +23,11 @@ interface StaffInvitation {
   activationHash?: string;
 }
 const hashCode = (value: string) => createHash("sha256").update(value).digest("hex");
+function assignmentUpdateInstant(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
+  const epoch = Date.parse(value);
+  return Number.isFinite(epoch) && new Date(epoch).toISOString() === value ? value : null;
+}
 
 export function workEmail(value: unknown): string {
   const email = typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -195,6 +204,258 @@ export class WorkforceStore {
       }
       return {recorded:true,opportunityId:id};
     });
+  }
+  async existingCaregiverInterest(uid: string, id: string, profile?: HhaProfile) {
+    if (!validId(uid) || !validId(id)) throw new WorkforceError(400, "invalid_request");
+    const opening = this.db.collection("workforceOpportunities").doc(id);
+    const interest = opening.collection("existingCaregiverInterests").doc(hashCode(uid));
+    return this.db.runTransaction(async tx => {
+      const opportunity = (await tx.get(opening)).data() as Opportunity | undefined;
+      if (!opportunity || !publicOpportunity(opportunity)) throw new WorkforceError(409, "opportunity_unavailable");
+      const saved = await tx.get(interest);
+      if (!profile) return {recorded: saved.data()?.office === opportunity.office, opportunityId: id};
+      if (!canApplyWithCaregiverProfile(profile)) throw new WorkforceError(403, "existing_caregiver_not_active");
+      if (profile.office !== opportunity.office) throw new WorkforceError(403, "opportunity_office_mismatch");
+
+      await this.verifyCaregiverLink(tx, uid, profile.id, profile.office, hashCode(profile.email.trim().toLowerCase()));
+      if (saved.data()?.office !== opportunity.office) {
+        const at = new Date().toISOString();
+        const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+        tx.set(interest, {uid, caregiverId: profile.id, name, office: opportunity.office, createdAt: at});
+        tx.create(this.db.collection("workforceAudit").doc(randomUUID()), {
+          actor: uid, target: id, office: opportunity.office, action: "existing_caregiver_opportunity_interest", at,
+        });
+      }
+      return {recorded: true, opportunityId: id};
+    });
+  }
+  private async verifyCaregiverLink(tx: Transaction, uid: string, caregiverId: string, office: string, emailKey?: string) {
+    const [forward, reverse] = await Promise.all([
+      tx.get(this.db.collection("workforceHhaLinks").doc(uid)),
+      tx.get(this.db.collection("workforceHhaAssignments").doc(caregiverId)),
+    ]);
+    const link = forward.data();
+    const assignment = reverse.data();
+    if (link?.uid !== uid || assignment?.uid !== uid || link.caregiverId !== caregiverId ||
+        assignment.caregiverId !== caregiverId || link.office !== office || assignment.office !== office ||
+        typeof link.emailKey !== "string" || link.emailKey !== assignment.emailKey ||
+        (emailKey !== undefined && link.emailKey !== emailKey)) {
+      throw new WorkforceError(403, "hha_profile_unavailable");
+    }
+  }
+  private async caregiverApplicantOpening(tx: Transaction, uid: string, id: string) {
+    const staff = (await tx.get(this.db.collection("workforceStaff").doc(uid))).data();
+    if (!staff) throw new WorkforceError(403, "staff_access_required");
+    const actor = {uid, grant: parseGrant(staff)};
+    requirePermission(actor, "opportunities.read");
+    requirePermission(actor, "applicants.review");
+    const opening = this.db.collection("workforceOpportunities").doc(id);
+    const opportunity = (await tx.get(opening)).data() as Opportunity | undefined;
+    if (!opportunity) throw new WorkforceError(404, "opportunity_not_found");
+    requirePermission(actor, "opportunities.read", opportunity.office);
+    requirePermission(actor, "applicants.review", opportunity.office);
+    return {actor, opening, opportunity};
+  }
+  async existingCaregiverApplicants(uid: string, id: string, after?: string) {
+    if (!validId(id) || (after !== undefined && !validId(after))) throw new WorkforceError(400, "invalid_request");
+    return this.db.runTransaction(async tx => {
+      const {opening, opportunity} = await this.caregiverApplicantOpening(tx, uid, id);
+      let query = opening.collection("existingCaregiverInterests").orderBy("__name__").limit(51);
+      if (after) query = query.startAfter(after);
+      const [{docs}, selection] = await Promise.all([tx.get(query), tx.get(opening.collection("selection").doc("chosen"))]);
+      const choice = selection.data();
+      return {
+        items: docs.slice(0, 50).filter(doc => doc.data().office === opportunity.office).map(doc => {
+          const {name, caregiverId, createdAt, response} = doc.data();
+          const status = response ?? (choice?.applicationId === doc.id && choice?.office === opportunity.office ? "pending" : null);
+          return {id: doc.id, name, caregiverId, createdAt, ...(status ? {response: status} : {})};
+        }),
+        next: docs.length > 50 ? docs[49]!.id : null,
+      };
+    });
+  }
+  async existingCaregiverApplicantProfile(uid: string, openingId: string, applicationId: string) {
+    if (!validId(openingId) || !validId(applicationId)) throw new WorkforceError(400, "invalid_request");
+    return this.db.runTransaction(async tx => {
+      const {actor, opening, opportunity} = await this.caregiverApplicantOpening(tx, uid, openingId);
+      const application = (await tx.get(opening.collection("existingCaregiverInterests").doc(applicationId))).data();
+      if (!application || application.office !== opportunity.office || !validId(application.caregiverId)) {
+        throw new WorkforceError(404, "application_not_found");
+      }
+      const {name, caregiverId, createdAt} = application;
+      const cached = (await tx.get(this.db.collection("workforceHhaProfiles").doc(caregiverId))).data() as HhaProfile | undefined;
+      const profile = cached?.id === caregiverId && cached.office === opportunity.office ? caregiverRecruitingProfile(cached) : null;
+      const choice = (await tx.get(opening.collection("selection").doc("chosen"))).data();
+      tx.create(this.db.collection("workforceAudit").doc(randomUUID()), {
+        actor: uid, target: openingId, applicationId, office: opportunity.office,
+        action: "existing_caregiver_recruiting_profile_read", at: new Date().toISOString(),
+      });
+      const isSelected = choice?.applicationId === applicationId && choice.office === opportunity.office;
+      const selection = isSelected ? "selected" :
+        choice && (choice.response !== "declined" || choice.office !== opportunity.office) ? "another_selected" : null;
+      const {response, respondedAt} = application;
+      const canSelect = !selection && !response && actor.grant.permissions.includes("opportunities.edit") && !!publicOpportunity(opportunity);
+      return {name, caregiverId, createdAt, profile, selection, canSelect, ...(response ? {response, respondedAt} : {})};
+    });
+  }
+  async selectExistingCaregiver(uid: string, openingId: string, applicationId: string, revision: number) {
+    if (!validId(openingId) || !validId(applicationId) || !Number.isSafeInteger(revision) || revision < 1) {
+      throw new WorkforceError(400, "invalid_request");
+    }
+    return this.db.runTransaction(async tx => {
+      const {actor, opening, opportunity} = await this.caregiverApplicantOpening(tx, uid, openingId);
+      requirePermission(actor, "opportunities.edit", opportunity.office);
+      const application = (await tx.get(opening.collection("existingCaregiverInterests").doc(applicationId))).data();
+      if (!application || application.office !== opportunity.office || !validId(application.uid) || !validId(application.caregiverId)) {
+        throw new WorkforceError(404, "application_not_found");
+      }
+      const choiceRef = opening.collection("selection").doc("chosen");
+      const choice = (await tx.get(choiceRef)).data();
+      if (choice) {
+        if (choice.applicationId === applicationId && choice.office === opportunity.office && !application.response) return {selected: true};
+        if (choice.response !== "declined" || choice.office !== opportunity.office) {
+          throw new WorkforceError(409, "opportunity_already_selected");
+        }
+      }
+      if (application.response) throw new WorkforceError(409, "opportunity_response_recorded");
+      if (opportunity.revision !== revision) throw new WorkforceError(409, "revision_conflict");
+      if (!publicOpportunity(opportunity)) throw new WorkforceError(409, "opportunity_unavailable");
+      await this.verifyCaregiverLink(tx, application.uid, application.caregiverId, opportunity.office);
+      const latest = (await tx.get(this.db.collection("workforceHhaProfiles").doc(application.caregiverId))).data() as HhaProfile | undefined;
+      if (latest && (latest.id !== application.caregiverId || latest.office !== opportunity.office || !canApplyWithCaregiverProfile(latest))) {
+        throw new WorkforceError(403, "existing_caregiver_not_active");
+      }
+
+      const at = new Date().toISOString();
+      const notice = this.selectionNotice(application.uid, openingId);
+      tx.set(choiceRef, {applicationId, caregiverId: application.caregiverId, office: opportunity.office, revision, selectedBy: uid, at});
+      tx.create(notice, {opportunityId: openingId, location: opportunity.public.location, weeklyHours: opportunity.public.weeklyHours, at});
+      tx.create(this.db.collection("workforceAudit").doc(randomUUID()), {
+        actor: uid, target: openingId, applicationId, office: opportunity.office, action: "opportunity_caregiver_selected", at,
+      });
+      return {selected: true};
+    });
+  }
+  private selectionNotice(uid: string, openingId: string) {
+    return this.db.collection("workforceOpportunityInboxes").doc(uid).collection("selections").doc(openingId);
+  }
+  async respondToOpportunitySelection(uid: string, openingId: string, response: unknown) {
+    if (!validId(uid) || !validId(openingId) || (response !== "accepted" && response !== "declined")) {
+      throw new WorkforceError(400, "invalid_request");
+    }
+    return this.db.runTransaction(async tx => {
+      const noticeRef = this.selectionNotice(uid, openingId);
+      const notice = (await tx.get(noticeRef)).data();
+      if (!notice || notice.opportunityId !== openingId) throw new WorkforceError(404, "selection_not_found");
+      if (notice.response === response) return {response, respondedAt: notice.respondedAt};
+      if (notice.response) throw new WorkforceError(409, "opportunity_response_recorded");
+
+      const opening = this.db.collection("workforceOpportunities").doc(openingId);
+      const choiceRef = opening.collection("selection").doc("chosen");
+      const choice = (await tx.get(choiceRef)).data();
+      if (!choice || choice.response || !validId(choice.applicationId)) throw new WorkforceError(409, "opportunity_selection_changed");
+      const applicationRef = opening.collection("existingCaregiverInterests").doc(choice.applicationId);
+      const application = (await tx.get(applicationRef)).data();
+      if (!application || application.uid !== uid || application.office !== choice.office ||
+          application.caregiverId !== choice.caregiverId || !validId(application.caregiverId)) {
+        throw new WorkforceError(403, "workforce_forbidden");
+      }
+      await this.verifyCaregiverLink(tx, uid, application.caregiverId, choice.office);
+      if (response === "accepted") {
+        const record = (await tx.get(opening)).data() as Opportunity | undefined;
+        if (!record || record.office !== choice.office || record.revision !== choice.revision || !publicOpportunity(record)) {
+          throw new WorkforceError(409, "opportunity_selection_changed");
+        }
+      }
+      const decision = {response, respondedAt: new Date().toISOString()};
+      tx.set(noticeRef, {...notice, ...decision});
+      tx.set(choiceRef, {...choice, ...decision});
+      tx.set(applicationRef, {...application, ...decision});
+      tx.create(this.db.collection("workforceAudit").doc(randomUUID()), {
+        actor: uid, target: openingId, applicationId: choice.applicationId, office: choice.office,
+        action: response === "accepted" ? "opportunity_caregiver_accepted" : "opportunity_caregiver_declined", at: decision.respondedAt,
+      });
+      return decision;
+    });
+  }
+  async assignmentSchedule(uid: string, openingId: string, applicationId: string, update?: {revision:number; schedule:unknown}) {
+    if (!schedulingReleased()) throw new WorkforceError(423, "staff_phase_pending");
+    if (!validId(openingId) || !validId(applicationId) ||
+        (update && (!Number.isSafeInteger(update.revision) || update.revision < 0))) throw new WorkforceError(400, "invalid_request");
+    return this.db.runTransaction(async tx => {
+      const {actor, opening, opportunity} = await this.caregiverApplicantOpening(tx, uid, openingId);
+      requirePermission(actor, "opportunities.edit", opportunity.office);
+      const [applicationSnap, choiceSnap] = await Promise.all([
+        tx.get(opening.collection("existingCaregiverInterests").doc(applicationId)),
+        tx.get(opening.collection("selection").doc("chosen")),
+      ]);
+      const application = applicationSnap.data(), choice = choiceSnap.data();
+      if (!application || !choice || choice.applicationId !== applicationId || choice.response !== "accepted" ||
+          application.response !== "accepted" || application.office !== opportunity.office || choice.office !== opportunity.office ||
+          choice.caregiverId !== application.caregiverId || !validId(application.caregiverId) || !validId(application.uid)) {
+        throw new WorkforceError(409, "accepted_assignment_required");
+      }
+      await this.verifyCaregiverLink(tx, application.uid, application.caregiverId, opportunity.office);
+      const calendar = this.db.collection("workforceAssignmentCalendars").doc(application.caregiverId);
+      const assignments = calendar.collection("assignments"), ref = assignments.doc(openingId);
+      const prior = (await tx.get(ref)).data();
+      if (prior && (prior.uid !== application.uid || prior.office !== opportunity.office || prior.applicationId !== applicationId)) {
+        throw new WorkforceError(409, "opportunity_selection_changed");
+      }
+      const result = (schedule: WeeklySchedule | null, revision: number) => ({schedule, revision});
+      if (!update) return result(prior?.schedule ?? null, prior?.revision ?? 0);
+      const filled = opportunity.state === "closed" && opportunity.revision === choice.revision + 1;
+      const archivedAfterFill = opportunity.state === "archived" && opportunity.revision === choice.revision + 2;
+      if (!filled && !archivedAfterFill) {
+        throw new WorkforceError(409, "filled_assignment_required");
+      }
+      const schedule = weeklySchedule(update.schedule, opportunity.public);
+      if (prior && JSON.stringify(weeklySchedule(prior.schedule, opportunity.public)) === JSON.stringify(schedule)) {
+        return result(schedule, prior.revision);
+      }
+      if (update.revision !== (prior?.revision ?? 0)) throw new WorkforceError(409, "revision_conflict");
+      // Serialize even the first two confirmations for different openings on an empty calendar.
+      await tx.get(calendar);
+      const others = await tx.get(assignments.orderBy("__name__"));
+      if (others.docs.some(doc => doc.id !== openingId && schedulesOverlap(doc.data().schedule, schedule))) {
+        throw new WorkforceError(409, "assignment_schedule_conflict");
+      }
+      const at = new Date().toISOString(), revision = update.revision + 1;
+      tx.set(calendar, {updatedAt:at});
+      tx.set(ref, {schedule, revision, uid:application.uid, office:opportunity.office, applicationId,
+        location:opportunity.public.location, weeklyHours:opportunity.public.weeklyHours, updatedAt:at, updatedBy:uid});
+      tx.create(this.db.collection("workforceAudit").doc(randomUUID()), {actor:uid, target:openingId, office:opportunity.office,
+        action:"assignment_schedule_confirmed", applicationId, revision, schedule, at});
+      return result(schedule, revision);
+    });
+  }
+  async ownAssignmentSchedules(uid: string) {
+    if (!schedulingReleased()) throw new WorkforceError(423, "staff_phase_pending");
+    return this.db.runTransaction(async tx => {
+      const link = (await tx.get(this.db.collection("workforceHhaLinks").doc(uid))).data();
+      if (!link || !validId(link.caregiverId) || !validId(link.office)) throw new WorkforceError(403, "hha_profile_unavailable");
+      await this.verifyCaregiverLink(tx, uid, link.caregiverId, link.office);
+      const assignments = this.db.collection("workforceAssignmentCalendars").doc(link.caregiverId).collection("assignments");
+      const snapshot = await tx.get(assignments.orderBy("__name__"));
+      return {items:snapshot.docs.flatMap(doc => {
+        const record = doc.data();
+        if (record.uid !== uid || record.office !== link.office) return [];
+        return [{assignmentRef:hashCode(JSON.stringify(["portal-assignment-v1",uid,link.office,link.caregiverId,doc.id])),
+          origin:"office_confirmed_portal", timeZone:"America/Chicago",
+          revision:Number.isSafeInteger(record.revision) && record.revision > 0 ? record.revision : null,
+          updatedAt:assignmentUpdateInstant(record.updatedAt),
+          schedule:record.schedule as WeeklySchedule, location:record.location, weeklyHours:record.weeklyHours}];
+      }), fetchedAt:new Date().toISOString()};
+    });
+  }
+  async ownOpportunitySelections(uid: string) {
+    if (!validId(uid)) throw new WorkforceError(400, "invalid_request");
+    const snapshot = await this.db.collection("workforceOpportunityInboxes").doc(uid)
+      .collection("selections").orderBy("at", "desc").limit(20).get();
+    return {items: snapshot.docs.map(doc => {
+      const {opportunityId, location, weeklyHours, at, response, respondedAt} = doc.data();
+      return {opportunityId, location, weeklyHours, at, ...(response ? {response, respondedAt} : {})};
+    })};
   }
   async mutate(uid: string, id: string, revision: number, data: unknown, action?: Action, privacy = false) {
     if (!validId(id) || !Number.isInteger(revision) || revision < 0) throw new WorkforceError(400, "invalid_request");

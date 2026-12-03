@@ -28,10 +28,11 @@ function setup(api=async()=>fixture(),permissions=['read','verify','review','ide
   }
   const root=new Node('section'),nav=new Node('button');
   const document={getElementById:()=>root,createElement:tag=>new Node(tag),querySelectorAll:()=>[nav],addEventListener:(event,fn)=>events.set(event,fn)};
-  vm.runInNewContext(source,{document,Date,Intl,Map,crypto:{randomUUID},workforceApi:async(path,body)=>{calls.push({path,body});return api(path,body);}});
+  const window={};
+  vm.runInNewContext(source,{window,document,Date,Intl,Map,crypto:{randomUUID},workforceApi:async(path,body)=>{calls.push({path,body});return api(path,body);}});
   const nodes=()=>{const walk=n=>[n,...n.children.flatMap(walk)];return walk(root);};
-  events.get('workforce-session')({detail:{uid:'synthetic-staff',grant:{offices:['test-office'],permissions:permissions.map(p=>'eligibility.'+p)}}});
-  return {root,calls,nodes,text:()=>root.textContent,load:()=>nav.handlers.click(),clear:()=>events.get('workforce-session-cleared')(),
+  const session={uid:'synthetic-staff',grant:{offices:['test-office'],permissions:permissions.map(p=>'eligibility.'+p)}};
+  return {root,calls,nodes,text:()=>root.textContent,load:()=>window.WorkforceEligibility.open(session),clear:()=>events.get('workforce-session-cleared')(),
     button:name=>nodes().find(n=>n.tagName==='BUTTON'&&n.textContent===name),control:name=>nodes().find(n=>n.name===name)};
 }
 
@@ -61,8 +62,11 @@ test('Medicaid ID requires separate permission and late reveal cannot survive lo
 });
 test('manual retry reuses the idempotency key after an uncertain API response',async()=>{
   let verifies=0;const s=setup(async path=>{if(path.endsWith('/verify')){if(++verifies===1)throw Error();return {jobId:'synthetic'};}return {...fixture(),connectionReady:true};});await s.load();
+  s.control('serviceDate').value='2026-10-05';
   await s.button('Verify now').onclick();await s.button('Verify now').onclick();
-  const calls=s.calls.filter(c=>c.path.endsWith('/verify'));assert.equal(calls.length,2);assert.equal(calls[0].body.idempotencyKey,calls[1].body.idempotencyKey);
+  s.control('serviceDate').value='2026-10-06';await s.button('Verify now').onclick();
+  const calls=s.calls.filter(c=>c.path.endsWith('/verify'));assert.deepEqual(calls.map(call=>call.body.serviceDate),['2026-10-05','2026-10-05','2026-10-06']);
+  assert.equal(calls[0].body.idempotencyKey,calls[1].body.idempotencyKey);assert.notEqual(calls[1].body.idempotencyKey,calls[2].body.idempotencyKey);
 });
 test('follow-up history renders source text without HTML execution',async()=>{
   const s=setup(async path=>path.endsWith('/history')?{results:[],notes:[{at:'2026-11-15T12:00:00Z',note:'<img src=x onerror=alert(1)>'}],limitedTo:50}:fixture());

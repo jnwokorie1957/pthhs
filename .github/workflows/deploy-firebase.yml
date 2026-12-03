@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   schedule:
-    - cron: '0 5,6 * * *'
+    - cron: '7 6 * * *'
   workflow_dispatch:
     inputs:
       deployment_target:
@@ -24,9 +24,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
     runs-on: ubuntu-latest
     outputs:
-      mode: ${{ steps.scope.outputs.mode }}
+      mode: ${{ steps.window.outputs.allow == 'true' && steps.scope.outputs.mode || 'none' }}
       release_sha: ${{ steps.scope.outputs.release_sha }}
     steps:
       - name: Checkout exact release history
@@ -37,18 +38,33 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Verify production release window
+      - name: Verify publication date
         id: window
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --test scripts/deployment-window.test.mjs
           node scripts/deployment-window.mjs
+      - name: Authenticate read-only inventory verifier
+        if: github.event_name == 'schedule' && steps.window.outputs.allow == 'true' && vars.RELEASE_INVENTORY_WIF_PROVIDER != ''
+        id: inventory
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.RELEASE_INVENTORY_WIF_PROVIDER }}
+          service_account: pthhs-release-reader@primetimehomehealthservices.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          create_credentials_file: false
+          export_environment_variables: false
       - name: Verify release scope
-        if: steps.window.outputs.allow == 'true'
+        # Pushes still check scope during the publication hold, including checks
+        # that prove an isolated release-control change selected no deployment.
+        if: steps.window.outputs.allow == 'true' || github.event_name == 'push'
         id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_INVENTORY_TOKEN: ${{ steps.inventory.outputs.access_token }}
         run: |
-          node --test scripts/release-scope.test.mjs scripts/verify-hosting-only.test.mjs
+          node --test scripts/release-scope.test.mjs scripts/scheduled-release.test.mjs scripts/verify-hosting-only.test.mjs
           node scripts/release-scope.mjs
 
   build_and_deploy:
@@ -75,7 +91,7 @@ jobs:
           node --test scripts/verify-hosting-only.test.mjs
           node scripts/verify-hosting-only.mjs
       - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRIMETIMEHOMEHEALTHSERVICES }}
@@ -117,9 +133,11 @@ jobs:
         run: npm install -g firebase-tools@15.30.0
       - name: Prepare Firebase deployment credentials
         shell: bash
+        env:
+          FIREBASE_DEPLOY_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRIMETIMEHOMEHEALTHSERVICES }}
         run: |
-          printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRIMETIMEHOMEHEALTHSERVICES }}' > "$RUNNER_TEMP/firebase-service-account.json"
-          chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
+          umask 077
+          printf '%s' "$FIREBASE_DEPLOY_CREDENTIALS" > "$RUNNER_TEMP/firebase-service-account.json"
       - name: Identify Firebase deployment service account
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
@@ -143,6 +161,11 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
         run: node functions/scripts/verify-revision-monitor-deployment.mjs
+      - name: Verify deployed communications infrastructure
+        if: ${{ success() && steps.deploy_functions.outcome == 'success' }}
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: node functions/scripts/verify-communications-deployment.mjs
       - name: Verify anonymous API boundary independently
         if: ${{ !cancelled() && (steps.deploy_functions.outcome == 'success' || steps.deploy_functions.outcome == 'failure') }}
         run: node functions/scripts/verify-anonymous-deployment.mjs
@@ -173,9 +196,11 @@ jobs:
         run: pnpm --dir analytics-functions test
       - name: Prepare existing Firebase deployment credentials
         shell: bash
+        env:
+          FIREBASE_DEPLOY_CREDENTIALS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRIMETIMEHOMEHEALTHSERVICES }}
         run: |
-          printf '%s' '${{ secrets.FIREBASE_SERVICE_ACCOUNT_PRIMETIMEHOMEHEALTHSERVICES }}' > "$RUNNER_TEMP/firebase-service-account.json"
-          chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
+          umask 077
+          printf '%s' "$FIREBASE_DEPLOY_CREDENTIALS" > "$RUNNER_TEMP/firebase-service-account.json"
       - name: Deploy only the website analytics codebase
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json

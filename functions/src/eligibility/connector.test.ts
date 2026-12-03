@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SafeHarborTransport,TmhpConnector,ConnectorError,TMHP_ENDPOINTS,type EdiCodec,type TmhpConfiguration } from './connector.js';
-const config:TmhpConfiguration={environment:'test',approved:true,submitterId:'SYNTHETIC',password:'TEST-ONLY',receiverId:'617591011TIELT'};
+const config:TmhpConfiguration={environment:'test',approved:true,submitterId:'SYNTHETIC',password:'TEST-ONLY',providerNpi:'1234567893',receiverId:'617591011TIELT'};
 const inquiry={identity:{medicaidId:'000000001',lastName:'Synthetic',birthDate:null},asOf:'2026-11-15',traceId:'synthetic-trace'};
 const codec:EdiCodec={encode270:async()=> 'ISA*SYNTHETIC~',decode271:async()=>({matched:true,rejected:false,asOf:inquiry.asOf,medicaidCoverage:[{active:true,effective:null,termination:null}],managedCare:null})};
 test('closed approval and invalid member identifiers never dispatch',async()=>{

@@ -1,6 +1,26 @@
 # SEO weekly changelog
 
+## Week of November 23, 2026 (UTC)
+
+November 26: five public article bodies match `1df1879` with expected metadata;
+homepage/About, sitemap36 and private response protections pass. This is served
+file evidence, not a publication timestamp or full-bundle release receipt.
+Search Console remains separately dated November 19. The inspected January
+rehearsal fails mixed article/non-marketing review; retain the hold, reconcile
+component/delta evidence and obtain a successful current no-deployment rehearsal.
+No new runtime change, deployment, submission or business claim.
+See [delivery and readiness limits](2026-11-26-public-article-delivery-and-release-readiness.md).
+
 ## Week of November 16, 2026 (UTC)
+
+November 19: stored URL Inspection independently verifies the laundry guide
+indexed with matching canonical, successful smartphone fetch, HTTPS and one
+valid Breadcrumbs item. Canonical sitemap Success/36 discovered is dated
+November 17; About still has no crawl. Explicit November 9–15 versus November
+2–8 Web (text) totals and seven exact public artifacts/private controls at 01:47 UTC
+pass. No all-URLs-indexed, first-indexing-time, causal or conversion claim;
+no submission, runtime change or deployment.
+See [dated evidence and limits](2026-11-19-laundry-indexing-and-search-evidence.md).
 
 November 16 UTC / November 15 local: the reviewed laundry article and both
 listing pages are delivered with correct article metadata/navigation. The

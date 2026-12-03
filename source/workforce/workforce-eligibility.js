@@ -50,12 +50,28 @@
     if(member.reconciliation?.hold)actions.append(make('p',holdNames[member.reconciliation.hold]||'Verification held'));
     if(member.reconciliation?.duplicate&&can('review')){const reconcile=make('button','Review duplicate');reconcile.type='button';reconcile.onclick=()=>openDuplicate(member);actions.append(reconcile);}
     const history=make('button','History / follow-up');history.type='button';history.onclick=()=>openReview(member);actions.append(history);
-    if(can('verify')){const verify=make('button','Verify now');verify.type='button';verify.disabled=!ready||!!member.reconciliation?.hold;verify.onclick=async()=>{
-      const version=generation;verify.disabled=true;let key=pendingKeys.get(member.key);if(!key){key=crypto.randomUUID();pendingKeys.set(member.key,key);}
-      try{await workforceApi('/staff/eligibility/'+member.key+'/verify',{idempotencyKey:key});if(version!==generation)return;pendingKeys.delete(member.key);banner.textContent='Verification queued. Refresh to see the result.';}
-      catch{if(version===generation)banner.textContent='Verification could not be queued. Check your access or contact the office administrator.';}
-      finally{if(version===generation)verify.disabled=!ready||!!member.reconciliation?.hold;}
-    };actions.append(verify);}
+    if(can('verify')){
+      const label=make('label','Date of service'),date=make('input'),verify=make('button','Verify now');
+      const today=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      date.type='date';date.name='serviceDate';date.required=true;
+      date.value=['year','month','day'].map(part=>today.find(value=>value.type===part).value).join('-');
+      label.append(date);verify.type='button';verify.disabled=!ready||!!member.reconciliation?.hold;
+      verify.onclick=async()=>{
+        const serviceDate=date.value;
+        if(!serviceDate){banner.textContent='Choose a date of service.';date.focus?.();return;}
+        const version=generation,attempt=member.key+'|'+serviceDate;
+        const key=pendingKeys.get(attempt)||crypto.randomUUID();pendingKeys.set(attempt,key);
+        verify.disabled=true;date.disabled=true;
+        try{
+          const job=await workforceApi('/staff/eligibility/'+member.key+'/verify',{serviceDate,idempotencyKey:key});
+          if(version!==generation)return;
+          pendingKeys.delete(attempt);
+          banner.textContent=(job.state==='completed'||job.state==='failed'?'Verification already recorded for ':'Verification queued for ')+serviceDate+'. Open History / follow-up to see the result.';
+        }catch{if(version===generation)banner.textContent='Could not confirm the request for '+serviceDate+'. Retry for the same date or check History / follow-up.';}
+        finally{if(version===generation){date.disabled=false;verify.disabled=!ready||!!member.reconciliation?.hold;}}
+      };
+      actions.append(label,verify);
+    }
     body.append(tr);
   }if(!rows.length){const tr=make('tr'),cell=make('td','No eligibility records match this view.');cell.colSpan=8;tr.append(cell);body.append(tr);}}
   async function load(append=false){if(!can('read')||!office.value)return;const version=generation,sequence=++request;refresh.disabled=true;more.disabled=true;detail.hidden=true;
@@ -93,7 +109,7 @@
     const close=make('button','Close');close.type='button';close.onclick=()=>{detail.replaceChildren();detail.hidden=true;};detail.append(close);
     const resultArea=make('div');detail.append(resultArea);
     try{const history=await workforceApi('/staff/eligibility/'+member.key+'/history',{});if(version!==generation||!detail.contains(resultArea))return;
-      for(const result of history.results)resultArea.append(make('p',when(result.checkedAt)+' · '+statusNames[result.status]+' · For '+result.asOf));
+      for(const result of history.results)resultArea.append(make('p',when(result.checkedAt)+' · '+statusNames[result.status]+' · Date of service '+result.asOf));
       for(const note of history.notes)resultArea.append(make('p',when(note.at)+' · '+note.note));
       if(!history.results.length&&!history.notes.length)resultArea.append(make('p','No history recorded.'));
       resultArea.append(make('p','Showing up to '+history.limitedTo+' recent verifications and follow-up entries.'));
@@ -112,7 +128,14 @@
       catch{if(version===generation)message.textContent='The review was not saved. Refresh to check for changes or renewed access.';}finally{if(version===generation)save.disabled=false;}};
   }
   filters.onsubmit=event=>{event.preventDefault();load();};more.onclick=()=>load(true);
-  for(const button of document.querySelectorAll('[data-manager-go="eligibility"]'))button.addEventListener('click',()=>load());
   document.addEventListener('workforce-session-cleared',clear);
-  document.addEventListener('workforce-session',event=>{clear();actor=event.detail;for(const id of actor.grant.offices){const option=make('option',id);option.value=id;office.append(option);}stats(null);});
+  document.addEventListener('workforce-session',clear);
+  window.WorkforceEligibility={open(session){
+    if(actor!==session){
+      clear();actor=session;
+      for(const id of actor.grant.offices){const option=make('option',id);option.value=id;office.append(option);}
+      stats(null);
+    }
+    return load();
+  }};
 })();

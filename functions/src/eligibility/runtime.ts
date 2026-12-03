@@ -1,3 +1,4 @@
+import { eligibilityReleased } from '../workforce/staffRelease.js';
 import { defineString } from 'firebase-functions/params';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
@@ -5,7 +6,9 @@ import { getAuth } from 'firebase-admin/auth';
 import { WorkforceStore } from '../workforce/store.js';
 import { WorkforceError, requirePermission } from '../workforce/policy.js';
 import { kmsDocumentCipher } from '../workforce/documentEncryption.js';
-import { CERTIFIED_CODEC_AVAILABLE, pendingConnector } from './connector.js';
+import { certifiedCodec, configuredConnector } from './connector.js';
+import { credentialRef, loadCredentials } from './credentials.js';
+import { resources } from '../portalResources.js';
 import { EligibilityStore } from './store.js';
 import { EligibilityService, canDispatch, runWorker, enqueueLifecycle, type Filters, type Release } from './service.js';
 import { MONTHLY_CRON, TIME_ZONE, access } from './domain.js';
@@ -20,9 +23,12 @@ const sourceApproved=defineString('ELIGIBILITY_HHA_SYNC_APPROVED',{default:'fals
 const preServiceApproved=defineString('ELIGIBILITY_PRE_SERVICE_APPROVED',{default:'false'});
 const approvedRate=defineString('ELIGIBILITY_APPROVED_REQUESTS_PER_MINUTE',{default:'0'});
 const approvedOffices=defineString('ELIGIBILITY_APPROVED_OFFICES',{default:''});
+const tmhpStage=defineString('ELIGIBILITY_TMHP_ENVIRONMENT',{default:''});
+const secretVersion=defineString('ELIGIBILITY_TMHP_SECRET_VERSION',{default:''});
+const credentialReference=()=>credentialRef(resources.project,process.env.GCLOUD_PROJECT,tmhpStage.value(),secretVersion.value());
 export function release():Release {
-  return {dataApproved:dataApproved.value()==='true',connectivityApproved:connectivityApproved.value()==='true',
-    codecReady:CERTIFIED_CODEC_AVAILABLE,scheduleEnabled:schedulesApproved.value()==='true',preServiceEnabled:preServiceApproved.value()==='true',
+  return {dataApproved:eligibilityReleased() && dataApproved.value()==='true',connectivityApproved:connectivityApproved.value()==='true',
+    codecReady:!!certifiedCodec() && !!credentialReference(),scheduleEnabled:schedulesApproved.value()==='true',preServiceEnabled:preServiceApproved.value()==='true',
     hhaSyncApproved:sourceApproved.value()==='true',requestsPerMinute:Number(approvedRate.value()),offices:approvedOffices.value().split(',').filter(Boolean)};
 }
 interface Request {method:string;body?:any;rawBody:Buffer;is(type:string):unknown;query?:unknown}
@@ -48,8 +54,8 @@ export async function eligibilityRoute(path:string,req:Request,uid:string,worksp
   const match=/^\/staff\/eligibility\/([a-f0-9]{64})\/(verify|history|review|identifier|reconciliation|canonical)$/.exec(path);
   if(!match)throw new WorkforceError(404,'route_not_found');
   if(match[2]==='verify'){
-    if(Object.keys(req.body).some(k=>k!=='idempotencyKey'))throw new WorkforceError(400,'invalid_request');
-    const job=await service.request(match[1]!,req.body.idempotencyKey);return {jobId:job.id,state:job.state};
+    if(Object.keys(req.body).some(k=>!['idempotencyKey','serviceDate'].includes(k)))throw new WorkforceError(400,'invalid_request');
+    const job=await service.request(match[1]!,req.body.idempotencyKey,req.body.serviceDate);return {jobId:job.id,state:job.state,serviceDate:job.asOf};
   }
   if(match[2]==='history'){
     if(Object.keys(req.body).length)throw new WorkforceError(400,'invalid_request');return service.history(match[1]!);
@@ -89,7 +95,7 @@ export const workforceEligibilityWorker=process.env.PRIMETIME_API_ONLY_DEPLOY===
   region:'us-central1',schedule:'every 1 minutes',timeZone:TIME_ZONE,timeoutSeconds:120,memory:'256MiB',maxInstances:1,concurrency:1,retryCount:0,
 },async()=>{
   if(!canDispatch(release()))return;
-  try {await runWorker({store:new EligibilityStore(),connector:pendingConnector,cipher:kmsDocumentCipher,release,
+  try {await runWorker({store:new EligibilityStore(),connector:configuredConnector(certifiedCodec(),()=>loadCredentials(credentialReference(),()=>canDispatch(release()))),cipher:kmsDocumentCipher,release,
     authorize:async job=>{if(job.trigger==='manual'){const user=await getAuth().getUser(job.requestedBy);if(user.disabled||!user.emailVerified)throw new WorkforceError(403,'workforce_forbidden');access(await new WorkforceStore().actor(job.requestedBy),'verify',job.office);}},
   });}catch{logger.warn('Eligibility worker deferred',{code:'eligibility_worker_unavailable'});}
 });

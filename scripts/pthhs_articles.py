@@ -76,6 +76,7 @@ class Article:
     research_checked: str
     body: str
     modified: str | None = None
+    author: str | None = None
 
     @property
     def path(self) -> str:
@@ -87,6 +88,8 @@ class Article:
         for value in (self.title, self.seo_title, self.description):
             if not value.strip() or any(c in value for c in '<>'):
                 raise ValueError('Metadata must be nonempty plain text')
+        if self.author is not None and (not self.author.strip() or any(c in self.author for c in '<>')):
+            raise ValueError('Author must be nonempty plain text')
         for value in (self.published, self.research_checked, self.modified or self.published):
             iso_date(value)
         if (self.modified or self.published) < self.published or self.research_checked > (self.modified or self.published):
@@ -101,9 +104,10 @@ class Article:
         # The final page graph already defines this organization and the
         # WebPage description. Reference it rather than duplicating the data.
         organization = {'@type': 'Organization', '@id': HOST + '/#organization'}
+        author = {'@type': 'Person', 'name': self.author} if self.author else organization
         result = {'@type': 'Article', '@id': canonical + '#article', 'url': canonical,
                   'headline': self.title,
-                  'datePublished': self.published, 'author': organization,
+                  'datePublished': self.published, 'author': author,
                   'publisher': organization, 'mainEntityOfPage': {'@id': canonical + '#webpage'}}
         if self.modified:
             result['dateModified'] = self.modified
@@ -145,7 +149,8 @@ def article_presentation(page: str) -> str:
 
 def render_article(article: Article) -> str:
     article.validate()
-    metadata = ('<p>Published by Robert, CTO of Primetime Home Health Services</p>'
+    byline = f'Written by {escape(article.author)}' if article.author else 'Published by Robert, CTO of Primetime Home Health Services'
+    metadata = (f'<p>{byline}</p>'
                 f'<p>Published <time datetime="{article.published}">{article.published}</time>. '
                 f'Research checked <time datetime="{article.research_checked}">{article.research_checked}</time>.')
     if article.modified and article.modified != article.published:

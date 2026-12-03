@@ -62,3 +62,6 @@ test('active Medicaid never establishes PAS service authorization',()=>{
   assert.deepEqual(discrepancyFlags(data,day),['authorization_unavailable']);
   assert.ok(discrepancyFlags(data,'2026-11-16').includes('eligibility_not_verified_for_service_date'));
 });
+
+// Synthetic tests exercise the explicitly approved later-phase module in this process.
+process.env.WORKFORCE_STAFF_LATER_MODULES_APPROVED='eligibility';

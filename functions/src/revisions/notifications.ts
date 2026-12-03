@@ -336,7 +336,7 @@ export interface TwilioConfig { accountSid: string; authToken: string; from?: st
  */
 export class TwilioRestAdapter implements NotificationDeliveryAdapter {
   private readonly timeout: number;
-  constructor(private config: TwilioConfig, private request: typeof fetch = fetch) {
+  constructor(private config: TwilioConfig, private request: typeof fetch = fetch, private optedOut?: (phone: string) => Promise<boolean>) {
     if (!/^AC[0-9a-fA-F]{32}$/.test(config.accountSid) || !config.authToken || config.authToken.length > 256 || (!config.from && !config.messagingServiceSid) || (config.from && config.messagingServiceSid)) throw new WorkflowError("invalid_twilio_configuration");
     if (config.from) normalizeUsPhone(config.from);
     if (config.messagingServiceSid && !/^MG[0-9a-fA-F]{32}$/.test(config.messagingServiceSid)) throw new WorkflowError("invalid_twilio_configuration");
@@ -351,7 +351,11 @@ export class TwilioRestAdapter implements NotificationDeliveryAdapter {
       // A status lookup failure says nothing about delivery of an existing message.
       // Preserve its receipt so a later lookup or signed callback can resolve it.
       if (!response.ok && existingProviderId) return { state: "unknown", providerId: existingProviderId, errorCode: "provider_http_" + response.status };
-      if (!response.ok && [400, 401, 403, 404, 422, 429].includes(response.status)) return { state: "failed", providerId: null, errorCode: "provider_http_" + response.status };
+      if (!response.ok && [400, 401, 403, 404, 422, 429].includes(response.status)) {
+        let errorCode = "provider_http_" + response.status;
+        try { const raw = await response.text(); if (raw.length <= 64000) { const code = JSON.parse(raw)?.code; if (/^\d{1,8}$/.test(String(code))) errorCode = "twilio_" + code; } } catch { /* Preserve a known HTTP rejection without returning its body. */ }
+        return { state: "failed", providerId: null, errorCode };
+      }
       const text = await response.text();
       if (text.length > 64_000) return { state: "unknown", providerId: existingProviderId, errorCode: "provider_response_invalid" };
       let body: Record<string, unknown>;
@@ -364,6 +368,11 @@ export class TwilioRestAdapter implements NotificationDeliveryAdapter {
   }
   async submit(input: NotificationSubmission): Promise<ProviderResult> {
     const body = new URLSearchParams({ To: normalizeUsPhone(input.to), Body: display(input.body, 1600) });
+    if (this.optedOut) {
+      try {
+        if (await this.optedOut(body.get('To')!)) return { state: 'failed', providerId: null, errorCode: 'sms_recipient_opted_out' };
+      } catch { return { state: 'not_submitted', providerId: null, errorCode: 'sms_preferences_unavailable' }; }
+    }
     if (this.config.from) body.set("From", normalizeUsPhone(this.config.from));
     if (this.config.messagingServiceSid) body.set("MessagingServiceSid", this.config.messagingServiceSid);
     if (this.config.statusCallbackUrl) { const callback = new URL(this.config.statusCallbackUrl); callback.searchParams.set("outboxId", input.outboxId); callback.searchParams.set("attemptId", input.attemptId); body.set("StatusCallback", callback.toString()); }

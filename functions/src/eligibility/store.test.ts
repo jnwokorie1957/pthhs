@@ -93,3 +93,20 @@ test('employee choices expose only enabled, verified reviewers for the requested
   s.records.set('workforceStaff/hr',{...actor.grant,role:'hr'});
   const result=await s.store.reviewers('test-office');assert.deepEqual(result.items,[{uid:'allowed',name:'Synthetic allowed'}]);
 });
+
+// Synthetic tests exercise the explicitly approved later-phase module in this process.
+process.env.WORKFORCE_STAFF_LATER_MODULES_APPROVED='eligibility';
+
+test('manual checks bind the selected service date, staff requester and payer evidence',async()=>{
+  const now=new Date('2026-12-03T18:00:00Z'),s=memory(),m=seed(s,1,now);
+  const service=new EligibilityService(s.store,async()=>actor,()=>config,()=>now);
+  for(const bad of [undefined,'2026-02-30'])await assert.rejects(service.request(m.key,'request_test',bad),/invalid_eligibility_date/);
+  const job=await service.request(m.key,'request_test','2026-11-12');
+  assert.equal(job.asOf,'2026-11-12');assert.equal(job.requestedBy,actor.uid);
+  const leased=await s.store.claim(job.id,now.getTime());
+  assert.ok(leased);
+  await s.store.finish(leased,{...success,asOf:'2026-11-13'},now);
+  const record=[...s.records].find(([path])=>path.startsWith('medicaidResults/'))![1];
+  assert.equal(record.asOf,job.asOf);assert.equal(record.reason,'invalid_response');
+  assert.equal(record.requestedBy,actor.uid);assert.equal(record.status,'unable_to_verify');
+});

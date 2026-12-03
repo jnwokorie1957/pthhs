@@ -6,7 +6,7 @@ import { minify } from 'terser';
 
 export const PRIMETIME_ASSETS = Object.freeze([
   'primetime.css', 'data-source.js', 'demo-data.js', 'dashboard.js',
-  'revisions.js', 'primetime.js', 'workspace.js', 'forms.js', 'analytics.css', 'analytics.js', 'live-views.js', 'maintenance.js', 'maintenance.css', 'maintenance-search.js', 'disclosures.js'
+  'revisions.js', 'primetime.js', 'workspace.js', 'forms.js', 'analytics.css', 'analytics.js', 'live-views.js', 'maintenance.js', 'maintenance.css', 'maintenance-search.js', 'disclosures.js', 'communications.css', 'communications.js'
 ]);
 
 const defaultSource = fileURLToPath(new URL('../source/primetime/', import.meta.url));
@@ -27,7 +27,8 @@ export function compactStaticAttributes(html) {
         }))).join('');
 }
 
-// Only local identifiers change. Compression and property renaming stay off.
+// Legacy assets preserve callable names. Communications also compresses and
+// shortens its closure-private helpers; public properties remain stable.
 const minifierOptions = Object.freeze({
   compress: false,
   mangle: { toplevel: false },
@@ -46,7 +47,7 @@ export async function renderPrimetimeAssets(sourceDir = defaultSource) {
       // Maintenance helpers are private to its closure and never read by name.
       const options = name === 'maintenance.js'
         ? { ...minifierOptions, mangle: { toplevel: false, keep_fnames: false } }
-        : minifierOptions;
+        : name === 'communications.js' ? { ...minifierOptions, compress: true, keep_fnames: false, keep_classnames: false, mangle: { toplevel: false, keep_fnames: false, keep_classnames: false } } : minifierOptions;
       const result = await minify(source, options);
       if (typeof result.code !== 'string') throw new Error(`No generated code for ${name}`);
       content = `/*source/primetime/${name}*/${result.code}\n`;

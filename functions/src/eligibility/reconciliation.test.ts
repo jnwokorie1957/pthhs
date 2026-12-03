@@ -190,3 +190,6 @@ test('a stale source response cannot replace a newer identity or reset a reviewe
   assert.equal((await s.store.read(current.key)).identityRevision,current.identityRevision);
   assert.equal((await s.store.identity(current,cipher))?.medicaidId,'000000002');
 });
+
+// Synthetic tests exercise the explicitly approved later-phase module in this process.
+process.env.WORKFORCE_STAFF_LATER_MODULES_APPROVED='eligibility';

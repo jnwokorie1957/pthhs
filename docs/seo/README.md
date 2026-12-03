@@ -3,6 +3,20 @@
 These files remain useful for planning, but they do not override current public
 facts, payer evidence, or claim-release controls.
 
+- [November 26 public article delivery and release readiness](2026-11-26-public-article-delivery-and-release-readiness.md)
+  — five article files match current source with expected metadata; homepage/About,
+  36-URL sitemap and private protections pass. Search Console evidence remains
+  dated November 19. The November 26 rehearsal refused mixed article/app scope;
+  this historical receipt does not establish current launch readiness.
+  Served file matches are separate from whole-bundle deployment provenance.
+
+- [November 19 guide indexing and dated search evidence](2026-11-19-laundry-indexing-and-search-evidence.md)
+  — the laundry guide is independently verified indexed with matching canonical;
+  canonical sitemap processing is Success/36 discovered, last read November 17.
+  About remains discovered/not crawled. Explicit November 9–15 versus November
+  2–8 Web (text) totals, seven delivery artifacts at 01:47 UTC and private protections
+  are recorded with date and scope limits. No new runtime release was needed.
+
 
 - [November 16 laundry guide sitemap dates](2026-11-16-laundry-sitemap-dates.md)
   — verified November 15 publication/listing dates for three entries; current
@@ -16,6 +30,9 @@ facts, payer evidence, or claim-release controls.
   November 8 (29 indexed/five discovered-not-indexed); all five examples pass
   current delivery/metadata and initial-HTML navigation checks. Report dates
   and the current sitemap inventory remain separate; no runtime fix is inferred.
+  A follow-up recorded November 17 completes stored URL Inspection for About:
+  still discovered/not indexed with no crawl; four current delivery artifacts
+  and private response protections pass. Other examples/totals were not refreshed.
 
 - [November 13 source reconciliation and SEO delivery](2026-11-13-source-reconciliation-delivery.md)
   — PR27 was deployed with a 35-URL inventory; retired Careers redirects

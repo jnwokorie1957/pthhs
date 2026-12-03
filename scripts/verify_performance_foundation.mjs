@@ -193,7 +193,8 @@ const managementBytes=(await Promise.all(managementFiles.map(file=>fs.stat(file)
 let managementGzip=0;for(const file of managementFiles)managementGzip+=gzipSync(await fs.readFile(file)).length;
 // November 13 source reconciliation: approved staff navigation/training measures
 // Staff tools/navigation bring this group to 75,665 raw / 18,639 gzip bytes.
-if(managementBytes>82_000||managementGzip>21_000)errors.push(`workforce management exceeds 82 KB raw / 21 KB gzip budget: ${managementBytes}/${managementGzip}`);
+// Staff communications navigation and four explicit purpose permissions add bounded markup.
+if(managementBytes>84_000||managementGzip>21_000)errors.push(`workforce management exceeds 84 KB raw / 21 KB gzip budget: ${managementBytes}/${managementGzip}`);
 const trainingBytes = (await fs.stat(path.join(publicDir, 'training/staff-workspace-walkthrough-v1.mp4'))).size;
 if (trainingBytes > 750_000) errors.push('Staff training video exceeds the 750 KB media budget');
 const isWorkforceFile = file => {
@@ -223,8 +224,16 @@ for (const file of workforceFiles) workforceGzip += gzipSync(await fs.readFile(f
 // Office tools, OCR controller and signature reuse bring this to 297,424 raw / 94,747 gzip bytes. This is a
 // build allowance for the reviewed live features, not a storage/billing quota.
 // Client-first forms, packet selection and page-by-page signing add first-party UI,
-// with no external runtime or new PDF library. Includes the requested idle warning and focused editors: 379 KB / 123 KB gzip.
-if (workforceBytes > 385_000 || workforceGzip > 125_000) errors.push(`workforce output exceeds 385 KB raw / 125 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
+// Persistent packets, member linking and password confirmation retain readable sources and
+// compact served controllers. Measured 370,060 raw / 125,750 gzip; no new runtime library.
+  // Includes the on-demand Phase 2 assignment schedule editor and calendar.
+  // This later-phase script downloads only when authorized staff open the eligibility screen.
+const eligibilityJs=await fs.readFile(path.join(publicDir,'assets/workforce-eligibility.js'));
+const eligibilityGzip=gzipSync(eligibilityJs).length;
+if(eligibilityJs.length>16_500||eligibilityGzip>6_000)errors.push('On-demand eligibility module exceeds 16.5 KB raw / 6 KB gzip');
+const staffHtml=await fs.readFile(path.join(publicDir,'primetime/workforce.html'),'utf8');
+if(/<script[^>]+src="[^"]*workforce-eligibility/.test(staffHtml))errors.push('Eligibility must load on demand');
+if (workforceBytes-eligibilityJs.length > 393_000 || workforceGzip-eligibilityGzip > 134_000) errors.push(`workforce output exceeds 393 KB raw / 134 KB gzip budget: ${workforceBytes}/${workforceGzip}`);
 // Lazy-loaded, self-hosted PDF/OCR libraries and English data are bounded separately.
 const readerFiles=publicFiles.filter(file=>path.relative(publicDir,file).replaceAll(path.sep,'/').startsWith('assets/authorization-reader/'));
 const readerBytes=(await Promise.all(readerFiles.map(file=>fs.stat(file)))).reduce((sum,stat)=>sum+stat.size,0);
@@ -251,7 +260,8 @@ if (marketingBudget.warning) console.warn('PERFORMANCE_FOUNDATION_QA: WARNING -'
 // Current main is 500,061 raw bytes; keep a bounded 510 KB allowance. No new operations runtime library.
 // Native range/person/payer search, actionable queue and source reason staging
 // add about 23 KB raw / 7 KB gzip. No new runtime library or external resource.
-if (internalBytes > 510_000) errors.push(`internal app output exceeds 510 KB budget: ${internalBytes}`);
+// Phase 2 communications operator workflows have a 565 KB raw / 150 KB gzip allowance.
+if (internalBytes > 565_000) errors.push(`internal app output exceeds 565 KB budget: ${internalBytes}`);
 let compressedInternalBytes = 0;
 for (const file of internalFiles) {
   const bytes = await fs.readFile(file);
@@ -259,7 +269,8 @@ for (const file of internalFiles) {
   if (bytes.length > 110_000) errors.push(`internal asset exceeds 110 KB budget: ${path.basename(file)}`);
 }
 // Includes complete-day collection, consistency fences and source retry handling.
-if (compressedInternalBytes > 128_000) errors.push(`internal app gzip estimate exceeds 128 KB budget: ${compressedInternalBytes}`);
+// Includes the connected inbox, outreach forms and report UI; existing per-file cap stays unchanged.
+if (compressedInternalBytes > 150_000) errors.push(`internal app gzip estimate exceeds 150 KB budget: ${compressedInternalBytes}`);
 if (pictureCount !== 4 || preloadCount !== 3) errors.push(`expected 4 responsive pictures and 3 LCP preloads, found ${pictureCount}/${preloadCount}`);
 if (externalRuntimeCount !== 0) errors.push(`expected zero external runtime resources, found ${externalRuntimeCount}`);
 

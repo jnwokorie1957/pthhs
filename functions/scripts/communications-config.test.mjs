@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {communicationsEnvironment,COMMUNICATIONS_PARAMETERS} from './communications-config.mjs';
+const release=JSON.parse(readFileSync(new URL('../communications-deployment.json',import.meta.url))),source=['config.ts','twilio.ts'].map(file=>readFileSync(new URL('../src/communications/'+file,import.meta.url),'utf8')).join('\n');
+test('communications configuration closes delivery independently of legacy approvals',()=>{const env=communicationsEnvironment(release,source);assert.equal(env.split('\n').filter(Boolean).length,COMMUNICATIONS_PARAMETERS.length);assert.doesNotMatch(env,/=true|PRIMETIME_|WORKFORCE_|authToken/);assert.throws(()=>communicationsEnvironment({...release,environment:{...release.environment,UNKNOWN:'true'}},source));assert.throws(()=>communicationsEnvironment({...release,environment:{...release.environment,COMMUNICATIONS_SMS_ENABLED:true}},source))});
+test('communications activation requires a review and a complete declared inventory',()=>{const enabled={...release,environment:{...release.environment,COMMUNICATIONS_SMS_ENABLED:'true'}};assert.throws(()=>communicationsEnvironment(enabled,source),/review reference/);assert.match(communicationsEnvironment({...enabled,reviewReference:'Synthetic designated-recipient release review'},source),/COMMUNICATIONS_SMS_ENABLED=true/);assert.throws(()=>communicationsEnvironment(release,source.replace("default:'false'","default:'true'")),/closed defaults/)});

@@ -5,7 +5,237 @@ area, map the actual source, connect available authorized data and verify it.
 This is the connection backlog, not a declaration of an active Codex goal.
 This document does not claim every tab is connected.
 
-CURRENT RUNTIME DELIVERY CHECKPOINT — NOVEMBER 16, 2026 03:02 UTC
+ACTUAL-HOUR UNIT LABEL CORRECTION — DECEMBER 3, 2026 UTC (STAGED PR81)
+Independent source/generated review found that numeric-looking ActualHours and
+ActualHoursRounded strings gained an h suffix without an accepted units/format
+contract. The anonymously served formatter matches the reviewed prior Git asset;
+this is a reproducible display interpretation defect, not missing HHA data.
+
+Both independent raw strings now retain their supplied text with units unverified.
+Empty/absent/zero/unread distinctions stay separate. Exact source remains approved
+GetVisitInfoV3 -> GetVisitInfoV3Result/VisitInfo/ActualHours and ActualHoursRounded;
+preview actualHours/actualHoursRounded and Review rawDurations keys are unchanged.
+No parsing, rounding, conversion, substitution, source value/write or grant.
+ScheduleDuration/ScheduleDurationHours and ScheduleDurationMinutes retain their
+documented integer schedule-only h/min labels. The separate written-clock span
+still cannot establish worked/payable/billable/verified status or fill raw fields.
+
+Eight assertions fail before; all317 focused formatter/Preview/Review and833root
+cases pass, with assets/performance/audit. Generated reference3c46855e4fa3 changes
+only the shared formatter. Both quality jobs47167831741 pass at reviewed head
+140d4debd9b058e312b3c072e0a59b82afa1b6ea. Merged6aa2f519c39e4836093dd436557eacc1aadebb80
+has normal push47168149865/scopejob144473838361 verifying full/exact source; backend,
+Hosting and analytics allskip. January1 2027 Central/shared-module controls remain.
+At17:57:44UTC afterpush, anonymous shell/referenced formatter200 retain prior source
+bytes, not this fix. Page/headernoindex/no-cache andsession401/no-store/noindex pass.
+The local initial quoted-attribute probe missed unquoted name=robots; HTMLParser
+confirms page noindex. No source defect, deployment or native acceptance inferred.
+After permitted publication and normal URL-verified access, verify exact served
+formatter and synthetic Preview/Review unit labels before closing production work.
+Latest schema stays December2 dated, not repeated; latest protected partial-page
+comparison stays November6. No new Oct23/24/current-day/source-state classification.
+Original October24 remains resolved October31. Existing precise next actions:
+restore normal URL-verifiable authorized Primetime target/session/input before
+approved bounded same-office reads after delays; obtain vendor actual-hour format,
+units/rounding/adjustment/readback and separate original-event/visit/history contract
+through the existing private case. CSM/privateXML and held-visit decisions remain
+separate. No UI-policy bypass, communication or clinical/financial decision.
+Details: docs/management-layer/ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md
+https://github.com/jnwokorie1957/pthhs/pull/81
+https://github.com/jnwokorie1957/pthhs/actions/runs/47167831741
+https://github.com/jnwokorie1957/pthhs/actions/runs/47168149865
+
+STAGED MATCHING CALENDAR GUARD — NOVEMBER 26, 2026 UTC
+PR74 / add5b13dbe8ca997ba2ad38d2b733505ff04f643 rejects impossible calendar dates
+before the workforce matching consumer converts schedule/recorded timestamps.
+A synthetic invalid date previously rolled into another month and disappeared
+outside the requested week. The existing source-unverified/input-invalid outcomes
+now hold. Valid leap days, fractions, explicit DST offsets and supported end-of-day
+notation retain their behavior. No raw HHA projection, EVV/hour field or unit rule
+changed. This does not recover a missing time or complete availability/history.
+
+Three regressions fail before; 18 focused/1,063 backend tests pass after, with
+focused UTC/Pacific-Auckland runs, four frontend and 28 article tests passing.
+Assets, TypeScript, repository/diff and final quality jobs45765261113 pass.
+Four generated public-register context cells match preserved articles; identities,
+classifications and rationales are unchanged. Normal push45765392934 verifies
+full scope at the merged source; all three deploy jobs skip under the January 1
+Central hold. No current protected historical/current-day comparison, actual
+source-field classification, deployment or authenticated acceptance is claimed.
+Original October 24 remains resolved October 31. Existing normal-session access,
+original-event/visit/history, units/readback, held-visit and interpretation actions
+remain separate. After permitted delivery/module approval, verify deployed source
+and approved synthetic invalid/valid-date cases without changing HHA records.
+https://github.com/jnwokorie1957/pthhs/pull/74
+docs/workforce/MATCHING_CALENDAR_DATE_GUARD_2026-11-26.md
+
+SOURCE ACCESS CHECKPOINT — NOVEMBER 25, 2026 14:45 UTC HEARTBEAT
+Source basis: 2b4f2001f0f798a8447c0b05b24fa6aee185162f. Concurrent workforce CSP,
+deployment-credential hardening and synthetic IAM runbook changes are preserved.
+Their documented CSP-only previous-manifest release does not recover HHA times
+or authorize publication of the staged portal bundle. Normal January 1, 2027
+Central publication and separate later-module approval remain in force here.
+No IAM/runtime identity, release control, permission or source setting changed.
+
+The approved Computer Use path can capture browser accessibility state again.
+This supersedes the November 22 state-capture failure for this attempt only.
+Navigation input now fails with "coordinate input geometry is unavailable".
+Fresh window selection/activation and one retry return the same error. Browser
+state was not accepted as an authenticated Primetime session; a title or
+background tab does not prove the active target URL or source-read permission.
+No alternate UI/control route, security-setting change or further input retry.
+
+No HHA read, October 23/24/current-office-day comparison, recovered field or new
+empty/pending/deferred/scope/quota/interpretation classification was made.
+Original October 24 remains resolved by the independent October 31 reread.
+Operations, maintenance, investigations, Primetime authoring/entry and time
+assets retain PR52 source bytes. GetVisitInfoV3Result/VisitInfo independent
+optional clock/hour strings remain; ScheduleDurationHours/Minutes under
+ScheduleDuration are schedule-only integers. Raw ActualHours/rounded units and
+financial interpretation remain unvalidated; no clock-span or other-time substitute.
+
+One exact known-request mailbox search received on/after November 25 returns
+zero/no next page in the verified approved business account. This is not an
+exhaustive search. The November 11 technical response remains the latest known
+contract evidence; no body/attachment retrieval, follow-up or sending occurred.
+
+Precise next access action: open https://pthhs.net/primetime in a visible,
+targetable Chrome window through the normal authorized workflow; complete
+normal administrator sign-in if needed. If Computer Use input still cannot
+target that window, restore its supported window-input capability before retrying
+source reads. The cause is not established as a login or HHA source failure.
+Once target navigation works, perform approved bounded same-office historical
+and current-day reads after displayed delays, with exact visit linkage.
+Existing private vendor original-event/history/endpoint/units/readback evidence,
+CSM/private XML, held-visit disposition and paid-hours decisions stay separate.
+No current tenant values, source mutations, communications or clinical/financial
+decisions; no unchanged runtime suite or deployment. Local evidence:
+outputs/primetime-live-dashboard-checkpoint-20261125-1445.json.
+
+PREVIOUS SOURCE / STAGING CHECKPOINT — NOVEMBER 23, 2026 UTC
+Follow-up to the November 22 23:20 UTC heartbeat; actual review starts November 23
+01:52 UTC. Current source 38418a3 includes staged workforce Phases 1-4 work, form
+completion/exports, eligibility and authorization review. These are source
+changes, not a new live-source/time acceptance. The owner-confirmed current
+publication policy holds the shared website/staff Hosting and Functions bundle
+until January 1, 2027 Central, including manual releases; Git pushes/checks can
+continue immediately. Do not use the former midnight/compatible marker rule to
+publish this staged bundle early. Later staff modules need separate approval.
+See docs/releases/STAFF_RELEASE_POLICY.md and
+docs/workforce/PHASED_RELEASE_2026-11-22.md.
+
+Independent Git comparison with PR52/afc9123 confirms operations, maintenance,
+investigations, Primetime authoring and the Primetime entry are unchanged.
+Workforce implementation and deployment settings have changed; do not describe
+all current Functions as the earlier e46821b bytes. No source-time projection,
+retry or freshness fix is established by the workforce changes. A future green
+fully-signed local form, uploaded authorization or service-date eligibility
+preview does not establish original EVV punches, actual-hour units or source
+visit verification/payable/billable status.
+
+The previously recorded URL-verification policy stop remains the access
+prerequisite; no new browser-state/source read is accepted in this pass.
+The November 19 sign-in observation and November 22 05:14 UTC bounded vendor
+search retain their dates. No October 23/24/current-office-day comparison or
+source-status/field classification is claimed. No source value was recovered.
+Current software staging does not revoke or broaden existing approved reads;
+those can resume through the normal authorized Primetime session and tooling
+that verifies the target URL, respecting displayed delays and exact linkage.
+
+Source mapping remains GetVisitInfoV3Result/VisitInfo: independent optional
+ScheduleStartTime, ScheduleEndTime, VisitStartTime, VisitEndTime, EVVStartTime,
+EVVEndTime, ActualHours and ActualHoursRounded strings. Integer ScheduleDuration/
+ScheduleDurationHours and ScheduleDuration/ScheduleDurationMinutes are schedule
+duration only. Original October 24 stays resolved by the independent October 31
+receipt. Other missing/empty/deferred/pending/scope/quota/interpretation outcomes
+still need actual protected evidence; do not infer any from a staged screen.
+
+Existing next owner/vendor evidence remains the approved private case for
+retained original-event/visit linkage, supported endpoint/history coverage,
+actual-hour units/rounding and preservation/readback. CSM/account/private-XML,
+held-visit disposition and paid-hours interpretation stay separate. No new
+read setting, source action, grant, clinical/financial decision or sending.
+No runtime test/deployment is repeated for this source/evidence reconciliation.
+Current readiness review:
+docs/workforce/READINESS_REVIEW_2026-11-22.txt
+
+PREVIOUS VERIFIED SOFTWARE DELIVERY — NOVEMBER 22, 2026 19:47 UTC
+PR52/runtime afc91238ff377394c725d72e3a8379900cfe0fdb corrects caregiver context
+in local client-form preparation only. Both quality 45062151095 jobs and all four
+normal release 45062312677 jobs pass. Six exact production artifacts, ten served-
+controller regressions and private noindex/cache/anonymous 401 controls pass.
+The prior separate control-scope check 44995753708 passed its scope step with
+all deployment jobs skipped; no release-control bypass was used for PR52.
+All Functions, Primetime authoring/entry and source-time assets retain e46821b
+bytes. The changed form-workflow asset does not map or recover any HHA clock,
+duration or original event. PR49 admission recovery and earlier time guards
+remain preserved. No HHA UI/API read or October 23/24/current-day comparison was
+performed. The 19:31 access/tooling observation and 05:14 bounded vendor receipt
+remain dated; no fresh sign-in state is inferred. Existing URL-verifiable
+approved-session, vendor/source/unit/readback and held-visit gates remain.
+Original October 24 stays resolved by October 31. Evidence:
+docs/workforce/FORM_CAREGIVER_CONTEXT_2026-11-22.md
+
+PREVIOUS SOURCE-ACCESS AND DELIVERY CHECKPOINT — NOVEMBER 22, 2026 05:14 UTC
+Current main 440c251 includes release-control-only work after PR49; that control
+rollout is not accepted here as a deployed source/runtime change. Preserve its
+separate scope-proof and midnight release requirements. The last verified full
+runtime remains c6c4e5f/PR49, delivered November 22 01:53:49 UTC with both quality
+and all four normal release jobs successful. Its six exact production artifacts,
+private controls and 13 served-controller checks concern library read/save recovery,
+not source-time acceptance. All Functions, Primetime authoring/entry and time
+assets retain e46821b bytes; only the two admission-library/pack assets differ
+among public assets. No source mapping or paid-hours interpretation changed.
+
+The earlier November 22 02:17 UTC Computer Use attempt stopped before capturing
+browser state because the current URL could not be verified for policy
+enforcement. This failure was already notified. This pass does not retry through
+another UI/control route or infer a current sign-in state from a window title.
+The November 19 administrator sign-in observation remains dated. No HHA API read,
+completed-visit comparison for October 23/24/current office day, recovered field,
+or empty/pending/quota/source-status classification is claimed.
+
+At this 05:14 follow-up the connected approved business mailbox is verified.
+One bounded known technical-request phrase search for replies received on/after
+November 19 returns zero with no next page. This is not an exhaustive mailbox
+search. The November 11 technical reply remains the latest known contract
+evidence; no full-body/attachment read, follow-up or other communication.
+
+Exact existing source mapping is retained: GetVisitInfoV3Result/VisitInfo has
+separate optional ScheduleStartTime, ScheduleEndTime, VisitStartTime,
+VisitEndTime, EVVStartTime, EVVEndTime, ActualHours and ActualHoursRounded
+strings. ScheduleDuration/ScheduleDurationHours and
+ScheduleDuration/ScheduleDurationMinutes are integer schedule duration only.
+Unknown/deferred/failed details are not explicit source-empty fields. Raw hour
+strings do not establish supported units or worked/payable/billable/verified
+status; no schedule, suggested, payroll, billed or clock-span substitute.
+
+Next access step: use the normal approved Primetime session through tooling
+that can verify the target URL before bounded exact-office/visit reads, then
+respect displayed source delays. Do not change security/privacy settings or
+expand access to clear a tooling failure. Existing owner/vendor action remains
+the existing case and approved private channel for retained original-event and
+visit linkage, supported endpoint/history coverage, actual-hour units/rounding
+and preservation/readback. CSM/private-XML, held-visit disposition and matching
+paid-hours interpretation remain separate. Original October 24 stays resolved
+by the independent October 31 reread. No new owner question, source write,
+clinical/financial decision, permission or communication is introduced.
+
+PREVIOUS RUNTIME DELIVERY CHECKPOINT — NOVEMBER 19, 2026 01:19 UTC
+PR47/runtime 896666c changes office admission-library progress/recovery only.
+Both quality and all four normal full-release jobs pass. Six production assets,
+including the unchanged Primetime entry, match exact Git; private noindex/cache
+and anonymous 401/no-store/noindex pass. Eight served-controller tests concern
+admission forms, not source-time recovery. At 01:30 UTC a Git comparison confirms
+all Functions, Primetime authoring and time assets retain their e46821b bytes.
+At approximately 01:29 UTC a fresh approved-profile Primetime entry still needs
+administrator email-link sign-in. No source read or comparison of October 23,
+October 24 and the current office day was made. A bounded business-mailbox search
+finds no matching technical-request reply received on/after November 12. Field,
+unit/original-event and source-action gates below remain; no new field recovery
+or completion/empty/pending inference. Original October 24 remains resolved.
+
+PREVIOUS RUNTIME DELIVERY CHECKPOINT — NOVEMBER 16, 2026 03:02 UTC
 PR45/e46821b adds the recorded-clock paid-hours interpretation hold to matching,
 preserving concurrent PR42/43/44 and all administrator clock/duration mappings.
 Both quality and all four full-release jobs pass; seven delivered artifacts,
@@ -2483,3 +2713,32 @@ docs/workforce/MATCHING_RECORDED_TIME_GUARD_2026-11-15.md
 Local nonsensitive receipts/logs: matching-hours-production-20261116.json,
 matching-hours-before-20261115.log, matching-hours-after-20261115.log,
 matching-hours-backend-tests-20261115.log, matching-hours-served-tests-20261116.log.
+
+NOVEMBER 19 01:28 UTC FOLLOW-UP — SOURCE GATE AND PRESERVED MAPPINGS
+Required handoff/developer/owner/checklist records read; refreshed main 16c1b4e.
+The intervening PR47 admission-pack release has no change to Functions,
+source/primetime, the Primetime entry or time-display/detail/retry assets.
+Its separate delivery receipt is November 19 01:19:50 UTC and both quality plus
+scope/backend/Hosting/analytics jobs passed. No unchanged runtime suite or
+asset crawl is repeated here. The preceding exact optional-clock/duration
+mapping and unknown-versus-explicit-empty distinctions are preserved.
+
+The initial approved Chrome inventory found no existing Primetime or HHA tab.
+A separate fresh Primetime entry at approximately 01:29 UTC requires administrator
+sign-in and an emailed link; no workspace is visible. No sign-in link was sent,
+HHA read attempted or historical/current source value classified. Absence behind
+this session gate is not evidence of absent clock fields. The original October 24
+receipt stays resolved; source units/history/linkage cannot be established here.
+
+The connected approved business mailbox was verified. One bounded known-request
+phrase search for replies received on/after November 12 returns 0 with no next page.
+The November 11 technical reply remains the latest known contract evidence; this
+is not an exhaustive mailbox search. No full-body fetch or communication.
+
+Existing next owner actions remain: restore the approved administrator session
+through the normal workflow, then compare bounded same-office historical/current
+reads after displayed delays. Use the existing vendor case/private channel for
+retained original-event/visit linkage, endpoint/history coverage, actual-hour
+units/rounding and preservation/readback contracts. CSM/private-XML and held-visit
+disposition are separate. Do not resend, add grants, substitute schedule/pay/bill
+times or infer financial/verified status. No new owner question or runtime fix.

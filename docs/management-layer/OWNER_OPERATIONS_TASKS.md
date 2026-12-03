@@ -14,6 +14,72 @@
 
 ## Start here
 
+- [ ] After permitted publication and communications access approval, include
+  approved test reports in read-only office/staff acceptance: newer report
+  selection, Back during paging, current versus old errors and sign-out clearing.
+  The staged view guard establishes no source-record or clinical/financial
+  acceptance and does not authorize a real build or send.
+  PR78 is merged with both normal quality jobs and exact scope verified
+  December3; all deployment jobs skipped. Print cleanup is now merged in staged PR80
+  with normal CI/scope checks; native printing and role acceptance remain
+  pending. No immediate new owner policy decision is required.
+  [Implementation and remaining acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
+
+- [ ] For the new communications operator workflows, map the already approved
+  alert/exception matrix to actual office-hour/deadline, staff/recipient and
+  reviewed-template configuration after permitted publication/module approval.
+  For any appointment-dependent template, identify its exact source visit and
+  approved latest-useful-send/overdue handoff rule before a reminder bridge;
+  the generic local queue has no visit-aware expiry. Preserve accepted EVV
+  decisions and identify only unmapped cases for the normal owner review.
+  Code defaults do not establish current policy. Keep inbox acknowledgement and
+  resolution separate from source/clinical/financial outcomes; retain existing
+  patient-sharing and reviewer examples. This maps accepted decisions rather
+  than reopening the completed EVV matrix; sending/provider acceptance remains
+  independently gated. [December 2 source review](ROLE_WORKFLOW_RESEARCH.txt).
+
+- [ ] At the existing approved private source review, confirm patient-level
+  versus contract-level ServiceStartDate/DischargeDate meanings, date encoding,
+  corrections and supported status-effective history before treating client
+  changes as effective-date facts. PR77's staged correction now leaves effective
+  dates unknown and labels legacy report dates as unvalidated; no stored history
+  is rewritten. Review any historical correction/rebuild plan separately after
+  the source meaning is established. Existing patient/
+  representative, staff assignment and clinical sharing examples remain separate.
+  [Research evidence and precise acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+  [Implemented date guard and pending production acceptance](../communications/CLIENT_EVENT_DATES_2026-12-02.md).
+
+- [ ] After permitted publication and communications access approval, validate
+  contact-search results with approved test contacts: newest query, paging,
+  current versus superseded errors and clearing on sign-out. Keep source,
+  recognition and outgoing-delivery decisions separate; this is read-only
+  acceptance. PR75 and PR76 have passed staged checks, with deployment jobs
+  skipped under the January hold.
+  [Scope and pending acceptance](../communications/CONTACT_READ_CONTEXT_2026-12-01.md).
+
+- [ ] Before source-backed matching/scheduling eligibility activation, use the
+  existing approved private HHA channel to confirm partial-day absence encoding,
+  timezone/boundaries, office/caregiver/contract scope, complete baseline and
+  change/deletion semantics, plus a supported effective-date status-history
+  read. Confirm tenant enablement against approved test records after normal
+  browser access works. Separately approve the eligibility/role policy; current
+  employment/account access must not be changed by historical visit evidence.
+  No new endpoint approval or communication is inferred from public release notes.
+  [November 26 research, source limits and proposed acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+  [PR74's staged calendar guard](../workforce/MATCHING_CALENDAR_DATE_GUARD_2026-11-26.md)
+  rejects impossible dates; it does not satisfy this source-coverage/history item
+  or approve matching, source access, sending or publication.
+
+- [ ] Before scheduled publication of the staged calendar changes, the
+  release operator must reconcile the failed/mixed main-history source from
+  PR68 (`3ca8601`, scope45642037469). The CI test-runner edit was included with
+  application changes. PR69 restores it in isolation with verified no-deploy
+  scope; PR70 registers the tests through an existing suite and passes normal
+  push scope. No deployment ran. Those fixes do not erase the mixed edge or
+  waive history, January 1 publication or module approval. Review exact sources,
+  component delivery evidence and the existing recovery workflow before closing.
+  [Evidence and remaining acceptance](../workforce/CALENDAR_PROVENANCE_2026-11-25.md).
+
 - [ ] Before activating caregiver matching's paid-hour ceiling, establish the
   supported HHA paid-hours source, units/adjustments and exact caregiver, office
   and Sunday-week validation/readback. Recorded visit clocks locate a period
@@ -1137,3 +1203,16 @@ Rank each **P0 / P1 / P2** and identify owner/action/response time for every P0 
 - [x] rank first dashboard metrics.
 
 **Immediate handoff target:** owner policy decisions are complete. Developer may build configurable rule/messaging infrastructure, but production values must come from the owner-approved record and live-data validation must occur before automation is enabled.
+
+
+## December 2 research — document output acceptance
+
+- [ ] During the existing P2 patient/representative and PT/staff sharing review,
+  include exact document-instance/version print/export authority and permitted
+  local-copy handling. Reuse the existing sharing/retention review; no urgent
+  new policy, grant or real print is requested. The temporary-print-copy
+  software correction is merged in PR80 with fictional tests and normal CI/scope
+  evidence; native acceptance remains pending after permitted publication. Printing cannot establish
+  clinical review/signature, mailed status, visit acceptance, verified EVV or
+  billing readiness. Approved synthetic native acceptance follows permitted
+  publication/module approval. [Source and acceptance](ROLE_WORKFLOW_RESEARCH.txt).

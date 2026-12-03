@@ -406,8 +406,8 @@ function dashboardModel() {
 
 test('HHA source hours preserve zero, empty and missing components separately from accepted calculated durations', () => {
   const { sourceActualHours: actual, sourceScheduleHours: schedule } = dashboardModel().primetimeSourceTime;
-  assert.equal(actual('0.00', 240), '0.00 h · HHA');
-  assert.equal(actual('4:15'), '4:15 · HHA');
+  assert.equal(actual('0.00', 240), '0.00 · HHA (units unverified)');
+  assert.equal(actual('4:15'), '4:15 · HHA (units unverified)');
   assert.equal(actual(''), 'Empty HHA ActualHours');
   assert.equal(actual(null), 'Not supplied by HHA');
   assert.equal(actual(null, 240), 'Not supplied by HHA');
@@ -420,9 +420,9 @@ test('HHA source hours preserve zero, empty and missing components separately fr
 
 test('rounded source hours preserve supplied values and never fall back to schedules, clocks or calculations', () => {
   const rounded = dashboardModel().primetimeSourceTime.sourceRoundedActualHours;
-  assert.equal(rounded('0.00'), '0.00 h · HHA');
-  assert.equal(rounded('4.25'), '4.25 h · HHA');
-  assert.equal(rounded('4:15'), '4:15 · HHA');
+  assert.equal(rounded('0.00'), '0.00 · HHA (units unverified)');
+  assert.equal(rounded('4.25'), '4.25 · HHA (units unverified)');
+  assert.equal(rounded('4:15'), '4:15 · HHA (units unverified)');
   assert.equal(rounded(''), 'Empty HHA ActualHoursRounded');
   assert.equal(rounded(null, 240, '2026-10-10 08:00', '2026-10-10 12:00'), 'Not supplied by HHA');
   assert.equal(rounded(undefined), 'Not supplied by HHA');
@@ -434,7 +434,7 @@ test('schedule spans stay labelled while missing HHA actual hours never borrow a
   assert.equal(span(start, end), 255);
   assert.equal(schedule(null, null, null, start, end), '4.25 h · source clock span');
   assert.equal(actual(null, null, start, end), 'Not supplied by HHA');
-  assert.equal(actual('0.00', null, start, end), '0.00 h · HHA');
+  assert.equal(actual('0.00', null, start, end), '0.00 · HHA (units unverified)');
   assert.equal(span('2026-10-10 23:00', '2026-10-11 02:00'), 180);
   assert.equal(actual(null, null, start, null), 'Not supplied by HHA');
   for (const [a, b] of [[end, start], [start, '2026-10-10 07:00'], ['08:00', '12:00'], ['2026-02-30 08:00', '2026-02-30 12:00'],
@@ -446,7 +446,7 @@ test('HHA actual hours and the independent written-clock span remain separate fo
   const start = '2026-10-24 08:00', end = '2026-10-24 12:00';
   assert.equal(sourceActualHours(null, 240, start, end), 'Not supplied by HHA');
   assert.equal(sourceActualHours('', 240, start, end), 'Empty HHA ActualHours');
-  assert.equal(sourceActualHours('0.00', 240, start, end), '0.00 h · HHA');
+  assert.equal(sourceActualHours('0.00', 240, start, end), '0.00 · HHA (units unverified)');
   assert.equal(sourceRecordedClockSpan(start, end), 'Recorded clock span: 4.00 h · written times');
   for (const pair of [[start, null], [null, end], [end, start], ['2026-11-01T01:00:00-05:00', '2026-11-01T02:00:00-06:00']]) assert.equal(sourceRecordedClockSpan(...pair), '');
 });
@@ -464,6 +464,21 @@ test('preview keeps recorded span beside its clock pair and preserves a missing 
   assert.equal(nodeText(rawHours).trim(), 'Not supplied by HHA');
   assert.match(nodeText(clocks), /Recorded clock span: 4\.00 h · written times/);
   assert.doesNotMatch(nodeText(rawHours), /4\.00|calculated|clock span/);
+  assert.equal(app.calls.some(c => c.options?.method === 'POST'), false);
+});
+
+test('preview labels supplied actual-hour fields with unverified units beside separately labelled clocks', async () => {
+  const app = connectedWorkspace({ preview: date => {
+    const page = livePreview(date);
+    Object.assign(page.items[0], { actualStart: date + ' 08:00', actualEnd: date + ' 12:00', actualHours: '04.50', actualHoursRounded: '0.00' });
+    return page;
+  } });
+  await app.signIn(); await tick(); await tick();
+  const cells = descendants(app.element('dashboardVisitRows'));
+  const cell = label => nodeText(cells.find(e => e['data-label'] === label)).trim();
+  assert.equal(cell('Actual hours (HHA)'), '04.50 · HHA (units unverified)');
+  assert.equal(cell('Rounded actual hours (HHA)'), '0.00 · HHA (units unverified)');
+  assert.match(cell('Actual start / end'), /Recorded clock span: 4\.00 h · written times/);
   assert.equal(app.calls.some(c => c.options?.method === 'POST'), false);
 });
 
@@ -1240,7 +1255,7 @@ test('Preview, EVV and staffing distinguish unavailable details from absent fiel
   }
   assert.deepEqual(rows('dashboardVisitRows')[1].children.slice(3, 8).map(nodeText), Array(5).fill('Detail unavailable'));
   assert.match(nodeText(rows('dashboardVisitRows')[0]), /0 h 0 min · HHA/);
-  assert.match(nodeText(rows('dashboardVisitRows')[0]), /0.00 h · HHA/);
+  assert.match(nodeText(rows('dashboardVisitRows')[0]), /0.00 · HHA \(units unverified\)/);
   assert.match(nodeText(rows('dashboardExceptions')[0]), /08:04:00/);
   assert.match(nodeText(rows('dashboardExceptions')[0]), /Source detail returned/);
   assert.match(nodeText(rows('dashboardStaffing')[0]), /Caregiver reference not supplied/);

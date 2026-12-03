@@ -5,11 +5,11 @@ export interface Inquiry { identity: Identity; asOf: string; traceId: string }
 export interface EligibilityConnector { verify(inquiry: Inquiry): Promise<Result> }
 export interface EdiCodec {
   // Bind a licensed, validated 005010X279A1 implementation after TMHP certification.
-  encode270(inquiry: Inquiry, submitterId: string, receiverId: string): Promise<string>;
+  encode270(inquiry: Inquiry, submitterId: string, receiverId: string, providerNpi: string): Promise<string>;
   decode271(payload: string, inquiry: Inquiry): Promise<Evidence>;
 }
 export interface TmhpConfiguration {
-  environment: 'test' | 'production'; approved: boolean; submitterId: string; password: string;
+  environment: 'test' | 'production'; approved: boolean; submitterId: string; password: string; providerNpi: string;
   // Separate from the endpoint: confirm the test ISA08 / CORE ReceiverID with TMHP.
   receiverId: '617591011TIELT' | '617591011TIELP';
 }
@@ -68,12 +68,15 @@ export class TmhpConnector implements EligibilityConnector {
     if (!identityValid(inquiry.identity)) return unavailable(inquiry.asOf, now.toISOString(), 'invalid_identifier');
     try {
       const config = await this.config(); if (!config.approved) throw new ConnectorError('connection_pending');
-      const request = await this.codec.encode270(inquiry, config.submitterId, config.receiverId);
+      const request = await this.codec.encode270(inquiry, config.submitterId, config.receiverId, config.providerNpi);
       return normalizeEvidence(await this.codec.decode271(await this.transport.exchange(request, config), inquiry), inquiry.asOf, new Date());
     } catch (error) { return unavailable(inquiry.asOf, new Date().toISOString(), error instanceof ConnectorError ? error.code : 'invalid_response'); }
   }
 }
 // Deliberately cannot be enabled with a browser setting or environment variable.
 // Licensed TR3 validation, approved UAT fixtures and sign-off are still required.
-export const CERTIFIED_CODEC_AVAILABLE = false;
+export function certifiedCodec(): EdiCodec | undefined { return undefined; }
+export function configuredConnector(codec: EdiCodec | undefined, config: () => Promise<TmhpConfiguration>): EligibilityConnector {
+  return codec ? new TmhpConnector(config,codec) : pendingConnector;
+}
 export const pendingConnector: EligibilityConnector = {verify: async inquiry => unavailable(inquiry.asOf, new Date().toISOString(), 'connection_pending')};

@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 export function buildWorkforceAssets({ root = process.cwd(), check = false } = {}) {
   for (const path of ['public/caregiver.html', 'public/primetime/workforce.html', 'public/home-care-careers.html']) {
     const target = resolve(root, path), before = readFileSync(target, 'utf8');
-    const after = before.replace(/(\/assets\/[^"?]+\.(?:css|js))(?:\?v=[^"']*)?/g, (_, asset) => {
+    const after = before.replace(/((?:\/assets\/|\/primetime\/)[^"?]+\.(?:css|js))(?:\?v=[^"']*)?/g, (_, asset) => {
       const file = resolve(root, 'public' + asset);
       let bytes = readFileSync(file);
       if (asset.startsWith('/assets/workforce')) {

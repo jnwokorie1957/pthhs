@@ -71,10 +71,10 @@ export class EligibilityService {
     if(!this.release().offices.includes(member.office))throw new WorkforceError(403,'workforce_forbidden');
     return {actor,member};
   }
-  async request(key:string, idempotencyKey:string) {
+  async request(key:string, idempotencyKey:string, serviceDate:unknown) {
     const {actor,member}=await this.member(key,'verify');
     if(!canDispatch(this.release()))throw new WorkforceError(423,'eligibility_connection_pending');
-    return this.store.enqueue(member.key,chicagoDate(this.now()),'manual',idempotencyKey,actor.uid,this.now());
+    return this.store.enqueue(member.key,dateOnly(serviceDate),'manual',idempotencyKey,actor.uid,this.now());
   }
   async history(key:string) { const {actor,member}=await this.member(key,'read'); const result=await this.store.history(key);
     await this.member(key,'read');await this.store.audit(actor.uid,'history_read',member.office,key);return result; }
