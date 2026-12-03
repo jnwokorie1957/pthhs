@@ -5,7 +5,7 @@ area, map the actual source, connect available authorized data and verify it.
 This is the connection backlog, not a declaration of an active Codex goal.
 This document does not claim every tab is connected.
 
-ACTUAL-HOUR UNIT LABEL CORRECTION — DECEMBER 3, 2026 UTC (LOCAL, NOT PUBLISHED)
+ACTUAL-HOUR UNIT LABEL CORRECTION — DECEMBER 3, 2026 UTC (STAGED PR81)
 Independent source/generated review found that numeric-looking ActualHours and
 ActualHoursRounded strings gained an h suffix without an accepted units/format
 contract. The anonymously served formatter matches the reviewed prior Git asset;
@@ -22,8 +22,16 @@ still cannot establish worked/payable/billable/verified status or fill raw field
 
 Eight assertions fail before; all317 focused formatter/Preview/Review and833root
 cases pass, with assets/performance/audit. Generated reference3c46855e4fa3 changes
-only the shared formatter; normal PR quality/scope and delivery remain pending.
-January1 2027 Central/shared-module controls remain; no deployment is claimed.
+only the shared formatter. Both quality jobs47167831741 pass at reviewed head
+140d4debd9b058e312b3c072e0a59b82afa1b6ea. Merged6aa2f519c39e4836093dd436557eacc1aadebb80
+has normal push47168149865/scopejob144473838361 verifying full/exact source; backend,
+Hosting and analytics allskip. January1 2027 Central/shared-module controls remain.
+At17:57:44UTC afterpush, anonymous shell/referenced formatter200 retain prior source
+bytes, not this fix. Page/headernoindex/no-cache andsession401/no-store/noindex pass.
+The local initial quoted-attribute probe missed unquoted name=robots; HTMLParser
+confirms page noindex. No source defect, deployment or native acceptance inferred.
+After permitted publication and normal URL-verified access, verify exact served
+formatter and synthetic Preview/Review unit labels before closing production work.
 Latest schema stays December2 dated, not repeated; latest protected partial-page
 comparison stays November6. No new Oct23/24/current-day/source-state classification.
 Original October24 remains resolved October31. Existing precise next actions:
@@ -33,6 +41,9 @@ units/rounding/adjustment/readback and separate original-event/visit/history con
 through the existing private case. CSM/privateXML and held-visit decisions remain
 separate. No UI-policy bypass, communication or clinical/financial decision.
 Details: docs/management-layer/ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md
+https://github.com/jnwokorie1957/pthhs/pull/81
+https://github.com/jnwokorie1957/pthhs/actions/runs/47167831741
+https://github.com/jnwokorie1957/pthhs/actions/runs/47168149865
 
 STAGED MATCHING CALENDAR GUARD — NOVEMBER 26, 2026 UTC
 PR74 / add5b13dbe8ca997ba2ad38d2b733505ff04f643 rejects impossible calendar dates

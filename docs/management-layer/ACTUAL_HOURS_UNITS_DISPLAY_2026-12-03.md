@@ -45,7 +45,7 @@ Preview and Review. The workforce entry does not load this helper and is unchang
 All 833 root tests across 47 files, deterministic assets, unchanged performance
 checks and the repository audit pass. Generated HTML changes only the formatter
 version to `3c46855e4fa3`. Backend and release-control source are unchanged;
-both normal PR quality jobs and exact main-push scope remain required.
+the normal PR quality and exact main-push receipts are recorded below.
 The January 1, 2027 America/Chicago shared publication hold and separate module
 approvals remain in force. Green checks with skipped deployment jobs establish
 staging only. After permitted publication, verify exact served formatter bytes
@@ -59,3 +59,23 @@ policy stop was not retried or bypassed. Vendor/owner work still requires the
 supported actual-hour format, units, rounding/adjustments and readback contract,
 plus separate original-event/visit/history evidence, CSM/private XML and held-visit
 decisions. No communication, source change or broader permission is authorized.
+
+## Staged release evidence
+
+[PR81](https://github.com/jnwokorie1957/pthhs/pull/81) is merged as
+`6aa2f519c39e4836093dd436557eacc1aadebb80`. Both normal
+[quality jobs47167831741](https://github.com/jnwokorie1957/pthhs/actions/runs/47167831741)
+pass at reviewed head `140d4debd9b058e312b3c072e0a59b82afa1b6ea`.
+The normal [main push47168149865](https://github.com/jnwokorie1957/pthhs/actions/runs/47168149865)
+verifies full scope at that exact merge in job144473838361; backend, Hosting and
+analytics deployment jobs all skip. No release control, classifier, date, runner,
+permission or backend source changed, and no deployment was dispatched.
+
+After the push, at17:57:44 UTC, the public Primetime shell and its referenced
+formatter return200. The formatter still matches the preceding source, rather
+than this staged fix. Page/header noindex and no-cache, and anonymous session
+401/no-store/noindex, pass. A local probe initially assumed quoted attributes;
+an HTMLParser recheck confirms the existing unquoted robots declaration. That
+checker correction is not a website defect. No authenticated/source/native
+acceptance or new time recovery is inferred. Production label acceptance remains
+pending after permitted publication and restored normal authorized browser access.

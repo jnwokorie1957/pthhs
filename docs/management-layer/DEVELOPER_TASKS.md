@@ -1,12 +1,14 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] December 3 actual-hour unit display correction implemented locally:
+- [x] December 3 actual-hour unit display correction merged in staged PR81:
   supplied ActualHours/ActualHoursRounded strings no longer acquire `h` from
   numeric spelling. Both fields retain raw text with unverified-unit labels;
   empty/missing/zero, schedule units and separate written spans remain distinct.
   Eight baseline assertions fail; all317 focused and833 root cases plus assets,
-  performance and audit pass. Normal PR quality, merge/scope and production
-  receipts remain separate pending evidence.
+  performance and audit pass. Both quality jobs47167831741 and normal full-scope
+  push47168149865 pass at merged6aa2f51; all deployments skip. After the push the
+  served formatter remains the prior bytes, with private noindex/cache/401
+  protections intact. No source recovery or production label acceptance claimed.
   [Mapping, tests and remaining acceptance](ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md).
 - [ ] After permitted publication, verify exact served formatter and synthetic
   Preview/Review raw-unit labels. Existing vendor units/rounding/readback and
