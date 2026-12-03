@@ -1,7 +1,7 @@
 import type {Actor, Permission} from './policy.js';
 
 export const STAFF_PHASE_ONE_AT=Date.parse('2027-01-01T06:00:00.000Z');
-export const laterModules=['caregivers','authorizations','forms','matching','activity','hr','scheduling','communications'] as const;
+export const laterModules=['caregivers','authorizations','forms','matching','activity','hr','scheduling','communications','remittances'] as const;
 export function schedulingReleased(env=process.env) {
  return (env.WORKFORCE_STAFF_LATER_MODULES_APPROVED || '').split(',').some(module=>module.trim()==='scheduling');
 }
@@ -10,8 +10,8 @@ export function staffRelease(actor:Actor,_now=Date.now(),env=process.env){
  const enabled=env.WORKFORCE_STAFF_PHASED_RELEASE==='true';
  const preview=enabled&&actor.grant.active&&actor.grant.role==='owner';
  const approved=new Set((env.WORKFORCE_STAFF_LATER_MODULES_APPROVED||'').split(',').map(x=>x.trim()).filter(x=>laterModules.includes(x as LaterModule)));
- const has=(module:LaterModule)=>module==='scheduling' ? schedulingReleased(env) : !enabled||preview||approved.has(module);
- const permission=(p:Permission)=>p.startsWith('opportunities.')||p.startsWith('staff.')||p==='applicants.review'||has(p.startsWith('communications.')?'communications':p==='field_visits.manage'?'forms':p.startsWith('authorizations.')?'authorizations':p==='accounts.support'?'caregivers':'hr');
+ const has=(module:LaterModule)=>module==='remittances' ? approved.has(module) : module==='scheduling' ? schedulingReleased(env) : !enabled||preview||approved.has(module);
+ const permission=(p:Permission)=>p.startsWith('opportunities.')||p.startsWith('staff.')||p==='applicants.review'||has(p.startsWith('remittances.')?'remittances':p.startsWith('communications.')?'communications':p==='field_visits.manage'?'forms':p.startsWith('authorizations.')?'authorizations':p==='accounts.support'?'caregivers':'hr');
  return {enabled,preview,has,permission,phase:preview?'owner_preview':'phase_one',launchAt:new Date(STAFF_PHASE_ONE_AT).toISOString()};
 }
 export function releasedStaffActor(actor:Actor,now=Date.now(),env=process.env):Actor{
@@ -19,6 +19,7 @@ export function releasedStaffActor(actor:Actor,now=Date.now(),env=process.env):A
 }
 export function staffRouteReleased(actor:Actor,path:string,now=Date.now(),env=process.env){
  const r=staffRelease(actor,now,env);
+ if(path.startsWith('/staff/remittances/'))return r.has('remittances');
  if(path.startsWith('/staff/communications/'))return r.has('communications');
  if(path.startsWith('/staff/assignment-schedules/'))return r.has('scheduling');
  if(!r.enabled||r.preview)return true;

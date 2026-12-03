@@ -39,6 +39,8 @@ RUNTIME_ASSETS = {
     "assets/workforce-field-visits.js",
     "assets/workforce-form-workflow.js",
     "assets/workforce-authorization-member.js",
+    "assets/workforce-remittances.js",
+    "assets/workforce-remittances.css",
     "assets/workforce-reauth.js",
     "assets/workforce-signature-fields.js",
     "assets/workforce-directory-history.js",

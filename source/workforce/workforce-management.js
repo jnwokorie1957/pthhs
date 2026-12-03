@@ -1,8 +1,9 @@
-(()=>{const e=e=>document.getElementById(e),t=[...document.querySelectorAll("[data-manager-panel]")],a=[...document.querySelectorAll("[data-manager-go]")],n={communications:["Communications","Messages, recognition and office follow-through."],clients:["Clients","Find member information and prepare forms."],activity:["Activity history","See who recorded changes and when."],fieldvisits:["Field Visits","Complete client visits and collect signatures securely."],applicants:["Applicants","Review submitted applications and job-related qualifications."],authorizations:["Authorizations","Track expiration dates and payer renewal follow-up."],overview:["Home","Your next actions and workforce activity."],accounts:["Caregivers","Find a caregiver and review their records."],applications:["Applications","Review each application, one step at a time."],opportunities:["Opportunities","Prepare and publish openings for your next great caregiver."],access:["Settings & access","Keep the right people connected to the right work."]};let r=null,o=0;const i=e=>r?.grant.permissions.includes(e);
+(()=>{const e=e=>document.getElementById(e),t=[...document.querySelectorAll("[data-manager-panel]")],a=[...document.querySelectorAll("[data-manager-go]")],n={communications:["Communications","Messages, recognition and office follow-through."],remittances:["Remittances","Review 835 payment files exported from HHA."],clients:["Clients","Find member information and prepare forms."],activity:["Activity history","See who recorded changes and when."],fieldvisits:["Field Visits","Complete client visits and collect signatures securely."],applicants:["Applicants","Review submitted applications and job-related qualifications."],authorizations:["Authorizations","Track expiration dates and payer renewal follow-up."],overview:["Home","Your next actions and workforce activity."],accounts:["Caregivers","Find a caregiver and review their records."],applications:["Applications","Review each application, one step at a time."],opportunities:["Opportunities","Prepare and publish openings for your next great caregiver."],access:["Settings & access","Keep the right people connected to the right work."]};let r=null,o=0;const i=e=>r?.grant.permissions.includes(e);
 const s = view => {
   const role = r?.grant.role;
   switch (view) {
     case 'communications': return i('communications.read');
+    case 'remittances': return r?.release?.modules?.includes('remittances') && i('remittances.read');
     case 'clients': return i('field_visits.manage')||i('authorizations.manage');
     case 'activity': return r?.grant.active === true && (!r.release || r.release.modules.includes('activity'));
     case 'overview': return r?.grant.active !== false;
@@ -39,7 +40,21 @@ const s = view => {
       if (sequence === o) teamStatus.textContent = error.message;
     }
   }
+let remittanceView=0;
+async function openRemittances(session,view){
+  const panel=document.getElementById('remittance-panel');
+  try{
+    if(!document.getElementById('remittance-style')){
+      const style=document.createElement('link');style.id='remittance-style';style.rel='stylesheet';style.href=panel.dataset.style;document.head.append(style);
+    }
+    await import(panel.dataset.script);
+    if(r===session && view===remittanceView && s('remittances'))await window.WorkforceRemittances.open(session);
+  }catch{if(r===session && view===remittanceView)panel.textContent='Remittances could not be loaded. Reopen this section to retry.';}
+}
 function c(a,writeHistory=true){if(!r||!n[a]||!s(a))return!1;
+remittanceView++;
+if(a==='remittances')openRemittances(r,remittanceView);else window.WorkforceRemittances?.clear();
+
 document.body?.classList.remove("manager-record-focus");
 window.WorkforcePersonnel?.cancelRecordRequests?.();
 if(writeHistory)window.WorkforceStaffNavigation?.set(a);
