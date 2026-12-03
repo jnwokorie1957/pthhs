@@ -194,15 +194,15 @@ test('unaccepted review shows returned HHA times and durations without accepting
   assert.match(app.text('revisionVisits'), /2026-10-11 08:00/);
   assert.match(app.text('revisionVisits'), /4 h 15 min · HHA/);
   assert.match(app.text('revisionVisits'), /2026-10-11 08:05 → Unavailable/);
-  assert.match(app.text('revisionVisits'), /0\.00 h · HHA/);
-  assert.match(app.text('revisionVisits'), /Rounded actual hours\s+0\.25 h · HHA/);
-  assert.match(app.text('revisionDetail'), /Rounded actual hours\s+0\.25 h · HHA/);
+  assert.match(app.text('revisionVisits'), /0\.00 · HHA \(units unverified\)/);
+  assert.match(app.text('revisionVisits'), /Rounded actual hours\s+0\.25 · HHA \(units unverified\)/);
+  assert.match(app.text('revisionDetail'), /Rounded actual hours\s+0\.25 · HHA \(units unverified\)/);
   assert.doesNotMatch(app.text('revisionVisits'), /99\.00|Verified/);
   assert.match(app.text('revisionDetail'), /These values do not mark a visit verified or billable/);
   assert.equal(app.calls.some(call => call.options.method === 'POST'), false);
   const before = app.text('revisionVisits');
   app.window.primetimeDataMode.setMode('demo');
-  assert.doesNotMatch(app.text('revisionVisits'), /0\.00 h · HHA/);
+  assert.doesNotMatch(app.text('revisionVisits'), /0\.00 · HHA \(units unverified\)/);
   assert.match(before, /Unknown evidence/);
 });
 
@@ -222,7 +222,7 @@ test('review separates written recorded spans from absent HHA hours and accepted
   assert.match(app.text('revisionDetail'), /Actual duration\s+Not supplied by HHA/);
   for (const id of ['revisionVisits', 'revisionDetail']) {
     assert.match(app.text(id), /Recorded clock span: 4\.00 h · written times/);
-    assert.doesNotMatch(app.text(id), /99\.00|4\.00 h · HHA|Verified/);
+    assert.doesNotMatch(app.text(id), /99\.00|4\.00 · HHA \(units unverified\)|Verified/);
   }
   assert.equal(app.calls.some(call => call.options.method === 'POST'), false);
 });
@@ -293,7 +293,7 @@ test('a returned source record stays readable when its normalization fails or in
     await app.openLive();
     assert.match(app.text('revisionVisits'), /original unconverted start → Unavailable/);
     assert.match(app.text('revisionVisits'), /0 h 0 min · HHA/);
-    assert.match(app.text('revisionVisits'), /0\.00 h · HHA/);
+    assert.match(app.text('revisionVisits'), /0\.00 · HHA \(units unverified\)/);
     assert.match(app.text('revisionDetail'), /Original source values · interpretation pending/);
     assert.doesNotMatch(app.text('revisionVisits'), /Source detail unavailable|Verified/);
     assert.equal(app.calls.some(call => call.options.method === 'POST'), false);
@@ -552,7 +552,7 @@ test('review shows raw EVV types with empty clocks without accepting events or h
   assert.match(app.text('revisionDetail'), /EVV types in \/ out \(source\): 0 \/ Empty/);
   assert.match(app.text('revisionDetail'), /Event status unknown/);
   assert.match(app.text('revisionDetail'), /Empty HHA ActualHours/);
-  assert.doesNotMatch(app.text('revisionDetail'), /Verified|0 h · HHA/);
+  assert.doesNotMatch(app.text('revisionDetail'), /Verified|0 · HHA \(units unverified\)/);
   app.window.primetimeDataMode.setMode('demo');
   assert.doesNotMatch(app.text('revisionDetail'), /EVV types in \/ out \(source\): 0/);
 });

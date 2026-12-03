@@ -1,5 +1,18 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] December 3 actual-hour unit display correction implemented locally:
+  supplied ActualHours/ActualHoursRounded strings no longer acquire `h` from
+  numeric spelling. Both fields retain raw text with unverified-unit labels;
+  empty/missing/zero, schedule units and separate written spans remain distinct.
+  Eight baseline assertions fail; all317 focused and833 root cases plus assets,
+  performance and audit pass. Normal PR quality, merge/scope and production
+  receipts remain separate pending evidence.
+  [Mapping, tests and remaining acceptance](ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md).
+- [ ] After permitted publication, verify exact served formatter and synthetic
+  Preview/Review raw-unit labels. Existing vendor units/rounding/readback and
+  normal authorized source-session gates remain; no recovered clock or accepted
+  financial/verified status is established by this display correction.
+
 - [x] PR80 temporary print cleanup merged as staged `b38fbd6`. Cleanup is
   registered before print and handles errors/session/view/mode/office changes;
   old callbacks cannot remove newer copies. Twenty before-fix failures;
