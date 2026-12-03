@@ -17,7 +17,7 @@ Keep HHAeXchange as the agency’s designated 835 remittance recipient. Enroll t
 
 The agency can prepare a read-only view of HHA-sourced 835 copies alongside eligibility. Phase 2 or Phase 3 are candidates for the viewer. HHA documents a file export under **Admin → File Processing → Remittances** for supported linked contracts. Primetime’s account has that tab. An automated feed for this agency and its payer coverage still need vendor confirmation. [HHAeXchange Texas 835 export instructions](https://knowledge.hhaexchange.com/texas/Content/Documentation/Billing/Bill-N-837-Claim-Files-Linked.htm)
 
-Before releasing the viewer, test an approved sample from each participating payer, including a repeat import. Verify office-scoped finance permissions, encrypted storage and an audit of who imported or viewed each file. The 835 copy is evidence of payment on a claim. Eligibility status comes from the separately verified 271 for the requested date.
+Before releasing the viewer, test an approved sample from each participating payer, including a repeat import. Verify office-scoped finance permissions, encrypted storage and an audit of who imported or viewed each file. The 835 describes how the payer processed a claim, including payments, adjustments and denials. Eligibility status comes from the separately verified 271 for the requested date.
 
 ## Recruiting access and owner preview
 
