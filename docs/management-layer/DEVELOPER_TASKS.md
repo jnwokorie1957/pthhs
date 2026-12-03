@@ -1,5 +1,14 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [ ] Before the next candidate publication, reconcile the independently served
+  December3 power-outage article and39-URL sitemap with main's38-URL authoring
+  inventory. Obtain the publisher's approved authored source and publishing
+  commit/release provenance, then preserve article/listing/manifest/date inputs
+  through the normal reviewed pipeline and component/history checks. Public
+  markup/discovery checks pass; no page was removed or imported by this review.
+  PR79 output delivery and fresh native GSC evidence remain separately pending.
+  [December 3 inventory and exact next action](../seo/2026-12-03-public-article-inventory.md).
+
 - [x] December 3 member-profile-to-form preparation guard merged in staged PR83:
   delayed earlier handoffs cannot replace a newer profile member, direct client
   choice or manual draft; only the current same-office setup reports a failure.

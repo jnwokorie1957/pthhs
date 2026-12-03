@@ -14,6 +14,14 @@
 
 ## Start here
 
+- [ ] Publisher/release operator: provide the approved authored source and
+  publishing commit/release provenance for the December3 public power-outage
+  article. The site now serves39 sitemap URLs while current main generates38;
+  preserve that article when reconciling the next reviewed release candidate.
+  Its checked public markup and listing links pass. Existing service/clinical
+  decisions and publication controls remain in force during reconciliation.
+  [Observed inventory and reconciliation](../seo/2026-12-03-public-article-inventory.md).
+
 - [ ] After permitted publication and communications access approval, include
   approved test reports in read-only office/staff acceptance: newer report
   selection, Back during paging, current versus old errors and sign-out clearing.
