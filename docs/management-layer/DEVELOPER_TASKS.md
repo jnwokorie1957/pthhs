@@ -1,5 +1,16 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [ ] Before a clinical/caseload note bridge, distinguish general PatientNote,
+  visit-goal note, clinical e-doc, HHA Forms response and local client-form
+  identities/statuses. GetPatientNotes projects no VisitID or clinical review
+  status; internal-note proposal approval and a local signed PDF do not supply
+  those facts. Require an accepted source/office/patient/visit/version/reviewer
+  contract and action-specific target permissions before populated role views.
+  Prepare synthetic same-patient/different-family, needs-revision, changed-version,
+  internal-versus-released and revoked-context cases. HHA Worklist activation and
+  completeness remain separate; no source action or new read is approved.
+  [December 3 document-family research](ROLE_WORKFLOW_RESEARCH.txt).
+
 - [x] December 3 actual-hour unit display correction merged in staged PR81:
   supplied ActualHours/ActualHoursRounded strings no longer acquire `h` from
   numeric spelling. Both fields retain raw text with unverified-unit labels;

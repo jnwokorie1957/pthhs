@@ -2,6 +2,16 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT DOCUMENT-FAMILY RESEARCH — DECEMBER 3, 2026 18:24 UTC HEARTBEAT
+The new comparison distinguishes general patient notes, mobile visit-goal notes,
+clinical e-docs, HHA Forms and locally signed agency forms. The current patient-
+note projection has no visit/review reference; local proposal approval is not
+clinical approval. Proposed role-specific links/queues and synthetic acceptance
+are appended, with exact source/permission dependencies. No tenant access or
+clinical workflow activation is inferred. PR81's raw actual-hour unit label fix
+is reconciled as tested staged software; production and source acceptance remain
+separate. Existing normal browser/source and owner example actions stay open.
+
 CURRENT PRINT-COPY SOFTWARE CORRECTION — DECEMBER 3, 2026 UTC
 PR80 is merged asb38fbd66c81cb45e9f400a252d508728cd932fd4. Cleanup is registered
 before print and handles errors/session/view/mode/office changes; older cleanup
@@ -6249,3 +6259,155 @@ https://github.com/jnwokorie1957/pthhs/pull/80
 https://github.com/jnwokorie1957/pthhs/actions/runs/47137542192
 https://github.com/jnwokorie1957/pthhs/actions/runs/47137844377
 docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md
+
+DOCUMENT FAMILIES, REVIEW HANDOFF AND RAW TIME EVIDENCE — DECEMBER 3, 2026 UTC
+Research source: 1e5e5f16bf7335c005ff58c69ab5a6e56feb2014. Required handoff,
+developer and owner records read first; refreshed upstream is unchanged and clean.
+This is a new comparison of note/document families, plus reconciliation of PR81.
+It does not repeat the earlier rejected packet-recovery document mutation.
+
+Observed repository contracts, not new tenant observations:
+functions/src/operations/reads.ts projects GetPatientNotes as PatientNote with
+PatientNoteID, PatientID, NoteReason/ID, NoteDate, NoteType, FromDate, ToDate, Note,
+EmergencyOfPriority and Internal. This approved projection has no VisitID,
+clinical-review status or reviewer history. That is a projection boundary, not a
+claim that every HHA product/API lacks such data. A note's date, text or patient
+match cannot establish the visit-goal note, encounter or clinical review state.
+functions/src/operations/patientNotes.ts handles CreatePatientNote proposals with
+pending_review/approved/rejected, source recheck and separate execution receipts.
+Those approvals concern a proposed internal-note source write; they are not
+approval of a clinical visit note. No proposal or source action was performed.
+
+functions/src/workforce/fieldVisits.ts stores agency client forms with office,
+member, optional caregiver, visitDate, local document ID/revision/content hash,
+template and signer data. Its draft/signing/signed states depend on the local
+required fields/signatures. source/workforce/workforce-field-visits.js presents
+that local saved-form workflow. These are not an HHA clinical-note status,
+verified therapist assignment or complete clinician caseload. Existing office
+access and document revisions remain; clinical role/visit/action acceptance
+cannot be inferred from staff account access, a name or a signed PDF.
+
+Current primary documentation, reviewed December 3:
+1. HHA Visit Notes Feature describes visit-associated notes from the mobile
+Goals section and separate Submitted, Office Review Needed, Needs Revision and
+Reviewed & Approved states. It offers visit-detail navigation and note actions.
+This is a distinct product workflow, not evidence that GetPatientNotes returns
+those records or that PTHHS has its permissions/configuration enabled.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Visit/Visit-N-Visit-Notes-P.htm
+2. Rechecked Additional Clinical E-Doc Information distinguishes required-field
+completion, caregiver review, optional office review and reviewer approval, with
+agency-dependent status access/history. Do not equate e-doc Completed with
+Reviewer Approved, a local signed form or a Visit Notes status.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Additional-Clinical-E-Doc-P.htm
+3. Rechecked HHAeXchange Forms has its own in-progress/submitted/reviewed/completed
+lifecycle and office/visit applicability; its feature is system-admin activated.
+Template publication/office assignment and response review are separate records.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Clinical/Clinical-N-HHAX-Forms-Basic.htm
+4. Operations Worklist Overview describes configurable event tasks, assigned
+users and completion conditions for areas such as expiring authorizations and
+TEMP staffing. The feature requires HHA system-admin activation. Its availability,
+task schema and completion contract are unverified for this tenant; no setup or
+support request was made. Do not advertise a synchronized HHA worklist from the
+existing local task/inbox, date-based authorization result or partial visit page.
+https://knowledge.hhaexchange.com/texas/Content/Documentation/Action/Act-N-Operations-Worklist-Overview-P.htm
+5. Rechecked Family Portal Schedule functions separates family requests/concerns
+and their statuses from agency approval and resulting schedule changes. This is
+design evidence, not permission to reproduce vendor source holds or operational
+cutoffs in Primetime. A concern, document acknowledgement and note review remain
+different actions and records.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Patient/Pat-N-Family-Portal-Schedule-Function-P.htm
+
+Proposed shared record and permission design, not implemented:
+Before a patient/PT clinical-note bridge, carry office, source system, record
+family, source/local record ID, patient ID and exact document version. Require
+verified visit linkage for visit-goal/clinical encounter notes; leave it unknown
+for a general patient note with no accepted visit reference. Clinical links also
+need effective staff assignment, discipline and applicable plan/form/contract
+evidence. Revalidate target-side read/edit/review/sign/print/share permissions on
+each action and after session, office, patient, assignment or record changes.
+Do not merge families by matching text, date, patient name or a generic status.
+
+Patient/representative: show authorized schedule information and only explicitly
+released documents or an approved patient-facing summary/version. Track a request
+or concern with its own receipt and office response. Internal PatientNote data,
+office review notes and unpublished clinician records are not shared merely
+because the patient matches. Public-site navigation may lead to authenticated
+entry; a public/admin URL or communication contact grants no patient-record access.
+
+PT/staff: My day -> verified assigned visit -> applicable plan/form -> the exact
+note/document family and its source state/history. An office request for revision
+should reference the specific document version, reviewer and reason supported by
+the accepted contract. A revised local form or proposed patient note must not
+silently replace or mark an HHA clinical record reviewed. PT functionality still
+depends on verified clinician identity/assignment and approved clinical templates;
+the historical PCA observations do not prove a physical-therapist role.
+
+Office manager: keep separate bounded queues for documentation review, scheduling,
+authorization/service-date review, EVV exceptions and billing follow-up. A task can
+link to the same authorized patient/visit/document while retaining independent
+ownership, source state, fetched/observed time and completion evidence. An expired
+authorization date prompts the existing review workflow, not an automatic service
+or financial decision. Do not close another queue because a form was signed,
+note proposal approved, request resolved or local inbox acknowledged. HHA Worklist
+activation and exact task/read/action contracts remain separate from local tasks.
+
+Priority and dependencies:
+P1 before any clinical/caseload note bridge: specify typed document-family
+references and independent status dictionaries with explicit unknown/unavailable
+states. Map an approved source read and exact identity/version/reviewer evidence
+before presenting an HHA visit-note status. Existing GetPatientNotes scope alone
+does not establish this contract. No added endpoint, read approval, source action,
+cross-role grant or module activation is inferred from public documentation.
+P2 after those source/role contracts: build read-only note-review and assigned-
+caseload views with bounded counts, freshness receipts and scoped document links.
+Do not call a partial page a full caseload, incomplete preview complete, or a
+snapshot live. Source actions, clinical content and communication remain gated.
+
+Synthetic acceptance criteria for the future bridge:
+- The same patient can have a general PatientNote, two visit-goal notes, a clinical
+  e-doc and a local signed form; all retain distinct IDs, dates, versions/statuses.
+- GetPatientNotes missing a visit/review reference displays that limit; no nearest-
+  date/text join or clinical-approved badge is manufactured.
+- Approved internal-note proposal, signed local form, e-doc Completed and vendor
+  Reviewed & Approved remain distinct, including when their displayed text matches.
+- A needs-revision/reviewer event affects only the authorized document/version;
+  stale, revoked, wrong-office/visit/discipline and changed-version links refuse.
+- A patient's released version does not disclose internal notes or later drafts;
+  request acknowledgement does not resolve documentation/authorization/EVV/billing.
+- A missing/disabled HHA Worklist contract or incomplete source page produces no
+  fabricated task totals, reviewer identity, status history or completion receipt.
+These are proposed acceptance cases, not tests or tenant acceptance performed here.
+
+Implementation evidence reconciled:
+PR81/6aa2f519c39e4836093dd436557eacc1aadebb80 removes inferred h units from numeric-
+looking ActualHours/ActualHoursRounded strings in the shared Preview/Review
+formatter, preserving raw text with units unverified. Eight baseline assertions
+fail; all317 focused and833root/47files plus assets/performance/audit pass.
+Both quality jobs47167831741 and normal full-scope push47168149865 pass at the
+exact reviewed/merged sources; all deployments skip. Final documentation is
+1e5e5f1. At17:57:44UTC the referenced public formatter still matches preceding
+source, not the fix; private noindex/cache/401 checks pass. This is staged display
+software, not a patient/PT clinical-note connection, source-unit acceptance,
+original punch recovery or financial/verified status. Source mappings stay
+GetVisitInfoV3Result/VisitInfo independent optional ActualHours/ActualHoursRounded
+strings; schedule integer h/min components and written spans remain separate.
+docs/management-layer/ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md
+https://github.com/jnwokorie1957/pthhs/pull/81
+https://github.com/jnwokorie1957/pthhs/actions/runs/47167831741
+https://github.com/jnwokorie1957/pthhs/actions/runs/47168149865
+
+Existing next owner/source action, refined without an urgent new policy request:
+At the already requested private assignment/document-sharing review, include one
+approved de-identified example of each relevant record family and its exact
+office/patient/visit/version/reviewer/action permissions, including internal versus
+released content and a returned-for-revision case. Confirm which HHA feature is
+enabled and the supported read/identity/status-history contract before planning a
+populated clinical/worklist bridge. Normal URL-verifiable authorized browser
+target/input/session restoration remains prerequisite to tenant UI comparison;
+the existing Computer Use policy stop was not retried or bypassed. No new HHA
+login/source failure diagnosis or protected observation. Existing source-time/
+original-event/unit/readback, CSM/privateXML and held-visit decisions stay separate.
+January1 2027 Central shared publication hold and later-module approvals remain.
+No runtime edit/test/deploy, source write, clinician judgment, grant, real export/
+print, message or external support action by this research. OriginalOctober24
+remains resolvedOctober31.
