@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { PDFDocument, PDFTextField, PDFCheckBox, PDFDropdown, StandardFonts } from "pdf-lib";
 import { WorkforceError, validId } from "./policy.js";
-import { EMPLOYER_NAME, EMPLOYER_ADDRESS, chicagoDate } from "./dates.js";
+import { EMPLOYER_NAME, EMPLOYER_ADDRESS, chicagoDate, newHireEmployerContact } from "./dates.js";
 export type FormKind = "i9" | "w4" | "new_hire" | "cch";
 export const FORM_TITLES = {i9: "Form I-9", w4: "Form W-4", new_hire: "Texas New Hire Report", cch: "DPS CCH Verification Form"} satisfies Record<FormKind, string>;
 type FormRect = NonNullable<FormField["rect"]>;
 export interface FormField { id: string; type: string; label: string; maxLength: number; options?: string[]; sensitive?: boolean; required?: boolean; rect?:{x:number;y:number;width:number;height:number} }
 export interface FormSchema { kind: FormKind; file: string; edition: string; sourceSha256: string; fields: FormField[]; signatureRect?:FormRect; signatureDateRect?:FormRect; employerFields?:{key:string;label:string;rect:{x:number;y:number;width:number;height:number}}[] }
 export interface FormRecord {
+ newHireEmployer?: typeof newHireEmployerContact;
  uid: string; kind: FormKind; office: string; revision: number; state: "draft" | "submitted"; fields: Record<string,string|boolean>; updatedAt: string;
  edition: string; sourceSha256: string;
  signature: null | { name: string; uid: string; signedAt: string; electronicConsent: true; formRead: true; appearance?:SignatureAppearance; appearanceSha256?:string; fieldsSha256: string };
@@ -43,7 +44,9 @@ export function formRecord(uid: string, office: string, schema: FormSchema, prev
   if(!field||(field.type==="checkbox"?typeof value!=="boolean":typeof value!=="string"||value.length>field.maxLength||/[^\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d]/.test(value)||field.type==="select"&&value!==""&&!field.options?.includes(value))) throw new WorkforceError(400,"invalid_form_fields");
   fields[key]=typeof value==="string"?value.trim():value;
  }
+ if(schema.kind==="cch"&&!fields["Applicant Name Print"]&&fullName.trim())fields["Applicant Name Print"]=fullName.trim();
  const next:FormRecord={uid,office,kind:schema.kind,revision:(previous?.revision??0)+1,state:"draft",fields,updatedAt:now,edition:schema.edition,sourceSha256:schema.sourceSha256,signature:null};
+ if(schema.kind==="new_hire")next.newHireEmployer={...newHireEmployerContact};
  if(body.submit===true){
   if(schema.kind==="i9"&&!offerAccepted) throw new WorkforceError(409,"i9_offer_required");
   const signature=body.signature;
@@ -79,7 +82,10 @@ export async function renderOfficialForm(record:FormRecord,employer:EmployerCont
   for(const f of [...schema.fields,...signatureFields,...(schema.employerFields||[]).map(f=>({id:"employer_"+f.key,label:f.label,rect:f.rect,type:"text",maxLength:100}))]){
    const rect=f.rect!;const field=form.createTextField(f.id);field.addToPage(doc.getPages()[0]!,{...rect,font,borderWidth:0});field.setFontSize(9);
   }
-  const defaults:EmployerContext={name:EMPLOYER_NAME,address:EMPLOYER_ADDRESS,street:"11602 Burdine St # A",city:"Houston",state:"TX",zip:"77035",phone:"7139777721",fax:"7139777728",...employer};
+  // Existing signed reports retain the employer field mapping used when they were signed.
+  const defaults:EmployerContext=record.kind==="new_hire"&&(record.newHireEmployer||record.state==="draft")
+    ? record.newHireEmployer??newHireEmployerContact
+    : {...newHireEmployerContact,address:EMPLOYER_ADDRESS,...employer};
   for(const f of schema.employerFields||[])form.getTextField("employer_"+f.key).setText(String(defaults[f.key as keyof EmployerContext]||"").toUpperCase());
  }
  for(const [id,value]of Object.entries(record.fields)){

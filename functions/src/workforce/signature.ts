@@ -25,5 +25,19 @@ export async function styleSignature(doc:PDFDocument,field:PDFTextField,name:str
  const rect=field.acroField.getWidgets()[0]!.getRectangle();
  field.setFontSize(Math.max(7,Math.min(22,rect.height-1,(rect.width-4)/Math.max(1,font.widthOfTextAtSize(name,1)))));
  if(appearance.style==='cursive')field.updateAppearances(font);
- else field.updateAppearances(font,(_field,widget)=>{const r=widget.getRectangle();return appearance.strokes.flatMap(stroke=>stroke.slice(1).flatMap((p,i)=>drawLine({start:{x:2+stroke[i]![0]!*(r.width-4),y:2+(1-stroke[i]![1]!)*(r.height-4)},end:{x:2+p[0]!*(r.width-4),y:2+(1-p[1]!)*(r.height-4)},thickness:1,color:rgb(.04,.08,.16)})));});
+ else field.updateAppearances(font, (_field, widget) => {
+   const frame = widget.getRectangle();
+   // The signature pad is 650 × 130. Use a single scale so handwriting retains its proportions.
+   const points = appearance.strokes.flat();
+   const xs = points.map(p => p[0]! * 650), ys = points.map(p => p[1]! * 130);
+   const left = Math.min(...xs), top = Math.min(...ys);
+   const width = Math.max(1, Math.max(...xs) - left), height = Math.max(1, Math.max(...ys) - top);
+   const scale = Math.min((frame.width - 4) / width, (frame.height - 2) / height, 1);
+   const point = (p: number[]) => ({
+     x: 2 + (p[0]! * 650 - left) * scale,
+     y: (frame.height + height * scale) / 2 - (p[1]! * 130 - top) * scale,
+   });
+   return appearance.strokes.flatMap(stroke => stroke.slice(1).flatMap((p, i) =>
+     drawLine({start: point(stroke[i]!), end: point(p), thickness: Math.min(1, Math.max(.55, scale * 2)), color: rgb(.04,.08,.16)})));
+ });
 }

@@ -1,6 +1,6 @@
 (() => {
  const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
- window.WorkforceFormFields={render({target,schema,kind,pageNumber,fields,employer,fullName,readOnly,onChange}){
+ window.WorkforceFormFields={render({target,schema,kind,pageNumber,fields,employer,fullName,readOnly,legacyTexas=false,onChange}){
   const add=(id,label,type,value,className,change,required=false,options=[],parent=target)=>{
    const wrapper=document.createElement('label');wrapper.className='pdf-field '+className;
    wrapper.append(node('span',label+(required?' *':'')));if(required){const star=node('b','*');star.className='pdf-required';star.setAttribute('aria-hidden','true');wrapper.append(star);}
@@ -29,7 +29,7 @@
    }
    const exempt=kind==='w4'&&index>=5&&index<=14&&fields[schema.fields[15].id]===true;
    const single=choices.includes(field),required=field.required===true&&!exempt&&!single;
-   const input=add('official-'+index,field.label,single?'radio':field.sensitive?'ssn':field.type,fields[field.id],kind+'-field-'+index,value=>onChange(field.id,value),required,field.options,single?group:target);
+   const input=add('official-'+index,field.label,single?'radio':field.sensitive?'ssn':field.type,fields[field.id],kind+'-field-'+index,kind==='cch' && field.id==='Applicant Name Print'?null:value=>onChange(field.id,value),required,field.options,single?group:target);
    if(single)input.name='official-'+kind+'-status';
    if(/telephone|phone|fax/i.test(field.label+' '+field.id)) { input.type='tel'; input.value=WorkforceContract.formatPhone(input.value); input.oninput=()=>{WorkforceContract.formatPhoneInput(input);onChange(field.id,input.value);}; }
    input.maxLength=field.sensitive?11:field.maxLength;
@@ -41,7 +41,10 @@
     add('official-signature-name',kind==='cch'?'Applicant signature':'Employee signature','text',fullName,kind+'-signature',null,true);
     add('official-signature-date','Signature date — recorded when signed','text',employer.signingDate,kind+'-signature-date',null);
    }
-   for(const field of schema.employerFields||[])add('official-employer-'+field.key,field.label,field.multiline?'multiline':'text',/phone|fax/.test(field.key)?WorkforceContract.formatPhone(employer[field.key]||''):employer[field.key]||'',kind+'-employer-'+field.key,null);
+   for(const field of schema.employerFields||[]){
+    if(kind==='new_hire'&&!legacyTexas&&!['name','street','city','state','zip','phone','fax'].includes(field.key))continue;
+    add('official-employer-'+field.key,field.label,field.multiline?'multiline':'text',/phone|fax/.test(field.key)?WorkforceContract.formatPhone(employer[field.key]||''):employer[field.key]||'',kind+'-employer-'+field.key,null);
+   }
   }
  }};
 })();

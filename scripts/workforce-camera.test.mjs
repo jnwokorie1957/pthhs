@@ -11,7 +11,7 @@ function camera(getUserMedia){
   append(...items){this.children.push(...items);}setAttribute(){}addEventListener(name,fn){this.events[name]=fn;}
   showModal(){}close(){this.events.close?.();}remove(){}
   async play(){this.videoWidth=1280;this.videoHeight=720;this.onloadeddata?.();}
-  getContext(){return {drawImage:()=>{}};}toBlob(fn){fn(new Blob(['synthetic'],{type:'image/jpeg'}));}
+  getContext(){return {drawImage:(video,...dimensions)=>{this.dimensions=dimensions;}};}toBlob(fn){fn(new Blob(['synthetic'],{type:'image/jpeg'}));}
  }
  const context=vm.createContext({window:{addEventListener:(n,fn)=>events[n]=fn},document:{body:new Node('body'),createElement:tag=>new Node(tag),addEventListener:(n,fn)=>events[n]=fn},navigator:{mediaDevices:{getUserMedia:getUserMedia||(async(options)=>{assert.equal(options.audio,false);assert.equal(options.video.facingMode.ideal,'environment');return stream;})}},File,URL:{createObjectURL:()=> 'blob:synthetic',revokeObjectURL:u=>revoked.push(u)}});
  vm.runInContext(read('public/assets/workforce-camera.js'),context);
@@ -27,6 +27,14 @@ test('camera captures a JPEG and stops all tracks without a file picker',async()
 test('cancelling before camera permission resolves stops the late stream',async()=>{
  let release;const c=camera(()=>new Promise(resolve=>release=resolve)),result=c.api.capture('Photo ID');c.api.clear();assert.equal(await result,null);
  release(c.stream);await settle();assert.equal(c.stops(),1);
+});
+test('portrait and wide camera feeds save the centered landscape frame shown at capture time',async()=>{
+ for(const [w,h,expected] of [[480,640,[0,170,480,300,0,0,480,300]],[1920,1080,[96,0,1728,1080,0,0,1728,1080]],[3840,2400,[0,0,3840,2400,0,0,2400,1500]]]){
+  const c=camera(),result=c.api.capture('Document');await settle();
+  const video=c.nodes.find(n=>n.tagName==='video');video.videoWidth=w;video.videoHeight=h;video.onresize();
+  c.nodes.find(n=>n.textContent==='Capture photo').onclick();await result;
+  assert.deepEqual(c.nodes.find(n=>n.tagName==='canvas').dimensions,expected);
+ }
 });
 test('denied camera access has an explicit message and never opens a file picker',async()=>{
  const c=camera(async()=>{throw Object.assign(Error(),{name:'NotAllowedError'});}),result=c.api.capture('Photo ID');await settle();

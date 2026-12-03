@@ -44,7 +44,11 @@ test("Texas new-hire employee information stays separate from employer hire/pay 
  assert.throws(()=>formRecord("synthetic-a","test-office",schema,null,{revision:0,fields:{...fields,employer_ein:"spoof"}},"Synthetic Applicant",false,now),/invalid_form_fields/);
  const record=formRecord("synthetic-a","test-office",schema,null,{revision:0,fields,submit:true,signature:{name:"Synthetic Applicant",electronicConsent:true,formRead:true}},"Synthetic Applicant",false,now);
  const pdf=await PDFDocument.load(await renderOfficialForm(record,{ein:"00-0000000"}));
- assert.equal(pdf.getPageCount(),2);assert.equal(pdf.getForm().getTextField("firstName").getText(),"Synthetic");assert.equal(pdf.getForm().getTextField("employer_ein").getText(),"00-0000000");
+ assert.equal(pdf.getPageCount(),2);assert.equal(pdf.getForm().getTextField("firstName").getText(),"Synthetic");assert.ok(!pdf.getForm().getTextField("employer_ein").getText());
+ for(const [key,value] of Object.entries(record.newHireEmployer!))assert.equal(pdf.getForm().getTextField("employer_"+key).getText(),value.toUpperCase());
+ const legacy={...record};delete legacy.newHireEmployer;
+ const earlier=await PDFDocument.load(await renderOfficialForm(legacy,{ein:"00-0000000"}));
+ assert.equal(earlier.getForm().getTextField("employer_ein").getText(),"00-0000000");
  assert.ok(!pdf.getForm().getTextField("employer_firstDay").getText());
  for(const f of schema.employerFields||[])assert.equal(pdf.getForm().getField("employer_"+f.key).isReadOnly(),true);
 });

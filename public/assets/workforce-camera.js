@@ -2,6 +2,7 @@
   let current = null;
   const node = (tag, value) => { const el = document.createElement(tag); if (value) el.textContent = value; return el; };
   const stop = stream => stream?.getTracks().forEach(track => track.stop());
+  const documentRatio = 8 / 5;
   function clear() { current?.close(); window.WorkforcePhonePhoto?.clear(); }
   function modal(title, done) {
     clear(); const dialog = node('dialog'); dialog.className = 'document-camera';
@@ -22,31 +23,47 @@
     capture(title) {
       return new Promise(resolve => {
         const { state, close } = modal(title, resolve), dialog = state.dialog;
+        dialog.className += ' document-camera-capture';
+        const frame = node('div'); frame.className = 'capture-frame';
         const video = node('video'); video.autoplay = true; video.muted = true; video.playsInline = true;
+        frame.append(video);
         const status = node('p', 'Allow camera access to take a photo.'); status.setAttribute('role', 'status');
         const capture = node('button', 'Capture photo'); capture.type = 'button'; capture.className = 'btn-primary'; capture.disabled = true;
-        dialog.append(video, status, capture, close);
-        video.onresize = video.onloadeddata = () => { if (current === state) { capture.disabled = video.videoWidth < 100 || video.videoHeight < 100; status.textContent = 'Fit the whole document inside the picture.'; } };
+        const actions = node('div'); actions.className = 'capture-actions'; actions.append(capture, close);
+        dialog.append(frame, status, actions);
+        let capturing = false;
+        const frameReady = () => video.videoWidth >= 160 && video.videoHeight >= 100;
+        video.onresize = video.onloadeddata = () => {
+          if (current !== state || capturing) return;
+          capture.disabled = !frameReady();
+          status.textContent = capture.disabled ? 'Waiting for the camera…' : 'Fit all four corners inside the horizontal frame.';
+        };
         capture.onclick = () => {
-          if (current !== state || video.videoWidth < 100 || video.videoHeight < 100) return;
-          capture.disabled = true; const canvas = node('canvas'), scale = Math.min(1, 2400 / Math.max(video.videoWidth, video.videoHeight));
-          canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+          if (current !== state || capturing || !frameReady()) return;
+          capturing = true; capture.disabled = true;
+          const canvas = node('canvas');
+          // Match the centered object-fit: cover preview, including after rotating the phone.
+          const width = Math.min(video.videoWidth, video.videoHeight * documentRatio);
+          const height = width / documentRatio;
+          const left = (video.videoWidth - width) / 2, top = (video.videoHeight - height) / 2;
+          canvas.width = 8 * Math.floor(Math.min(width, 2400) / 8);
+          canvas.height = canvas.width / documentRatio;
+          canvas.getContext('2d').drawImage(video, left, top, width, height, 0, 0, canvas.width, canvas.height);
           canvas.toBlob(blob => {
             if (current !== state) return;
-            if (!blob) { status.textContent = 'Unable to capture. Please try again.'; capture.disabled = false; return; }
+            if (!blob) { status.textContent = 'Unable to capture. Please try again.'; capturing = false; capture.disabled = !frameReady(); return; }
             resolve(new File([blob], 'document-photo.jpg', { type: 'image/jpeg' })); state.close();
           }, 'image/jpeg', .9);
         };
         (async () => {
           try {
             if (!navigator.mediaDevices?.getUserMedia) throw Error('unsupported');
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, aspectRatio: { ideal: documentRatio }, width: { ideal: 1920 }, height: { ideal: 1200 } }, audio: false });
             if (current !== state) { stop(stream); return; }
             state.stream = stream; video.srcObject = stream; await video.play();
           } catch (error) {
             if (current !== state) return;
-            stop(state.stream); video.hidden = true;
+            stop(state.stream); frame.hidden = true;
             status.textContent = error.name === 'NotAllowedError' ? 'Camera access was blocked. Allow camera access in your browser and try again, or use Upload file.' : 'Camera unavailable. Connect a camera and try again, or use Upload file.';
           }
         })();

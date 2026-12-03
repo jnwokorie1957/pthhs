@@ -42,8 +42,20 @@
         return {practice:true};
       })();
     }
+    if(!body && /^\/application\/forms\/(?:cch|i9|new_hire|w4)\?context=employer$/.test(path))return;
     const kind=path.match(/^\/application\/forms\/(cch|i9|new_hire|w4)$/)?.[1];
-    if(kind){const key=selected+':'+kind;if(body)forms.set(key,{fields:{...body.fields},state:body.submit?'submitted':'draft',revision:(forms.get(key)?.revision||0)+1});return {form:forms.get(key)||null};}
+    if(kind){
+      const key=selected+':'+kind;
+      if(body){
+        const previous=forms.get(key);
+        if(previous?.state==='submitted')throw Error('This practice form has already been submitted.');
+        forms.set(key,{fields:{...body.fields},state:body.submit?'submitted':'draft',revision:(previous?.revision||0)+1,
+          signature:body.submit?{...structuredClone(body.signature),signedAt:new Date().toISOString()}:null});
+      }
+      // The John Doe exercise models an accepted offer entirely in memory.
+      if(body)return {form:forms.get(key)};
+      return window.workforceApi(path+'?context=employer').then(({employer})=>({form:forms.get(key)||null,employer:{...employer,offerAccepted:true}}));
+    }
     throw Error('This practice application uses sample information. Uploads, downloads and submissions are disabled.');
   }
   function banner(){if(!uid)return;let box=document.getElementById('practice-context');if(!box){box=document.createElement('section');box.id='practice-context';box.className='cg-practice';document.getElementById('caregiver-summary').prepend(box);}box.textContent='John Doe · Practice application. Use sample files. Practice files stay on this device. Refreshing clears practice progress.';}

@@ -8,7 +8,7 @@ import { parseGrant, requirePermission, validId, WorkforceError, type Actor } fr
 import { saveIntake, submitIntake, type Intake } from "./intake.js";
 import { prepareDocument, documentKind, documentSummary, missingRequiredDocuments, type DocumentKind, type PrivateDocument } from "./documents.js";
 import { formSchema, formRecord, requireSignedCch, type FormKind, type FormRecord } from "./eforms.js";
-import { EMPLOYER_NAME, EMPLOYER_ADDRESS, chicagoDate } from "./dates.js";
+import { employerDetails } from "./dates.js";
 import { directoryEntry } from "./directory.js";
 import { kmsDocumentCipher, type DocumentCipher } from "./documentEncryption.js";
 import type { DocumentAccessCheck } from "./documentAccess.js";
@@ -76,10 +76,10 @@ export class IntakeStore {
     const account=await this.db.collection("workforceAccounts").doc(uid).get();
     const start=account.data()?.firstDayOfEmployment;
     const date=typeof start==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(start)?start.split("-"):null;
-    const [year,month,day]=chicagoDate(new Date()).split("-");
-    return {name:EMPLOYER_NAME,address:EMPLOYER_ADDRESS,companyAddress:EMPLOYER_NAME+"\n"+EMPLOYER_ADDRESS,
+    return {...employerDetails(ein),
       offerAccepted:typeof account.data()?.jobOfferAcceptedAt==='string'&&Number.isFinite(Date.parse(account.data()!.jobOfferAcceptedAt)),
-      ein:/^\d{2}-?\d{7}$/.test(ein)?ein:"",firstDay:date?`${date[1]}/${date[2]}/${date[0]}`:"",street:"11602 Burdine St # A",city:"Houston",state:"TX",zip:"77035",phone:"7139777721",fax:"7139777728",signingDate:`${month}/${day}/${year}`};
+      firstDay:date?`${date[1]}/${date[2]}/${date[0]}`:""};
+
   }
   async loadForm(uid: string, kind: FormKind, actorId = uid) {
     if (!validId(uid)) throw new WorkforceError(400, "invalid_account_id");

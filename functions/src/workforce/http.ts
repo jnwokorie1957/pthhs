@@ -1,3 +1,4 @@
+import {employerDetails} from "./dates.js";
 import {PhonePhotos} from "./phonePhoto.js";
 import {caregiverMasterWeek} from "./caregiverMasterWeek.js";
 import {caregiverVerification, requireCaregiverDevice} from "./caregiverVerification.js";
@@ -291,7 +292,10 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
         if (!uploadsEnabled) throw new WorkforceError(503, "document_collection_pending");
         const kind = officialForm[1] as FormKind;
         if (req.method === "GET") {
-          const record=await store.loadForm(uid,kind);
+          if (!officialForm[2] && req.query.context === "employer") {
+            res.json({employer:employerDetails(employerEin.value())}); return;
+          }
+          const record = await store.loadForm(uid, kind);
           const employer=await store.formContext(uid,employerEin.value());
           if (!officialForm[2]) { res.json({ form:record, employer }); return; }
           if (!record) throw new WorkforceError(404, "form_not_found");

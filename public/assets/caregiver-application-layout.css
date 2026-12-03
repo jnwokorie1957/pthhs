@@ -1,0 +1,122 @@
+#caregiver-summary {
+  --application-ink: #183b40;
+  --application-accent: #126258;
+  --application-rule: #d3e0de;
+  --application-muted: #456167;
+}
+#caregiver-summary .application-content { min-width: 0; color: var(--application-ink); }
+#caregiver-summary .application-heading { gap: .75rem; align-items: center; flex-wrap: wrap; }
+#caregiver-summary .application-heading h2 { margin-block: .2em; letter-spacing: -.025em; }
+#caregiver-summary :is(#application-fields > h3, #policy-reading-step > h2, #private-documents > h2, #official-forms > h2, #application-signature > h3) {
+  color: var(--application-ink);
+  margin: .4rem 0 1.35rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--application-rule);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -.018em;
+}
+#caregiver-summary .application-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem 1.6rem;
+  align-items: start;
+}
+#caregiver-summary .application-grid > .application-label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .3rem;
+  min-width: 0;
+  margin: 0;
+}
+#caregiver-summary .application-label > span:first-child { font-weight: 650; color: var(--application-ink); line-height: 1.4; }
+#caregiver-summary .application-grid .application-label > small { order: 1; color: var(--application-muted); line-height: 1.4; }
+#caregiver-summary .application-label .address-status:empty { display: none; }
+#caregiver-summary .application-label > :is(input, select, textarea) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin: 0;
+  color: var(--application-ink); font: inherit; font-weight: 400; font-size: 1rem;
+}
+#caregiver-summary .application-label > input:not([type=checkbox]):not([type=radio]),
+#caregiver-summary #application-signature-name {
+  border: 0; border-bottom: 1.5px solid #718a88; border-radius: 0;
+  padding: .45rem .15rem; background: transparent; box-shadow: none;
+}
+#caregiver-summary .application-label > :is(select,textarea) {
+  border: 1px solid #829995; border-radius: .35rem; background-color: white; padding: .5rem .7rem;
+}
+#caregiver-summary .application-label > textarea { min-height: 5.25rem; resize: vertical; }
+#caregiver-summary .application-grid > .application-label:has(textarea) { grid-column: 1 / -1; }
+#caregiver-summary .application-label > :is(input,select,textarea):focus-visible, #caregiver-summary #application-signature-name:focus-visible {
+  outline: 2px solid var(--application-accent); outline-offset: 2px; background-color: #f1f8f6;
+}
+#caregiver-summary .application-grid .required-missing { border-color: #b42318 !important; background-color: #fff1ef !important; }
+#caregiver-summary .application-check { align-items: flex-start; gap: .65rem; line-height: 1.5; margin: .85rem 0; }
+#caregiver-summary .application-check input[type=checkbox] { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: .18rem 0 0; accent-color: var(--application-accent); }
+#caregiver-summary #application-steps { gap: .1rem; padding: 0 .5rem 0 0; }
+#caregiver-summary #application-steps .application-group { margin: .95rem 0 .25rem; color: var(--application-muted); font-size: .75rem; letter-spacing: .045em; }
+#caregiver-summary #application-steps button {
+  min-height: 44px; margin: 0; padding: .5rem .75rem; border: 0; border-inline-start: 3px solid transparent;
+  border-radius: 0 .25rem .25rem 0; color: var(--application-ink); background: transparent; line-height: 1.3;
+}
+#caregiver-summary #application-steps button:hover { background: #f1f6f5; }
+#caregiver-summary #application-steps [aria-current=step] { background: #e5f1ed; border-inline-start-color: var(--application-accent); font-weight: 700; }
+#caregiver-summary #application-steps .application-step-state { display: block; margin-top: .12rem; color: var(--application-muted); font-size: .78rem; font-weight: 400; }
+#caregiver-summary .packet-reading-card:not(.orientation-card) {
+  border: 0; border-bottom: 1px solid var(--application-rule); border-radius: 0;
+  background: transparent; box-shadow: none; padding: .9rem 0; margin: 0;
+}
+#caregiver-summary .packet-reading-card > h3 { margin: 0; }
+#caregiver-summary .policy-title-button { min-height: 44px; text-align: left; line-height: 1.35; }
+#caregiver-summary #private-document-form { display: block; }
+#caregiver-summary .identity-upload-card:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title actions" "status view";
+  align-items: center; gap: .35rem 1rem; margin: 0; padding: 1rem 0;
+  box-shadow: none; border: 0; border-top: 1px solid var(--application-rule); border-radius: 0; background: transparent;
+}
+#caregiver-summary .identity-upload-card h3 { grid-area: title; margin: 0; font-size: 1.1rem; }
+#caregiver-summary .identity-upload-card .document-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+#caregiver-summary .document-actions[hidden] { display: none; }
+#caregiver-summary .identity-upload-card [role=status] { grid-area: status; margin: 0; line-height: 1.45; }
+#caregiver-summary .identity-upload-card > button { grid-area: view; justify-self: end; }
+#caregiver-summary :is(#private-documents,#official-forms) { padding: 0; box-shadow: none; border: 0; background: transparent; }
+#caregiver-summary #official-forms .workforce-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+#caregiver-summary #official-forms .workforce-actions button { margin: 0; text-align: left; }
+#caregiver-summary :is(.document-actions button,#official-forms .workforce-actions button,#application-navigation button) {
+  min-height: 44px; border-radius: .4rem; box-shadow: none; line-height: 1.35;
+}
+#caregiver-summary #application-navigation { position: static; padding: .8rem 0; margin-top: 1.5rem; border-top: 1px solid var(--application-rule); }
+#caregiver-summary #application-navigation .workforce-actions { align-items: center; display: flex; flex-wrap: wrap; gap: .55rem; }
+#caregiver-summary #application-navigation button { margin: 0; }
+#caregiver-summary #application-navigation #application-next { margin-inline-start: auto; color: #fff !important; background: var(--application-accent) !important; border-color: var(--application-accent); }
+#caregiver-summary #application-review dl { margin-block: .8rem; }
+#caregiver-summary #application-review dd { overflow-wrap: anywhere; }
+#portal-form-editor .guided-entry .pdf-field > :is(input:not([type=radio]):not([type=checkbox]),textarea) {
+  margin: 0; padding-inline: .2rem; background-color: transparent; border: 0; border-bottom: 1.5px solid #718a88; border-radius: 0;
+}
+#portal-form-editor .guided-entry .pdf-field > :is(input,textarea):read-only { color: #3e555a; background-color: #f2f6f5; }
+#portal-form-editor .guided-entry .pdf-field > :is(input,textarea,select):focus-visible { outline: 2px solid #126258; outline-offset: 1px; }
+@media (min-width: 601px) {
+  #application-fields .application-grid:has(#application-firstName) { grid-template-columns: repeat(12,minmax(0,1fr)); }
+  #application-fields .application-grid:has(#application-firstName) > .application-label { grid-column: span 6; }
+  #application-fields .application-grid > .application-label:has(#application-street) { grid-column: 1 / span 8; }
+  #application-fields .application-grid > .application-label:has(#application-unit) { grid-column: span 4; }
+  #application-fields .application-grid > .application-label:has(#application-state, #application-zip) { grid-column: span 3; }
+  #application-fields .application-grid > .application-label:has(#application-email) { grid-column: 1 / -1; }
+}
+@media (min-width: 761px) {
+  #caregiver-summary #application-steps { max-height: calc(100dvh - 2rem); overflow-y: auto !important; }
+  #caregiver-summary .application-layout { column-gap: clamp(1.5rem,3vw,2.5rem); }
+}
+@media (max-width: 760px) {
+  #caregiver-summary #application-navigation { position: static; }
+  #caregiver-summary #application-steps { padding: 0; }
+}
+@media (max-width: 600px) {
+  #caregiver-summary .application-grid, #caregiver-summary #official-forms .workforce-actions { grid-template-columns: minmax(0,1fr); }
+  #caregiver-summary .application-grid { row-gap: 1.2rem; }
+  #caregiver-summary .identity-upload-card:not([hidden]) { grid-template-columns: minmax(0,1fr); grid-template-areas: "title" "status" "actions" "view"; }
+  #caregiver-summary .identity-upload-card > button { justify-self: start; }
+  #caregiver-summary #application-navigation .workforce-actions { display: grid; grid-template-columns: auto minmax(0,1fr); }
+  #caregiver-summary #application-next { grid-column: 1/-1; width: 100%; }
+}

@@ -7,6 +7,8 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const server=path.resolve(process.env.CAREGIVER_FUNCTIONS_BUILD || 'functions/lib/workforce');
 const {intakePacket,packetInventory}=await import(pathToFileURL(path.join(server,'packet.js')));
 const {policyDocument}=await import(pathToFileURL(path.join(server,'policyDocuments.js')));
+const {formRecord,formSchema,renderOfficialForm}=await import(pathToFileURL(path.join(server,'eforms.js')));
+const {employerDetails}=await import(pathToFileURL(path.join(server,'dates.js')));
 const {prepareDocument}=await import(pathToFileURL(path.join(server,'documents.js')));
 const {createRequire}=await import('node:module');
 const requireBuild=createRequire(path.join(server,'documents.js'));const sharp=requireBuild('sharp');
@@ -30,7 +32,7 @@ try{
  for(const practice of [false,true]){
   const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
-  const received=new Set(),documents=new Set(); let slowSave,releaseSave,failSave=false,taxForm=null,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
+  const received=new Set(),documents=new Set(),signedForms=new Map(); let slowSave,releaseSave,failSave=false,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
   let session;
   const handler=async route=>{
     const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
@@ -83,9 +85,17 @@ try{
         if(request.method()==='POST')draft={state:'draft',packetVersion:intakePacket.version,revision:(draft?.revision||0)+1,answers:request.postDataJSON().answers};
         return reply({application:draft});
       }
-      if(api==='/application/forms/w4'){
-        if(request.method()==='POST'){const body=request.postDataJSON();taxForm={fields:body.fields,revision:(taxForm?.revision||0)+1,state:'draft'};}
-        return reply({form:taxForm,employer:{}});
+      const selectedForm=api.match(/^\/application\/forms\/(w4|i9|new_hire|cch)$/)?.[1];
+      if(selectedForm){
+        if(url.searchParams.get('context')==='employer')return reply({employer:employerDetails('00-0000000')});
+        const previous=signedForms.get(selectedForm)||null,schema=await formSchema(selectedForm);
+        if(request.method()==='POST'){
+          try{signedForms.set(selectedForm,formRecord('fixture','office',schema,previous,request.postDataJSON(),'Sample Revised',true,new Date().toISOString()));}
+          catch(e){return reply({error:e.code},e.status||400);}
+        }
+        const form=signedForms.get(selectedForm)||null;
+        const at=form?.state==='submitted'?new Date(Date.now()+7*day):new Date();
+        return reply({form,employer:{...employerDetails('00-0000000',at),offerAccepted:true}});
       }
       const policy=api.match(/^\/application\/reading-documents\/(\d+)$/);
       if(policy && request.method()==='GET'){const n=Number(policy[1]);received.add(n);return reply(policyDocument(n));}
@@ -98,6 +108,9 @@ try{
   try{
     const base=origin+'/caregiver'+(practice?'?preview=john-doe':'');
     await page.goto(base+'#home');
+    await page.getByRole('heading',{name:'Caregiver dashboard'}).waitFor();
+    await page.getByRole('heading',{name:'My Master Week'}).waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     const applications=page.locator('[data-portal-route="application"]').first();
     await applications.click();await page.getByRole('button',{name:'Start application'}).waitFor();
     assert.equal(calls.includes('/application'),false);assert.equal(await page.locator('nav [data-portal-route="opportunities"]').count(),0);
@@ -142,6 +155,91 @@ try{
     await page.locator('#complete-w4').click();await taxInput.waitFor();assert.equal(await taxInput.inputValue(),'Draft example');
     await page.getByRole('button',{name:'Save & return to application'}).click();
     await page.locator('#complete-w4').waitFor();
+    const navigateSection = section => page.evaluate(({applicationId,section}) => window.WorkforceNavigation.navigate('application',{applicationId,section}),{applicationId:appId,section});
+    await navigateSection('Contact information');
+    for (const [id,value] of Object.entries({firstName:'Sample',lastName:'Revised',email:'sample@example.invalid',street:'100 Test Street',city:'Houston',state:'TX',zip:'77000',birthDate:'1990-01-02',ssn:'000-00-1234'})){
+      const input=page.locator('#application-'+id);await input.fill(value);
+    }
+    await page.locator('#application-firstName').focus();
+    assert.equal(await page.locator('#application-ssn').inputValue(),'***-**-1234');
+    await navigateSection('Tax & employment forms');
+    for(const kind of ['w4','i9','cch','new_hire']){
+      await page.locator('#complete-'+kind).click();
+      const line=page.locator('#official-signature-name');await line.waitFor();
+      const schema=await formSchema(kind);
+      if(kind==='w4'){
+        assert.equal(await page.locator('#official-0').inputValue(),'Draft example','Keep edits when filling a previously blank SSN');
+        await page.locator('#official-0').fill('Sample');
+        assert.equal(await page.locator('#official-4').inputValue(),'***-**-1234');
+        assert.equal(await page.locator('#official-employer-companyAddress').inputValue(),employerDetails('').companyAddress);
+        assert(await page.locator('#official-employer-companyAddress').isDisabled());
+        await page.locator('#official-5').check();
+        for(const i of [9,10,11])await page.locator('#official-'+i).fill('0');
+      }
+      if(kind==='i9'){
+        const index=schema.fields.findIndex(f=>f.id==='CB_1');
+        await page.locator('#official-'+index).check();
+      }
+      if(kind==='cch'){
+        assert.equal(await page.locator('#official-0').inputValue(),'Sample Revised');
+        assert(await page.locator('#official-0').isDisabled());
+        assert.equal(await page.locator('#official-employer-name').inputValue(),employerDetails('').name);
+      }
+      if(kind==='new_hire'){
+        assert.equal(await page.getByRole('button',{name:'Next form page'}).count(),0);
+        assert.equal(await page.locator('[id^="official-employer-"]').count(),7);
+        for(const key of ['name','street','city','state','zip','phone','fax']){
+          const field=page.locator('#official-employer-'+key);assert(await field.isDisabled());assert((await field.inputValue()).trim());
+        }
+      }
+      const expectedDate=employerDetails('').signingDate;
+      assert.equal(await page.locator('#official-signature-date').inputValue(),expectedDate);
+      const applySignature=async style=>{
+        await line.click();
+        const picker=page.locator('dialog.signature-picker[open]');
+        await picker.getByRole('button',{name:style==='cursive'?'Typed signature':'Hand-drawn signature',exact:true}).click();
+        await picker.getByLabel('Remember this signature on this browser').uncheck();
+        if(style==='cursive'){
+          const input=picker.locator('.signature-name-input');await input.fill('Another Name');await picker.getByRole('button',{name:'Use this signature',exact:true}).click();
+          await picker.locator('[role=alert]:visible').waitFor();await input.fill('Sample Revised');
+        }else{
+          const pad=picker.locator('canvas.signature-pad');await pad.scrollIntoViewIfNeeded();const bounds=await pad.boundingBox();
+          await page.mouse.move(bounds.x+bounds.width*.12,bounds.y+bounds.height*.65);await page.mouse.down();
+          await page.mouse.move(bounds.x+bounds.width*.32,bounds.y+bounds.height*.22,{steps:6});
+          await page.mouse.move(bounds.x+bounds.width*.72,bounds.y+bounds.height*.67,{steps:9});await page.mouse.up();
+        }
+        await picker.getByRole('button',{name:'Use this signature',exact:true}).click();
+        await picker.waitFor({state:'hidden'});
+        assert.equal(await line.evaluate(el=>el.value),'Sample Revised');
+        await line.locator(style==='cursive'?'.signature-cursive':'canvas.signature-applied-drawing').waitFor();
+      };
+      const style=(kind==='i9'&&!practice)||(kind==='w4'&&practice)?'drawn':'cursive';
+      if(kind==='i9'||kind==='w4')await applySignature(style==='drawn'?'cursive':'drawn');
+      await applySignature(style);
+      if(kind==='i9'){
+        await page.getByRole('button',{name:'Next form page'}).click();
+        await page.getByRole('button',{name:'Previous form page'}).click();await line.waitFor();assert.equal(await line.evaluate(el=>el.value),'Sample Revised');
+      }
+      if(kind!=='cch'){await page.locator('#official-form-read').check();await page.locator('#official-electronic-consent').check();}
+      const submit=page.getByRole('button',{name:{w4:'Sign & submit W-4',i9:'Sign & submit I-9 employee section',cch:'Acknowledge, sign & submit',new_hire:'Confirm & send employee information'}[kind],exact:true});
+      await submit.click();
+      await page.locator('#complete-'+kind).waitFor();
+      await page.locator('#complete-'+kind).click();await line.waitFor();
+      assert(await line.isDisabled());assert.equal(await line.evaluate(el=>el.value),'Sample Revised');
+      await line.locator(style==='cursive'?'.signature-cursive':'canvas.signature-applied-drawing').waitFor();
+      assert.equal(await page.locator('#official-signature-date').inputValue(),expectedDate);
+      if(!practice){
+        const signed=signedForms.get(kind);assert.equal(signed.signature.appearance.style,style);
+        const bytes=await renderOfficialForm(signed,{...employerDetails('00-0000000'),firstDay:'01/01/2027'});
+        if(process.env.CAREGIVER_FORM_REVIEW_DIR)fs.writeFileSync(path.join(process.env.CAREGIVER_FORM_REVIEW_DIR,kind+'.pdf'),bytes);
+        const form=(await PDFDocument.load(bytes)).getForm();
+        if(kind!=='new_hire'){
+          assert.equal(form.getTextField({i9:'Signature of Employee',w4:'Employee electronic signature',cch:'Applicant Signature'}[kind]).getText(),'Sample Revised');
+        }else assert(!form.getTextField('employer_ein').getText());
+      }
+      await page.getByRole('button',{name:'Continue application',exact:true}).click();await page.locator('#complete-'+kind).waitFor();
+    }
+
     const section='Policies & acknowledgments';
     await page.evaluate(async section=>{const params=new URLSearchParams(location.hash.split('?')[1]);await window.WorkforceNavigation.navigate('application',{applicationId:params.get('applicationId')||'primary',section});},section);
     const cards=page.locator('#policy-reading-step .packet-reading-card');
@@ -151,8 +249,9 @@ try{
       const title=card.locator('.policy-title-button'),check=card.locator('input[type=checkbox]');assert(await check.isDisabled());
       await title.click();await card.locator('.policy-document').waitFor();
       const index=Number((await title.getAttribute('aria-controls')).split('-').pop());
+      await card.locator('.policy-document .policy-company').nth(index===20?1:0).waitFor();
       for(const source of (index===20?[20,21]:[index])){
-        const lines=policyDocument(source).text.replaceAll('{{employee}}','Sample').split('\n').map(line=>line.replace(/^(## |- |1\. )/,'').trim()).filter(Boolean);
+        const lines=policyDocument(source).text.replaceAll('{{employee}}','Sample Revised').split('\n').map(line=>line.replace(/^(## |- |1\. )/,'').trim()).filter(Boolean);
         const visibleText=(await card.locator('.policy-document').innerText()).replace(/\s+/g,' ');
         assert(lines.length>0 && lines.every(line=>visibleText.includes(line.replace(/\s+/g,' '))),'Missing policy text for '+source);
       }
@@ -189,16 +288,22 @@ try{
         const decoded=await canvas.evaluate(c=>{const img=c.getContext('2d').getImageData(0,0,c.width,c.height);return window.jsQR(img.data,img.width,img.height)?.data;});
         assert.equal(decoded,link);link=decoded;
       }
-      const phone=await browser.newPage();await phone.context().grantPermissions(['camera'],{origin});await phone.route('**/*',handler);
+      const phone=await browser.newPage({viewport:practice?{width:844,height:390}:{width:390,height:844}});await phone.context().grantPermissions(['camera'],{origin});await phone.route('**/*',handler);
       try{
         // Provide a synthetic document-sized video stream in this isolated phone browser.
         await phone.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{
-          const sheet=document.createElement('canvas');sheet.width=640;sheet.height=480;
-          const pen=sheet.getContext('2d');const draw=()=>{pen.fillStyle='white';pen.fillRect(0,0,640,480);pen.fillStyle='navy';pen.font='28px sans-serif';pen.fillText('SAMPLE DOCUMENT',30,100);};
+          const sheet=document.createElement('canvas');sheet.width=480;sheet.height=640;
+          const pen=sheet.getContext('2d');const draw=()=>{pen.fillStyle='white';pen.fillRect(0,0,480,640);pen.fillStyle='navy';pen.font='28px sans-serif';pen.fillText('SAMPLE DOCUMENT',40,330);};
           draw();const stream=sheet.captureStream(10);const tick=setInterval(draw,100);
           window.addEventListener('pagehide',()=>clearInterval(tick),{once:true});return stream;
         };});await phone.goto(link);await phone.locator('#take').click();
+        const viewfinder=phone.locator('.capture-frame video');await viewfinder.waitFor();
+        const geometry=await viewfinder.boundingBox();assert(Math.abs(geometry.width/geometry.height-1.6)<0.015);
         await phone.getByRole('button',{name:'Capture photo'}).click();
+        const preview=phone.locator('#preview[src]');await preview.waitFor();
+        await preview.evaluate(img=>img.decode());
+        assert.deepEqual(await preview.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[480,300]);
+
         await phone.getByRole('button',{name:'Use this photo'}).click();
         await phone.getByText('Photo received.',{exact:false}).waitFor();
         assert.equal(new URL(phone.url()).hash,'');
@@ -229,7 +334,12 @@ try{
     assert.equal(await page.locator('#required-document-checklist li.document-received').count(),2);
     await page.locator('#application-next').click();await page.locator('#official-forms').waitFor();
     assert.equal(documents.size,practice?0:4);
-    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, draft autosave, Back navigation, W-4 and uploads verified.');
+    await page.locator('[data-portal-route="documents"]').click();
+    const checklist=page.locator('#portal-documents');
+    await checklist.getByText('4 documents received.',{exact:true}).waitFor();
+    assert.equal(await checklist.getByRole('link',{name:'Upload direct deposit form'}).count(),0);
+    assert.equal(await checklist.getByRole('link',{name:'View signed form'}).count(),4);
+    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, draft autosave, Back navigation, all four signed forms, landscape camera and document receipts verified.');
   }catch(error){console.error('Fixture diagnostics',errors,calls.slice(-8),await page.locator('#application-message').textContent().catch(()=>''),await page.locator('#session-status').textContent().catch(()=>''));throw error;}finally{await page.close();}
  }
 }finally{await browser.close();}

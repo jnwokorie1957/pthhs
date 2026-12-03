@@ -24,10 +24,11 @@
     await window.CaregiverHome.applications(target,{api:context.api,current:()=>seq===generation,navigate});
   }
   async function home(target, seq) {
-    heading(target,'Welcome to My Primetime',context.actor.existingCaregiver?'Your records and next steps, in one place.':'Your application and next steps, in one place.');
+    heading(target,'Caregiver dashboard',context.actor.existingCaregiver?'View your schedule, openings and personnel records.':'View openings, manage your applications and check your schedule.');
     window.CaregiverHome?.home(target,{api:context.api,actor:context.actor,current:()=>seq===generation,navigate});
     if(context.actor.existingCaregiver) {
       card(target,'Your caregiver profile','Review the information held by the office.',link('View my profile','profile',{},true));
+      window.WorkforceMatching?.notices(target,{api:context.api,current:()=>seq===generation});
       card(target,'Your documents','Access your existing personnel files. No duplicate ID upload is needed.',link('View documents','documents'));return;
     }
     if(context.actor.applicationsEnabled===false) {card(target,'Applications are not open yet','Contact the office for help with the current application process.');target.append(link('Browse opportunities','opportunities'));return;}
@@ -40,7 +41,10 @@
       const body=node('div','');target.append(body);window.WorkforceHha.render(body,data,context.api,'/application/hha-files/',()=>seq===generation);
       // Keep one source of truth; show the requested slice of the existing renderer.
       let inFiles=false;for(const child of [...body.children]){if(child.tagName==='H3'&&child.textContent==='Files from HHAeXchange')inFiles=true;child.hidden=filesOnly?!inFiles:inFiles;}
-      if(!filesOnly)window.WorkforceHhaRecords?.mount(target,{api:context.api,current:()=>seq===generation});
+      if(!filesOnly){
+        window.WorkforceMatching?.preferences(target,{api:context.api,current:()=>seq===generation});
+        window.WorkforceHhaRecords?.mount(target,{api:context.api,current:()=>seq===generation});
+      }
       if(data.profile.fetchedAt)target.append(node('p','Last synchronized: '+new Date(data.profile.fetchedAt).toLocaleString(),'small-note'));return;
     }
     const result=await context.api('/application');if(seq!==generation)return;
@@ -52,17 +56,9 @@
   }
   async function documents(target,seq) {
     if(context.actor.existingCaregiver)return profile(target,seq,true);
-    heading(target,'Documents & forms','View signed forms or finish forms you have not submitted. Signed forms are locked.');
+    heading(target,'Documents & forms','Review your uploads and employment forms.');
     if(context.actor.applicationsEnabled===false){target.append(node('p','Document collection is not open. Please contact the office.'));return;}
-    const results=await Promise.allSettled([context.api('/application/documents'),...['cch','i9','w4','new_hire'].map(k=>context.api('/application/forms/'+k))]);if(seq!==generation)return;
-    const received=results[0].status==='fulfilled'?(results[0].value.receivedKinds||results[0].value.items.map(d=>d.kind)):[];
-    card(target,'Private uploads','Identity, insurance and banking uploads are available to authorized office staff only. You cannot open these files from the caregiver portal.');
-    if(!received.includes('direct_deposit'))card(target,'Direct deposit form','You can securely send a missing direct deposit form to payroll.',link('Upload missing documents','application',{section:'Documents'}));
-    const labels={cch:'DPS CCH acknowledgment',i9:'Form I-9',w4:'Form W-4',new_hire:'Texas new-hire information'};
-    ['cch','i9','w4','new_hire'].forEach((kind,i)=>{const result=results[i+1],record=result.status==='fulfilled'?result.value.form:null;
-      const status=result.status==='rejected'?'Status unavailable':record?.state==='submitted'?'Submitted':record?'Draft saved':'Not started';
-      card(target,labels[kind],status+' · '+(kind==='cch'?'Required before application submission.':kind==='i9'?'Sign after accepting an offer; employer verification is separate.':'Complete during onboarding as directed by the office.'),link(record?.state==='submitted'?'View signed form':'Finish form','application',{section:'Tax & employment forms',form:kind}));
-    });
+    await window.CaregiverHome.documents(target,{api:context.api,current:()=>seq===generation,card,link});
   }
   async function navigate(view,params={},fromHistory=false) {
     if(!context)return;const attempt=++navigationAttempt;try{if(window.WorkforceReview)await window.WorkforceReview.flush();else await window.WorkforceForms?.flush();}
@@ -71,7 +67,11 @@
     if((route==='application')&&(context.actor.existingCaregiver||context.actor.applicationsEnabled===false))route='home';
     window.WorkforceForms?.clear();window.WorkforceHha?.clear();hide();
     if(!fromHistory)set(route,params);document.title=titles[route]+' | Primetime';
-    for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');
+    const boardParent=context.actor.existingCaregiver||context.actor.applicationsEnabled===false?'home':'application';
+    for(const a of document.querySelectorAll('[data-portal-route]')){
+      const current=a.dataset.portalRoute===route?'page':route==='opportunities'&&a.dataset.portalRoute===boardParent?'location':'false';
+      a.setAttribute('aria-current',current);
+    }
     el('portal-account-menu').open=false;el('session-status').textContent='';
     try {
       if(route==='application'){if(params.receipt){const target=el('portal-home');target.hidden=false;heading(target,'Submitted application','Loading…');await window.CaregiverHome.receipt(target,{id:params.receipt,api:context.api,current:()=>seq===generation,navigate});return;}if(!params.applicationId&&!params.section&&!params.form){const target=el('portal-home');target.hidden=false;await applicationList(target,seq);return;}if(window.CaregiverPractice?.active)window.CaregiverPractice.select(params.applicationId||'primary');context.application(undefined,params);return;}
