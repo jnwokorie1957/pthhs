@@ -1,18 +1,18 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: December 2, 2026 UTC
+Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT REPORT VIEW GUARD — DECEMBER 2, 2026 UTC
-Synthetic office/staff report navigation exposed stale selection, paging and
-error races, plus build continuation after leaving a report. A bounded context
-guard is in unmerged PR78; ten failing-before cases now pass, all 24 controller,
-806 root and 1,116 backend tests pass, and TypeScript/assets/performance/audit
-checks pass. GitHub's December 2 Actions/Webhooks incident overlaps absent CI
-runs; one normal quality dispatch is accepted but no run/check success is
-claimed. Require both jobs at the current PR head after recovery before merge
-and main-push scope verification. Production acceptance remains gated by
-January publication and communications approval. No patient/PT link or HHA time
-recovery is established. See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md.
+CURRENT REPORT VIEW GUARD — VERIFIED DECEMBER 3, 2026 UTC
+PR78 is merged as20a7aadf3207679ac6702419edd6fc46e747cfd9. Both quality jobs
+46929514256 pass at reviewed headc09c32d; normal push47132557323 verifies full
+scope at the exact merge and skips all three deployments. The earlier absent-CI
+blocker is cleared for this PR; no repeated dispatch or gate bypass was needed.
+All806 root tests pass after integrating newer upstream article work. Its output
+performance gap was repaired separately in PR79/16ebb91; both quality jobs and
+exact full-scope push47134353864 pass with all deployments skipped. The P1 print
+cleanup remains OPEN. Production/role/source acceptance stays independent.
+See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md and the appended dated
+reconciliation; earlier observations keep their dates.
 
 CURRENT STAGED DATE CORRECTION — DECEMBER 2, 2026 UTC
 PR77/b647299 implements the P1 conservative client-event date correction:
@@ -6077,3 +6077,99 @@ No native HHA or print UI retry, record/file/source write, provider call, import
 communication, grant, clinical/financial decision or runtime deployment occurred.
 Only research/task documents change. January1 2027 Central shared publication
 hold, source interpretation and separate module/role acceptance remain intact.
+
+
+REPORT GUARD RELEASE EVIDENCE AND PUBLIC ENTRY BOUNDARY — DECEMBER 3, 2026 UTC
+Actual execution is December3; this continues the delayed December2 19:45 UTC
+research heartbeat. Required handoff/DEV/OWNER records were read first. Upstream
+public article, author and authorized publication-date changes were preserved;
+no service claim, source status or owner policy decision was invented.
+
+Implementation evidence reconciled:
+- PR78 applicationd730642 plus evidencec09c32d had both normal quality jobs
+  successful in run46929514256. These are actual job results, not dispatch204.
+  Merge20a7aad retains all ten concurrently changed public-source/output files
+  byte-for-byte from preceding maind09823b and retains the appended print study.
+- Normal push47132557323, scopejob144345908297 verifies full scope at exact
+ 20a7aadf3207679ac6702419edd6fc46e747cfd9; backend, Hosting and analytics all
+  skip under the January1 2027 Central shared-publication hold. No control file,
+  named incident, runner, dependency or API grant changed.
+- All806 root tests/47 discovered files pass on that merged source. Direct
+  performance verification found eight intermediate-logo attribute findings on
+  the two new public article pages; it was not a report-controller regression.
+  Do not carry forward the earlier blanket performance pass to that candidate.
+- PR79/16ebb91e0db6862a4f26ffe83ad013a377d1ac46 completes the existing canonical
+  output sequence for those two pages and refreshes the generated register.
+  Approved text, bylines/dates, canonicals and JSON-LD are retained. All871 prior
+  occurrence classifications/rationales/contexts remain; nine new occurrences
+  use unchanged rules. Twenty-two private artifact hashes remain identical.
+  All28 article tests and normal metadata/sitemap/navigation/accessibility/
+  performance/insurance/Batch A/B/frontend checks pass. Both quality jobs in
+ 47133985552 pass. Push47134353864/scopejob144352269990 verifies full scope at
+  exact16ebb91 and skips all three deployment jobs. This is repository output
+  repair, not a new content, service, policy or publication decision.
+
+Primary-source comparison checked December3:
+R90's HHA Forms page was reread: office/visit-type configuration, saved/printed
+output and submitted/reviewed/completed clinical states remain distinct. It
+supplies no tenant, PT, patient-sharing, source API or Primetime authority.
+https://knowledge.hhaexchange.com/enterprise/Content/Documentation/Clinical/Clinical-N-HHAX-Forms-Basic.htm
+The existing print-copy P1 is unchanged in merged code. Its December2 synthetic
+probe remains dated defect evidence; no unchanged probe suite was rerun or fix
+claimed. Next developer action is still bounded cleanup before print/on errors
+and context invalidation, with old-event/new-copy and both-portal regressions.
+
+Observed delivery and UI limits, not broad production acceptance:
+At15:04UTC Primetime returns200/no-cache/page+headernoindex; anonymous session
+returns401/no-store/noindex. The served shell has no communications.js reference
+and that asset is404, so the private module and report guard remain unpublished.
+The two public article URLs return200 with correct canonicals/titles. The license
+article exactly matches the earlier intermediate HTML; grocery-help matches
+neither the reviewed intermediate nor repaired candidate bytes. Neither equals
+PR79's final output. Retain these precise observations; do not infer that all
+public routes are frozen, every page is stale or the repaired output deployed.
+The recorded push jobs did not publish either repair.
+
+Supported Computer Use state capture on December3 returns one Chrome/window and
+one address control, but the active Primetime URL is not verified. No browser
+input, authentication or HHA record read was attempted. Temporary observations
+were discarded; this does not diagnose a current sign-in or source failure.
+The earlier HHA tenant observations remain historical. OriginalOctober24 remains
+resolved by the October31 reread; no new time/history/unit recovery is claimed.
+
+Role experience, priorities and shared references:
+Patient/representative: public educational articles and contact links are not a
+patient calendar, service commitment or released document. Future authenticated
+links still require current patient membership and exact shared request/document
+instance/version; an office report read grant is not a patient-sharing grant.
+PT/staff: source-assigned caseload/encounter and document read/edit/review/sign/
+print authority remain independently required. Vendor skilled-form capability
+or a public provider-lookup guide does not activate a Primetime clinical service.
+Office manager: the merged report guard improves selection/paging continuity,
+not care-event effectiveness, clinical completion, authorization/EVV review or
+billing readiness. Keep local report identity/period/date-basis/coverage separate
+from exact office/patient/source-visit/case/document references and source receipt.
+Admin/public: retain secure entry and existing noindex/session protections;
+public article navigation confers no private record or clinical authority.
+
+Current acceptance/dependencies and next owner action:
+P1 print cleanup is developer-ready and not blocked by a new operational policy.
+After permitted shared publication and communications approval, verify exact
+served guard and synthetic selection/Back/paging/current-versus-old error/session
+cases. The later P2 bridge still needs exact actor/patient/assignment/form/version/
+action/sharing/retention examples; wrong-context and revoked access must deny.
+Reuse that existing owner review for print/export/local-copy handling; no urgent
+new grant, deadline, real print, source edit or repeated EVV policy decision.
+No communication, provider call, real report build, clinical/financial decision,
+HHA write, permission expansion or private data import occurred. Both completed
+software changes remain staged, and authenticated role/source acceptance stays
+open. No backend/Hosting/analytics deployment was performed in this continuation.
+
+Evidence:
+https://github.com/jnwokorie1957/pthhs/pull/78
+https://github.com/jnwokorie1957/pthhs/actions/runs/46929514256
+https://github.com/jnwokorie1957/pthhs/actions/runs/47132557323
+https://github.com/jnwokorie1957/pthhs/pull/79
+https://github.com/jnwokorie1957/pthhs/actions/runs/47133985552
+https://github.com/jnwokorie1957/pthhs/actions/runs/47134353864
+docs/seo/ARTICLE_OUTPUT_2026-12-03.md

@@ -1,19 +1,17 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] Weekly report navigation context guard implemented in unmerged PR78:
-  superseded
-  list/detail/page reads and failures cannot replace the current report view.
-  Leaving a build stops subsequent page requests while already submitted work
-  may finish. Ten regressions fail before; all 24 controller and 806 root tests
-  pass, along with TypeScript, 1,116 backend tests and assets/performance/audit.
-  GitHub's December 2 Actions/Webhooks incident overlaps absent CI runs; one
-  quality dispatch was accepted, not completed. No deployment or real report
-  action is claimed.
+- [x] PR78 report-context guard merged as staged `20a7aad`. Both quality jobs
+  in run46929514256 pass at reviewed c09c32d; main push47132557323 verifies
+  exact full scope and skips all deployments. Newer article/source changes and
+  print research are preserved. All806 root tests pass on the merged source.
   [Scope and acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
-- [ ] After GitHub recovery, inspect queued PR78/manual quality runs, verify
-  both quality jobs against the current PR head, investigate failures before
-  retrying, then perform normal merge/main-push scope verification. Keep the
-  January publication hold; local passes and dispatch acceptance are not CI.
+- [x] PR79 repairs the new article outputs separately as staged `16ebb91`.
+  Eight performance findings are resolved by the existing canonical sequence;
+  28 article tests and normal output verifiers pass. All871 prior register
+  classifications/rationales/contexts and all22 private artifact hashes remain.
+  Both quality jobs47133985552 and full-scope push47134353864 pass; all deploys
+  skip. Approved content/author/dates and release controls are preserved.
+  [Evidence and publication limits](../seo/ARTICLE_OUTPUT_2026-12-03.md).
 - [ ] After permitted publication and communications access approval, verify
   exact served report controller and synthetic selection/Back/paging/error/
   session-clear cases. Retain report-date provenance and independent source,
@@ -2292,7 +2290,8 @@ October 1 usability review: owner read preferences now support text filtering, s
   passing-after cases in both controllers and native synthetic acceptance after
   permitted publication. No source API/grant/owner policy change is required.
   [Dated source, primary guidance and acceptance](ROLE_WORKFLOW_RESEARCH.txt).
-- [ ] Preserve PR78 and concurrent research while implementing the print fix;
-  require both normal quality jobs against the exact final PR head after GitHub
-  recovery and normal main-push scope verification. A dispatch204 is not CI.
+- [ ] Preserve merged PR78, PR79 and concurrent research while implementing the
+  print fix; require both normal quality jobs against its final PR head and
+  normal exact-source main-push scope verification. Earlier PR78 CI is now
+  verified; it does not validate a future print fix.
   Keep January1 publication/module gates and print/export role contracts open.

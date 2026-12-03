@@ -35,3 +35,21 @@ Normal PR quality and main-push scope evidence remain required. The January 1,
 2027 America/Chicago publication hold and separate private-module acceptance
 remain intact. Regenerated files and green checks do not establish production
 delivery. This repair makes no patient/PT/source-record or HHA-time connection.
+
+
+## Staged release evidence
+
+[PR79](https://github.com/jnwokorie1957/pthhs/pull/79) is merged as
+`16ebb91e0db6862a4f26ffe83ad013a377d1ac46`. Both
+[quality jobs47133985552](https://github.com/jnwokorie1957/pthhs/actions/runs/47133985552)
+pass at head `72613a8b66e9caacc52e515616a222e9dcde4b6e`. The normal
+[main push47134353864](https://github.com/jnwokorie1957/pthhs/actions/runs/47134353864)
+verifies full scope at the exact merge and skips backend, Hosting and analytics.
+No publication was performed by this repair.
+
+At15:04 UTC both public article URLs return200 with their expected titles and
+canonicals. The license page exactly matches the intermediate prior source;
+the grocery page matches neither that prior nor this repaired candidate's bytes.
+Neither matches this repair. These are bounded delivery observations, not an
+assumption that every route is frozen or a new publication/whole-site receipt.
+Use the permitted release workflow before claiming delivery of this output.

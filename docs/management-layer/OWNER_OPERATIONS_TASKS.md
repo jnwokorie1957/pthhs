@@ -19,8 +19,9 @@
   selection, Back during paging, current versus old errors and sign-out clearing.
   The staged view guard establishes no source-record or clinical/financial
   acceptance and does not authorize a real build or send.
-  PR78 is unmerged pending normal quality checks during GitHub's December 2
-  Actions incident; no immediate owner policy decision is required.
+  PR78 is merged with both normal quality jobs and exact scope verified
+  December3; all deployment jobs skipped. Print cleanup and native acceptance
+  remain open. No immediate new owner policy decision is required.
   [Implementation and remaining acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
 
 - [ ] For the new communications operator workflows, map the already approved

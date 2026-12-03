@@ -43,10 +43,10 @@ test reports. Build continuation is covered synthetically; this work does not
 authorize a real report build. Patient/PT/source-record connections, HHA time
 recovery and clinical/financial interpretation remain separate dependencies.
 
-## Review and external CI blocker
+## December 2 review and external CI blocker (historical)
 
 [PR78](https://github.com/jnwokorie1957/pthhs/pull/78) contains the implementation
-at `d73064272203cd2fb318c9fd54908ffc03926251` plus this evidence update. The PR is
+at `d73064272203cd2fb318c9fd54908ffc03926251` plus this evidence update. At that checkpoint the PR was
 unmerged. At 16:38 UTC no pull-request or manual quality run had registered for
 that application source. A single normal `quality.yml` dispatch was accepted
 with HTTP 204 at 16:37 UTC for the verified branch; no release workflow was
@@ -75,3 +75,29 @@ no-cache; the unauthenticated session endpoint is 401 with no-store/noindex.
 The served shell has no communications.js reference and that asset is 404.
 This is an unpublished module, not a broken referenced production asset or
 production acceptance. The January hold remains unchanged.
+
+
+## December 3 staged merge evidence
+
+[PR78](https://github.com/jnwokorie1957/pthhs/pull/78) is merged as
+`20a7aadf3207679ac6702419edd6fc46e747cfd9`. Both jobs in the delayed normal
+[quality run46929514256](https://github.com/jnwokorie1957/pthhs/actions/runs/46929514256)
+pass at final head `c09c32d01ae0a5ae9316cb1a2a3e102635ab05d6`. No further
+manual dispatch was needed. The [main push47132557323](https://github.com/jnwokorie1957/pthhs/actions/runs/47132557323)
+verifies full scope at the exact merge; all three deployments skip under the
+publication hold. The earlier absent-CI blocker is cleared for this PR.
+
+All806 root tests pass after integrating newer public article/source work, with
+all ten concurrent changed files and the print study preserved. Direct output
+verification then found a separate eight-attribute performance gap in the new
+articles; [PR79](https://github.com/jnwokorie1957/pthhs/pull/79) repairs their
+canonical output and register. It passes normal CI/scope with all deploys skipped.
+The report guard and 22 private artifacts remain unchanged by that repair.
+
+December3 15:04 UTC public checks retain Primetime noindex/cache/session
+protections; its shell does not reference communications.js and the asset is404.
+This confirms the module remains unpublished, not authenticated acceptance.
+The separate temporary-print-copy defect remains open. After permitted
+publication/module approval, verify exact served source and approved synthetic
+role/read cases. No HHA/provider action, real build/send, source record or stored
+report history changed during this reconciliation.
