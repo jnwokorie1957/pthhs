@@ -2,13 +2,14 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT MEMBER-TO-FORM PREPARATION — DECEMBER 3, 2026 UTC (LOCAL)
+CURRENT MEMBER-TO-FORM PREPARATION — DECEMBER 3, 2026 UTC (STAGED PR83)
 The existing member profile-to-local-forms handoff now keeps the latest client
 selection through delayed setup, direct choices and manual drafts. Stale failures
 are discarded and current failures remain visible. Nine baseline failures;
 all52 focused cases pass on editable/generated scripts, with844 root tests and
-assets/performance/audit. Normal PR/scope and production acceptance remain pending.
-This does not implement
+assets/performance/audit. Both normal quality jobs47184282070 and exact full-scope
+push47184629801 pass at merge45bae70; all deployments skip. Post-push served scripts
+differ from the fix; production/native acceptance remains pending. This does not implement
 the proposed clinical/document-family bridge or broaden patient/PT access.
 See docs/workforce/MEMBER_FORM_HANDOFF_2026-12-03.md and the appended receipt.
 
@@ -6449,9 +6450,16 @@ no-body assertion was corrected after observing that documented read-only route.
 These are software checks, not tenant/source/clinical or real-document acceptance.
 Generated versions: field-visits6fd71ee09e43, form-workflow8748d5dd0e41.
 
-Current status: locally implemented; all844 root/47files, deterministic assets,
-unchanged performance and audit pass. Both normal PR quality jobs, merge and
-exact main-push scope remain pending. Shared
+Current status: merged in staged PR83/45bae701ab966af26b2f7eab0dd907236691ab4a;
+all844 root/47files, deterministic assets, unchanged performance and audit pass.
+Both quality jobs47184282070 pass at reviewed41f642aff2b97dd578da30e7a6496610c09b2731.
+Normal push47184629801/scopejob144533058352 verifies full/exact source; backend,
+Hosting and analytics allskip. Isolated control proof02015a7/run46225743350 was
+rechecked before runtime edits. At19:25UTC afterpush, workforce alias200 resolves
+to/workforce with no-store/page+headernoindex. Referenced scripts200 match neither
+the fix nor its source basis; this does not establish delivery. Primetime200/
+no-cache/noindex andsession401/no-store/noindex pass. No native/tenant acceptance.
+Shared
 January1 2027 Central and forms-module controls remain; no deployment is claimed.
 After permitted publication and normal URL-verifiable authorized access, verify
 exact served scripts and approved fictional delayed profile/member, direct/manual
@@ -6466,3 +6474,6 @@ with no urgent new policy decision. Normal browser-policy stop was not retried.
 No real source mutation, source-time comparison, provider operation, message,
 financial/clinical decision or broader access. OriginalOctober24 staysresolvedOct31.
 docs/workforce/MEMBER_FORM_HANDOFF_2026-12-03.md
+https://github.com/jnwokorie1957/pthhs/pull/83
+https://github.com/jnwokorie1957/pthhs/actions/runs/47184282070
+https://github.com/jnwokorie1957/pthhs/actions/runs/47184629801

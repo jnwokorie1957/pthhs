@@ -1,11 +1,13 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] December 3 member-profile-to-form preparation guard implemented locally:
+- [x] December 3 member-profile-to-form preparation guard merged in staged PR83:
   delayed earlier handoffs cannot replace a newer profile member, direct client
   choice or manual draft; only the current same-office setup reports a failure.
   Nine baseline failures; all52 focused cases pass on editable/generated scripts.
-  All844 root/47files and assets/performance/audit pass. Normal PR quality,
-  merge/scope and production receipts remain pending.
+  All844 root/47files and assets/performance/audit pass. Both quality jobs
+  47184282070 and exact full-scope main push47184629801 pass at merge45bae70;
+  all deployments skip. Post-push served scripts differ from this fix and its
+  source basis; private boundaries pass. Production/native acceptance is pending.
   [Implementation and acceptance](../workforce/MEMBER_FORM_HANDOFF_2026-12-03.md).
 - [ ] After permitted publication/forms-module approval and restored normal
   URL-verifiable access, verify exact served scripts and fictional delayed
