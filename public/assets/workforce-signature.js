@@ -143,6 +143,7 @@
     remember.type = 'checkbox'; remember.checked = true; rememberLabel.className = 'signature-remember'; rememberLabel.prepend(remember);
     const normalized = name => name.trim().replace(/\s+/g,' ').toLowerCase();
     const apply = button('Use this signature',async () => {
+      if (picker.hidden || apply.matches(':disabled')) return;
       const seq = ++operation;
       try {
         const name = ui.getName(), expected = options.signerName?.() || options.name || '';
@@ -165,6 +166,33 @@
       }
     });
     apply.className = 'btn-primary';
+    // Mobile browsers can suppress the click immediately following a pen stroke.
+    // Handle a deliberate finger tap here, leaving pointer drawing and form consent separate.
+    let tapStart = null;
+    apply.addEventListener('touchstart', event => {
+      const touch = event.touches[0];
+      tapStart = event.touches.length === 1 && !event.defaultPrevented && !apply.matches(':disabled')
+        ? {id: touch.identifier, x: touch.clientX, y: touch.clientY} : null;
+    }, {passive: true});
+    function withinTap(touch) {
+      return tapStart && touch.identifier === tapStart.id
+        && Math.hypot(touch.clientX - tapStart.x, touch.clientY - tapStart.y) <= 10;
+    }
+    apply.addEventListener('touchmove', event => {
+      if (event.touches.length !== 1 || !withinTap(event.touches[0])) tapStart = null;
+    }, {passive: true});
+    apply.addEventListener('touchcancel', () => { tapStart = null; });
+    apply.addEventListener('touchend', event => {
+      const touch = event.changedTouches[0];
+      const tapped = event.touches.length === 0 && withinTap(touch);
+      tapStart = null;
+      if (!event.cancelable || event.defaultPrevented) return;
+      event.preventDefault(); // Suppress the browser's subsequent compatibility click.
+      if (!tapped || picker.hidden || !apply.isConnected || apply.matches(':disabled')
+        || !apply.contains(document.elementFromPoint(touch.clientX,touch.clientY))) return;
+      apply.focus({preventScroll:true});
+      apply.click();
+    }, {passive: false});
     const forget = button('Forget saved signature', async () => {
       try { operation++; await savedVault?.forget(); remember.checked = false; render({style:'cursive'},options.name); invalidate(); feedback.textContent = 'Saved signature removed from this browser.'; }
       catch { errorText.hidden = false; errorText.textContent = 'Could not remove the saved signature. Please try again.'; }

@@ -28,9 +28,20 @@ async function asset(route,pathname){
   if(!assets.has(key))assets.set(key,(async()=>{const response=await fetch(hosted+key);assert(response.ok,'Unavailable public asset '+pathname);return {contentType:response.headers.get('content-type'),body:Buffer.from(await response.arrayBuffer())};})());
   return route.fulfill(await assets.get(key));
 }
+async function touchPath(cdp, target, path, end='touchEnd') {
+  await target.scrollIntoViewIfNeeded();
+  const bounds=await target.boundingBox();
+  for (const [index,[x,y]] of path.entries()) {
+    await cdp.send('Input.dispatchTouchEvent',{
+      type:index?'touchMove':'touchStart',
+      touchPoints:[{id:1,x:bounds.x+x*bounds.width,y:bounds.y+y*bounds.height}],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]});
+}
 try{
  for(const practice of [false,true]){
-  const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:practice,isMobile:practice}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
   const received=new Set(),documents=new Set(),signedForms=new Map(); let slowSave,releaseSave,failSave=false,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
   let session;
@@ -202,13 +213,32 @@ try{
         if(style==='cursive'){
           const input=picker.locator('.signature-name-input');await input.fill('Another Name');await picker.getByRole('button',{name:'Use this signature',exact:true}).click();
           await picker.locator('[role=alert]:visible').waitFor();await input.fill('Sample Revised');
+        }else if(practice){
+          const apply=picker.getByRole('button',{name:'Use this signature',exact:true});
+          await apply.evaluate(button=>{
+            button.dataset.testClickCount='0';
+            button.addEventListener('click',()=>{button.dataset.testClickCount=String(Number(button.dataset.testClickCount)+1);});
+          });
+          const cdp=await page.context().newCDPSession(page);
+          try {
+            await touchPath(cdp,apply,[[.5,.5]],'touchCancel');
+            await touchPath(cdp,apply,[[.2,.5],[.8,.5],[.2,.5]]);
+            assert.equal(await apply.getAttribute('data-test-click-count'),'0');
+            await touchPath(cdp,picker.locator('canvas.signature-pad'),[[.12,.65],[.32,.22],[.72,.67]]);
+            await apply.tap();
+            assert.equal(await page.locator('dialog.signature-picker button[data-test-click-count]').getAttribute('data-test-click-count'),'1');
+          } finally { await cdp.detach(); }
         }else{
           const pad=picker.locator('canvas.signature-pad');await pad.scrollIntoViewIfNeeded();const bounds=await pad.boundingBox();
           await page.mouse.move(bounds.x+bounds.width*.12,bounds.y+bounds.height*.65);await page.mouse.down();
           await page.mouse.move(bounds.x+bounds.width*.32,bounds.y+bounds.height*.22,{steps:6});
           await page.mouse.move(bounds.x+bounds.width*.72,bounds.y+bounds.height*.67,{steps:9});await page.mouse.up();
         }
-        await picker.getByRole('button',{name:'Use this signature',exact:true}).click();
+        if(style!=='drawn'||!practice){
+          const apply=picker.getByRole('button',{name:'Use this signature',exact:true});
+          if(style==='cursive'&&!practice)await apply.press('Enter');
+          else await apply.click();
+        }
         await picker.waitFor({state:'hidden'});
         assert.equal(await line.evaluate(el=>el.value),'Sample Revised');
         await line.locator(style==='cursive'?'.signature-cursive':'canvas.signature-applied-drawing').waitFor();
