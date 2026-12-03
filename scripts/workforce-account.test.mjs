@@ -11,7 +11,7 @@ function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false
  auth.verifyPasswordResetCode=async()=>{if(invalidCode)throw Error();calls.push('verify-code');return 'test@example.invalid';};auth.confirmPasswordReset=async(code,password)=>calls.push(['confirm-reset',code,password]);
  auth.isSignInWithEmailLink=url=>new URL(url).searchParams.get('mode')==='signIn';
  auth.sendSignInLinkToEmail=async(email,settings)=>calls.push(['send-link',email,settings]);
- auth.signInWithEmailLink=async(email,link)=>{calls.push(['complete-link',email,link]);if(invalidCode)throw Error('invalid link');return {user:verified};};
+ auth.signInWithEmailLink=async(email,link)=>{calls.push(['complete-link',email,link]);if(invalidCode)throw Object.assign(Error('invalid link'), {code:'auth/invalid-action-code'});return {user:verified};};
  auth.signInWithPhoneNumber=async(number,verifier)=>{calls.push(['send-sms',number]);return {confirm:async code=>{calls.push(['sms-code',code]);return {user:verified};}};};
  const board={clear:()=>calls.push('clear'),open:async()=>calls.push('board')};
  auth.signInWithPopup=async provider=>calls.push(['provider',provider.providerId]);let nextNode=0;
@@ -37,7 +37,7 @@ test('email link confirmation requires an entered email, removes the action URL,
 });
 test('invalid or reused email links keep private content closed and offer recovery',async()=>{
  const s=setup({search:'?mode=signIn&oobCode=expired',invalidCode:true});await s.start();s.node('workforce-email').value='test@example.invalid';await s.submit();
- assert.ok(!s.calls.includes('portal'));assert.match(s.node('session-status').textContent,/request a new link/);await s.node('account-back').onclick();await s.submit();assert.ok(s.calls.some(c=>Array.isArray(c)&&c[0]==='send-link'));
+ assert.ok(!s.calls.includes('portal'));assert.match(s.node('session-status').textContent,/request a new link/);assert.equal(s.node('workforce-email').value,'test@example.invalid');await s.submit();assert.ok(s.calls.some(c=>Array.isArray(c)&&c[0]==='send-link'));
 });
 test('closed portal still denies nonapproved users after they authenticate',async()=>{
  const s=setup({enabled:false,portalClosed:true,earlyAccess:true});await s.start();assert.equal(s.node('workforce-login').hidden,true);assert.equal(s.node('account-early').hidden,false);

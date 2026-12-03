@@ -89,6 +89,18 @@
       byId('caregiver-summary').scrollIntoView({block:'start'});
     }
     const failure=error=>error.code==='auth/too-many-requests'?'Too many attempts. Please wait before trying again.':error.code==='auth/network-request-failed'?'Unable to connect. Check your connection and try again.':error.code==='auth/operation-not-allowed'?'Account access is not open yet. Please contact the office.':mode==='create'?'Unable to create the account. Check your entries, or try signing in or resetting your password.':'Unable to sign in. Check your email and password, or use Forgot password.';
+    function emailLinkFailure(error) {
+      if (error.code === 'auth/network-request-failed') return 'Connection interrupted. Check your connection and try confirming again.';
+      if (error.code === 'auth/too-many-requests') return 'Too many attempts. Wait a few minutes and try again.';
+      if (error.code === 'auth/invalid-email') return 'Enter the email address where you received this link.';
+      if (['auth/expired-action-code', 'auth/invalid-action-code', 'auth/invalid-credential'].includes(error.code)) {
+        const address = byId('workforce-email').value.trim();
+        screen('email');
+        byId('workforce-email').value = address;
+        return 'This link could not be verified for that address. Check the address and request a new link below, or choose another sign-in method.';
+      }
+      return 'Email sign-in could not finish. Try again or return to sign in to request a new link.';
+    }
     async function reset(email){try{await auth.sendPasswordResetEmail(email,{url:location.origin+'/caregiver'});}catch(error){if(!['auth/user-not-found','auth/invalid-email'].includes(error.code))throw error;}message('If an account uses this email, a password reset link has been sent. Check your inbox, Spam or Junk folder. Use the link to choose your password.');}
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||!auth||!canSignIn()||providerOnly&&mode!=='newpassword'||mode==='existing'&&!existingReady||!form.reportValidity())return;
@@ -125,7 +137,7 @@
           const result=await auth.createUserWithEmailAndPassword(email,password);passwords();await result.user.updateProfile({displayName:[byId("account-first-name").value.trim(),byId("account-last-name").value.trim()].join(" ")});
           try{await result.user.sendEmailVerification({url:location.origin+'/caregiver'});}catch{message('Your account was created, but the verification email could not be sent. Select Resend verification email to try again.');}
         }else{await auth.signInWithEmailAndPassword(email,password);passwords();}
-      }catch(error){if(['phone','linkphone'].includes(mode)){const number=byId('account-phone-number').value;screen(mode);byId('account-phone-number').value=number;}message(['phone','linkphone','phonecode'].includes(mode)?phoneFailure(error):mode==='emaillink'?'Unable to use this link. Check that the email matches, or return to sign in to request a new link.':mode==='email'||mode==='existing'?'Unable to send a sign-in link. Check your email address and try again in a moment.':mode==='newpassword'?'Unable to update the password. The link may have expired. Request a new reset link.':failure(error));passwords();}
+      }catch(error){if(['phone','linkphone'].includes(mode)){const number=byId('account-phone-number').value;screen(mode);byId('account-phone-number').value=number;}message(['phone','linkphone','phonecode'].includes(mode)?phoneFailure(error):mode==='emaillink'?emailLinkFailure(error):mode==='email'||mode==='existing'?'Unable to send a sign-in link. Check your email address and try again in a moment.':mode==='newpassword'?'Unable to update the password. The link may have expired. Request a new reset link.':failure(error));passwords();}
       finally{busy=false;byId('workforce-login-button').disabled=!canSignIn();}
     });
     byId('account-early').onclick=()=>{if(!earlyAvailable)return;earlySignIn=true;screen('email');message('Sign in with your approved account. Other accounts remain closed until January 1, 2027.');};
