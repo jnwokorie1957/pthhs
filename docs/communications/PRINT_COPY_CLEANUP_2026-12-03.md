@@ -24,7 +24,7 @@ Validation on December 3:
 
 - Twenty assertions fail against the baseline controllers using the final
   fixture model. All 48 controller tests pass after the fix: 24 new print cases
-  across editable/generated controllers and both actual portal API adapters,
+  across editable/generated controllers and both portal host branches with mocked API adapters,
   plus 24 preserved report/contact/date cases.
 - New cases cover blocking/deferred/throwing print, both portal sign-outs,
   view/mode/office changes, retained report date labels and letter contents,
@@ -52,3 +52,29 @@ browser. The preceding access attempt ended at Computer Use's browser-URL policy
 stop; no retry, bypass or native acceptance is claimed by this implementation.
 Existing owner print/export/local-copy sharing examples remain pending; no
 immediate new policy decision or real patient print is requested.
+
+
+## Staged merge and publication evidence
+
+[PR80](https://github.com/jnwokorie1957/pthhs/pull/80) is merged as
+`b38fbd66c81cb45e9f400a252d508728cd932fd4`. Both jobs in normal
+[quality run47137542192](https://github.com/jnwokorie1957/pthhs/actions/runs/47137542192)
+pass at reviewed head `52e2d9ebd853600a7d9f73089b81cf6d57945e02`. The normal
+[main push47137844377](https://github.com/jnwokorie1957/pthhs/actions/runs/47137844377)
+verifies full scope at the exact merged source. Backend, Hosting and analytics
+jobs all skip under the shared publication hold. No release controls changed.
+
+Public delivery checked after that push at15:23:43 UTC on December3: Primetime
+returns200 with no-cache and page/header noindex; anonymous session returns401
+with no-store/noindex. The served shell has no communications.js reference and
+that asset is404. This confirms the module remains unpublished; no production
+print acceptance is claimed. The observed missing asset is not referenced by
+the served shell. Both entries in Git use version `79482bcba561`.
+
+The documented P1 software correction is complete in staged source. Native
+fictional print/close/failure, view/session/mode/office changes and exact served
+version still need acceptance after permitted publication/module approval and
+normal URL verification. Owner P2 patient/representative, PT assignment and
+exact document/version/action sharing/retention examples remain pending.
+No real print, file export, source record, HHA/provider call, grant, message or
+clinical/financial decision was performed during implementation.

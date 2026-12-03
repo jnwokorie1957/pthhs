@@ -1,11 +1,11 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] Temporary report/letter print cleanup implemented locally: cleanup is
-  registered before print, failures retain their error while clearing text,
-  and existing session/view/mode/office invalidation removes the copy/listener.
-  Older cleanup callbacks cannot remove newer copies. Twenty before-fix
-  failures; all48 controller/830 root cases, assets/performance/audit pass.
-  Normal PR/merge/scope evidence is pending; native printing is not accepted.
+- [x] PR80 temporary print cleanup merged as staged `b38fbd6`. Cleanup is
+  registered before print and handles errors/session/view/mode/office changes;
+  old callbacks cannot remove newer copies. Twenty before-fix failures;
+  all48 controller/830 root cases and assets/performance/audit pass. Both
+  quality jobs47137542192 and exact full-scope push47137844377 pass; all
+  deployment jobs skip. No native/tenant acceptance or real print is claimed.
   [Scope and acceptance](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
 - [ ] After permitted publication/module approval and restored normal browser
   URL verification, validate exact served print controller with fictional
@@ -2291,13 +2291,11 @@ October 1 usability review: owner read preferences now support text filtering, s
 
 ## December 2 research — temporary print-copy lifecycle
 
-- [x] **P1 print-copy software correction:** implemented locally with 24 new
-  both-host/editable/generated print tests, twenty failing-before cases and
-  all48 controller/830 root tests passing. Normal PR/merge/scope and native
-  synthetic acceptance remain pending; no real print, source read or grant.
+- [x] **P1 print-copy software correction:** PR80/`b38fbd6` passes normal
+  quality and exact full-scope verification with all deployments skipped.
+  Twenty regressions fail before; all48 controller/830 root tests pass after.
+  Native/role/sharing acceptance remains pending; no real print or source call.
   [Implementation and limits](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
-- [ ] Preserve merged PR78, PR79 and concurrent research while implementing the
-  print fix; require both normal quality jobs against its final PR head and
-  normal exact-source main-push scope verification. Earlier PR78 CI is now
-  verified; it does not validate a future print fix.
-  Keep January1 publication/module gates and print/export role contracts open.
+- [x] Preserve merged PR78, PR79 and cumulative research through PR80; both
+  final-head quality jobs and normal exact-source main-push scope are verified.
+  January1 publication/module gates and P2 print/export contracts remain open.

@@ -3,14 +3,15 @@ Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
 CURRENT PRINT-COPY SOFTWARE CORRECTION — DECEMBER 3, 2026 UTC
-The documented root-level print-copy defect is corrected locally. Cleanup is
-registered before print and handles errors/session/view/mode/office changes;
-older cleanup callbacks retain ownership of only their original nodes/listeners.
-Twenty regressions fail before; all48 controller/830 root tests and unchanged
-asset/performance/audit checks pass. Normal PR/merge/scope evidence is pending;
-no native/tenant acceptance, real print or source/clinical permission is claimed.
-See docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md. Existing P2 print/export
-sharing/retention examples and January/module/native-browser gates remain.
+PR80 is merged asb38fbd66c81cb45e9f400a252d508728cd932fd4. Cleanup is registered
+before print and handles errors/session/view/mode/office changes; older cleanup
+callbacks cannot remove newer copies. Twenty regressions fail before; all48
+controller/830 root tests and assets/performance/audit pass. Both normal quality
+jobs47137542192 pass at52e2d9e; exact full-scope push47137844377 passes with all
+three deployments skipped. Source version79482bcba561 remains unpublished.
+The P1 software task is complete in staged source; native and P2 document/action
+sharing/retention acceptance remain open. No real print, source call or grant.
+See docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md.
 
 CURRENT REPORT VIEW GUARD — VERIFIED DECEMBER 3, 2026 UTC
 PR78 is merged as20a7aadf3207679ac6702419edd6fc46e747cfd9. Both quality jobs
@@ -19,8 +20,8 @@ scope at the exact merge and skips all three deployments. The earlier absent-CI
 blocker is cleared for this PR; no repeated dispatch or gate bypass was needed.
 All806 root tests pass after integrating newer upstream article work. Its output
 performance gap was repaired separately in PR79/16ebb91; both quality jobs and
-exact full-scope push47134353864 pass with all deployments skipped. The print correction has local software verification; normal release/native
-acceptance remains pending. Production/role/source acceptance stays independent.
+exact full-scope push47134353864 pass with all deployments skipped. The print correction is now merged in PR80; native printing remains pending.
+Production/role/source acceptance stays independent.
 See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md and the appended dated
 reconciliation; earlier observations keep their dates.
 
@@ -6183,3 +6184,68 @@ https://github.com/jnwokorie1957/pthhs/pull/79
 https://github.com/jnwokorie1957/pthhs/actions/runs/47133985552
 https://github.com/jnwokorie1957/pthhs/actions/runs/47134353864
 docs/seo/ARTICLE_OUTPUT_2026-12-03.md
+
+
+IMPLEMENTED PRINT-COPY CLEANUP — DECEMBER 3, 2026 UTC
+This implements the bounded software task from the December2 print-copy study;
+its earlier synthetic defect observations remain dated rather than rewritten.
+PR80/b38fbd66c81cb45e9f400a252d508728cd932fd4 retains PR78 report context,
+PR79 public outputs and cumulative task/research evidence from3e44957.
+
+The communications helper owns a cleanup callback for its temporary print node.
+It installs afterprint before invoking print, removes its node/listener on the
+event, and cleans up/rethrows a print error for the existing status handler.
+Existing invalidation now clears that copy on session/view/mode/office changes.
+A deferred print keeps its authorized text until event/invalidation, and an old
+cleanup callback can only remove its original node/listener, not the new copy.
+This does not recall OS print previews, saved/downloaded files or paper output.
+
+Twenty tests fail against baseline controllers using the final fixture model.
+All48 controller cases pass after: 24 new print cases across editable/generated
+controllers and both staff/Primetime host branches with mocked APIs, plus24
+existing report/contact/date cases. Cases cover blocking/deferred/throw models,
+both sign-outs, view/mode/office changes, current errors, report observation labels,
+letter content, listeners and older callbacks. A Primetime Demo switch makes no
+office read. New print scenarios are GET-only with fictional in-memory records;
+existing report-build tests retain their explicit narrow mock exception. No
+real printer, PDF export, HHA/provider read or message is used. These verify
+software lifecycle, not native browser capture timing or clinical authority.
+
+All830 root tests in47 discovered files pass. Primetime asset and unchanged
+performance limits pass; both Git portal entries reference version79482bcba561.
+Normal quality47137542192 has both jobs successful at final head52e2d9e. Normal
+push47137844377/scopejob144364761046 verifies full scope at exact mergeb38fbd6;
+backend, Hosting and analytics all skip under January1 2027 Central publication.
+Isolated control proof46225743350/02015a7 was rechecked before runtime edits.
+No backend, dependency, source mapping, API path, permission, release control,
+runner, stored record, public article or sending setting changed.
+
+After-push public15:23:43UTC verification preserves Primetime200/no-cache/page+
+headernoindex and anonymous session401/no-store/noindex. Its delivered shell
+references no communications.js and that asset is404: this module remains
+unpublished, not a broken referenced production asset or accepted print fix.
+No authenticated/tenant UI or native print acceptance is claimed. The preceding
+live-task Computer Use stop for unverified browser URL was not retried or bypassed.
+
+Role and next-action boundaries remain:
+Patient/representative needs exact current membership and released document/
+instance/version/action sharing; internal reports/private notes remain separate.
+PT/staff still needs effective source assignment, encounter/discipline/form and
+read/edit/review/sign/print authority. Office manager retains independent schedule,
+authorization, EVV and billing review. Printing or afterprint does not submit a
+clinical note, mark a letter mailed, accept a service change, verify EVV or
+establish payment/billing readiness. Admin/public entry confers no such grants.
+
+P1 software lifecycle is complete in staged source. Next developer acceptance,
+after permitted publication/module approval and restored normal browser URL
+verification: exact served version and approved fictional native print/close/
+failure and context-change cases, without real patient content or a source write.
+Owner's existing P2 exact patient/representative/PT/document/version/action and
+sharing/retention examples remain open; include print/export/local-copy handling
+at that normal review. No immediate new policy decision or operational deadline.
+OriginalOctober24 stays resolvedOctober31; no recovered source time/unit/history,
+clinical/financial decision, communication, grant or production deployment.
+https://github.com/jnwokorie1957/pthhs/pull/80
+https://github.com/jnwokorie1957/pthhs/actions/runs/47137542192
+https://github.com/jnwokorie1957/pthhs/actions/runs/47137844377
+docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md
