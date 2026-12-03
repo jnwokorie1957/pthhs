@@ -2,6 +2,16 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT PRINT-COPY SOFTWARE CORRECTION — DECEMBER 3, 2026 UTC
+The documented root-level print-copy defect is corrected locally. Cleanup is
+registered before print and handles errors/session/view/mode/office changes;
+older cleanup callbacks retain ownership of only their original nodes/listeners.
+Twenty regressions fail before; all48 controller/830 root tests and unchanged
+asset/performance/audit checks pass. Normal PR/merge/scope evidence is pending;
+no native/tenant acceptance, real print or source/clinical permission is claimed.
+See docs/communications/PRINT_COPY_CLEANUP_2026-12-03.md. Existing P2 print/export
+sharing/retention examples and January/module/native-browser gates remain.
+
 CURRENT REPORT VIEW GUARD — VERIFIED DECEMBER 3, 2026 UTC
 PR78 is merged as20a7aadf3207679ac6702419edd6fc46e747cfd9. Both quality jobs
 46929514256 pass at reviewed headc09c32d; normal push47132557323 verifies full
@@ -9,8 +19,8 @@ scope at the exact merge and skips all three deployments. The earlier absent-CI
 blocker is cleared for this PR; no repeated dispatch or gate bypass was needed.
 All806 root tests pass after integrating newer upstream article work. Its output
 performance gap was repaired separately in PR79/16ebb91; both quality jobs and
-exact full-scope push47134353864 pass with all deployments skipped. The P1 print
-cleanup remains OPEN. Production/role/source acceptance stays independent.
+exact full-scope push47134353864 pass with all deployments skipped. The print correction has local software verification; normal release/native
+acceptance remains pending. Production/role/source acceptance stays independent.
 See docs/communications/REPORT_VIEW_CONTEXT_2026-12-02.md and the appended dated
 reconciliation; earlier observations keep their dates.
 
