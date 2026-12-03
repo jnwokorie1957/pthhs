@@ -5,6 +5,35 @@ area, map the actual source, connect available authorized data and verify it.
 This is the connection backlog, not a declaration of an active Codex goal.
 This document does not claim every tab is connected.
 
+ACTUAL-HOUR UNIT LABEL CORRECTION — DECEMBER 3, 2026 UTC (LOCAL, NOT PUBLISHED)
+Independent source/generated review found that numeric-looking ActualHours and
+ActualHoursRounded strings gained an h suffix without an accepted units/format
+contract. The anonymously served formatter matches the reviewed prior Git asset;
+this is a reproducible display interpretation defect, not missing HHA data.
+
+Both independent raw strings now retain their supplied text with units unverified.
+Empty/absent/zero/unread distinctions stay separate. Exact source remains approved
+GetVisitInfoV3 -> GetVisitInfoV3Result/VisitInfo/ActualHours and ActualHoursRounded;
+preview actualHours/actualHoursRounded and Review rawDurations keys are unchanged.
+No parsing, rounding, conversion, substitution, source value/write or grant.
+ScheduleDuration/ScheduleDurationHours and ScheduleDurationMinutes retain their
+documented integer schedule-only h/min labels. The separate written-clock span
+still cannot establish worked/payable/billable/verified status or fill raw fields.
+
+Eight assertions fail before; all317 focused formatter/Preview/Review and833root
+cases pass, with assets/performance/audit. Generated reference3c46855e4fa3 changes
+only the shared formatter; normal PR quality/scope and delivery remain pending.
+January1 2027 Central/shared-module controls remain; no deployment is claimed.
+Latest schema stays December2 dated, not repeated; latest protected partial-page
+comparison stays November6. No new Oct23/24/current-day/source-state classification.
+Original October24 remains resolved October31. Existing precise next actions:
+restore normal URL-verifiable authorized Primetime target/session/input before
+approved bounded same-office reads after delays; obtain vendor actual-hour format,
+units/rounding/adjustment/readback and separate original-event/visit/history contract
+through the existing private case. CSM/privateXML and held-visit decisions remain
+separate. No UI-policy bypass, communication or clinical/financial decision.
+Details: docs/management-layer/ACTUAL_HOURS_UNITS_DISPLAY_2026-12-03.md
+
 STAGED MATCHING CALENDAR GUARD — NOVEMBER 26, 2026 UTC
 PR74 / add5b13dbe8ca997ba2ad38d2b733505ff04f643 rejects impossible calendar dates
 before the workforce matching consumer converts schedule/recorded timestamps.

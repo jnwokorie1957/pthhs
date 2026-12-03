@@ -63,7 +63,8 @@
     return stop;
   }
   // Display source durations independently of the diagnosis/verification gate.
-  // HHA ActualHours is preserved, never replaced by pay/bill hours or EVV math.
+  // Raw ActualHours/ActualHoursRounded strings have no accepted unit/format contract.
+  // Their spelling never supplies units, pay/bill hours, rounding or EVV math.
   function sourceClockSpan(start, end) {
     const clock = raw => {
       const match = typeof raw === 'string' && /^(\d{4}-\d{2}-\d{2})[ T]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,3}))?)?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)?$/.exec(raw);
@@ -83,7 +84,7 @@
   }
   // Legacy optional arguments never fill this source field; spans render beside clocks.
   function sourceActualHours(raw, acceptedMinutes = null, start = null, end = null, field = 'ActualHours') {
-    if (typeof raw === 'string') return raw === '' ? `Empty HHA ${field}` : `${raw}${/^\d+(?:\.\d+)?$/.test(raw) ? ' h' : ''} · HHA`;
+    if (typeof raw === 'string') return raw === '' ? `Empty HHA ${field}` : `${raw} · HHA (units unverified)`;
     return 'Not supplied by HHA';
   }
   function sourceRecordedClockSpan(start, end) {
