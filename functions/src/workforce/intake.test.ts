@@ -193,3 +193,11 @@ test("raw uploads accept a 32 MB PDF and reject a file one byte larger",async()=
     assert.equal((await prepareDocument(photo)).contentType,"image/jpeg");
   }
 });
+
+test("partial contact fields survive a draft save and require completion before signing",()=>{
+  const incomplete={...answers(),email:"applicant@",ssn:"123-4"};
+  const draft=saveIntake("sample",null,0,incomplete,"office",false,now);
+  assert.equal(draft.answers.email,incomplete.email);
+  assert.equal(draft.answers.ssn,incomplete.ssn);
+  assert.throws(()=>submitIntake("sample",draft,draft.revision,{name:"Synthetic Applicant",documentRead:true,electronicConsent:true},now),/invalid_answers/);
+});

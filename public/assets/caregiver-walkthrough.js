@@ -45,7 +45,7 @@
     page('Contact information');const current=draft||{first:'',last:''};
     const fields=[['first','First name'],['last','Last name']];
     for(const [key,name] of fields){
-      const label=text('label',name),input=document.createElement('input');input.type='text';input.autocomplete='off';input.value=current[key];input.oninput=()=>{current[key]=input.value;};label.append(input);
+      const label=text('label',name),input=document.createElement('input');input.type='text';input.autocomplete='off';input.value=current[key];input.oninput=()=>{current[key]=input.value;if(!drafts.includes(current))drafts.push(current);};label.append(input);
     }
     button('Save practice draft',()=>{if(!drafts.includes(current))drafts.push(current);choices();},true);
     button('Submit practice application',()=>{if(!drafts.includes(current))drafts.push(current);current.submitted=true;choices();});button('Back to My applications',choices);

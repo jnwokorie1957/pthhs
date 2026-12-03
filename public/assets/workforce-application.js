@@ -68,6 +68,7 @@
         const id = fieldControl(field.id);
         const control = document.getElementById(id);
         if (field.required && !value) add(id,field.label);
+        else if (field.id==='ssn' && value && !/^\d{3}-?\d{2}-?\d{4}$/.test(value)) add(id,'Social Security number (all nine digits)');
         else if (control?.validity && !control.validity.valid) add(id,field.label);
         else if (field.id === 'birthDate' && value && !WorkforceContract.isAdult(value)) add(id,'Date of birth (applicants must be at least 18)');
         else if (field.id === 'convictionDetails' && answers.conviction === 'Yes' && !value) add(id,field.label);
@@ -92,9 +93,22 @@
     }
   }
   async function saveNavigation() {
-    try { if (sections[step] === 'Tax & employment forms') await window.WorkforceForms.flush(); await save(); }
-    catch (error) { if (!reviewNavigation) throw error; message.textContent = 'Review preview: continuing without saving invalid entries. ' + error.message; }
+    const sequence=generation;
+    if(activeUpload)await activeUpload;
+    await window.WorkforceForms?.flush();
+    do {
+      if (sequence!==generation || !packet || record?.state==='submitted') return;
+      clearTimeout(timer);
+      try {await save();} catch(error){throw Error("Your changes could not be saved. "+error.message);}
+    } while (sequence===generation && version!==savedVersion);
   }
+  function pendingDraft(){return !!packet && record?.state!=='submitted' && version>0 && version!==savedVersion;}
+  window.addEventListener('beforeunload',event=>{
+    if(pendingDraft() || window.WorkforceForms?.pending()){event.preventDefault();event.returnValue='';}
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && (pendingDraft() || window.WorkforceForms?.pending()))saveNavigation().catch(showError);
+  });
   for (const event of ['input','change']) panel.addEventListener(event, () => queueMicrotask(refreshCompleteness));
   function requiredDocuments() {
     return ['identity', 'social_security'].filter(kind => !documentItems.some(d => d.kind === kind && ['pending_review', 'pending_security_review'].includes(d.state)));
@@ -143,7 +157,7 @@
       const response = await applicationApi('/application', { revision: record?.revision ?? 0, answers: snapshot });
       if (sequence !== generation) return;
       record = response.application; savedVersion = currentVersion;
-      message.textContent = 'Saved securely. You can return using the same account.';
+      message.textContent=version!==savedVersion?'Saving latest changes…':window.CaregiverPractice?.active?'Practice progress saved in this tab.':'All changes saved.';
       if (version !== currentVersion) { clearTimeout(timer); timer = setTimeout(() => save().catch(showError), 1200); }
     });
     return saveQueue;
@@ -301,7 +315,8 @@
     panel.hidden = true; document.getElementById('portal-release-notice').hidden = true; documentsEnabled = false; saveQueue = Promise.resolve(); documentsPanel.hidden = true; officialForms.hidden = true; rolePanel.hidden = true;
   });
   document.addEventListener('workforce-caregiver-session', async event => {
-    attemptedStep = null; reviewNavigation = WorkforceContract.reviewNavigationAllowed(location.hostname,event.detail.previewNavigation);
+clearTimeout(timer);packet=null;record=null;answers={};
+        attemptedStep = null; reviewNavigation = WorkforceContract.reviewNavigationAllowed(location.hostname,event.detail.previewNavigation);
     reviewNote.hidden = !reviewNavigation; reviewNote.textContent = 'Review preview: browse every section freely. Live applicants must complete required fields before continuing.';
     applicationId=event.detail.navigation?.applicationId&&event.detail.navigation.applicationId!=='primary'?event.detail.navigation.applicationId:'';
     const sequence = ++generation; panel.hidden = false; document.getElementById('portal-release-notice').hidden = true; message.textContent = 'Loading your application…';
@@ -360,7 +375,14 @@
       }
     } finally { button.disabled = false; }
   };
-  async function choose(kind, file) {
+  let activeUpload=null;
+  function choose(kind,file) {
+    if(activeUpload || !file)return;
+    const task=uploadFile(kind,file);
+    activeUpload=task;
+    task.catch(()=>{}).finally(()=>{if(activeUpload===task)activeUpload=null;});
+  }
+  async function uploadFile(kind, file) {
     if (uploading || !documentsEnabled || !file) return;
     const status = document.getElementById(kind + '-selection');
     if ((!['image/jpeg', 'image/png', 'image/webp', 'image/tiff', 'application/pdf'].includes(file.type) && !/\.(pdf|jpe?g|png|webp|tiff?)$/i.test(file.name)) || file.size > 32_000_000) { status.textContent = 'Choose a PDF, JPEG, PNG, WebP or TIFF no larger than 32 MB.'; return; }
@@ -371,7 +393,7 @@
       if (sequence !== generation) return;
       await workforceApi('/application/documents/upload/'+kind,file);
       if (sequence === generation) { clearImage(kind); status.textContent = 'Uploaded'; await loadDocuments(); }
-    } catch (error) { if (sequence === generation) status.textContent = 'Upload failed. Choose the file or take the photo again. ' + error.message; }
+    } catch (error) { if (sequence === generation) status.textContent = 'Upload failed. Choose the file or take the photo again. ' + error.message; throw error; }
     finally { uploading = false; for (const button of documentForm.querySelectorAll('button')) button.disabled = false; }
   }
   for (const kind of Object.keys(uploadKinds)) {

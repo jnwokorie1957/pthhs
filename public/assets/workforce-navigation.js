@@ -6,9 +6,11 @@
   const titles = {home:'Home',application:'My applications',profile:'My profile',documents:'Documents & forms',opportunities:'Opportunities'};
   const node = (tag, label, cls) => { const n=document.createElement(tag); n.textContent=label; if(cls)n.className=cls; return n; };
   const read = () => {const [view, query='']=location.hash.slice(1).split('?');return {view:titles[view]?view:'home',params:new URLSearchParams(query)};};
+  let savedHash=location.hash, navigationAttempt=0;
+  function stepKey(uid){return 'primetime-step-'+uid+'-'+(read().params.get('applicationId')||'primary');}
   function set(view, params={}, replace=false) {
     const query=new URLSearchParams(params).toString(), hash='#'+view+(query?'?'+query:'');
-    if(location.hash!==hash)history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash);
+    savedHash=hash;if(location.hash!==hash)history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash);
   }
   function link(label, view, params={}, primary=false) {
     const a=node('a',label,primary?'btn-primary':'btn-secondary');a.href='#'+view+(Object.keys(params).length?'?'+new URLSearchParams(params):'');
@@ -63,10 +65,9 @@
     });
   }
   async function navigate(view,params={},fromHistory=false) {
-    if(!context)return;
-    try {await window.WorkforceReview?.flush();await window.WorkforceForms?.flush();}
-    catch(error){el('session-status').textContent='Your changes could not be saved. '+error.message;if(fromHistory)history.replaceState(null,'',location.pathname+location.search+'#'+route);return;}
-    if(!context)return;const seq=++generation;route=titles[view]?view:'home';
+    if(!context)return;const attempt=++navigationAttempt;try{if(window.WorkforceReview)await window.WorkforceReview.flush();else await window.WorkforceForms?.flush();}
+    catch(error){if(attempt!==navigationAttempt)return;el('session-status').textContent='Your changes could not be saved. '+error.message;if(fromHistory)history.replaceState(null,'',location.pathname+location.search+savedHash);return;}
+    if(!context||attempt!==navigationAttempt)return;if(fromHistory)savedHash=location.hash;const seq=++generation;route=titles[view]?view:'home';
     if((route==='application')&&(context.actor.existingCaregiver||context.actor.applicationsEnabled===false))route='home';
     window.WorkforceForms?.clear();window.WorkforceHha?.clear();hide();
     if(!fromHistory)set(route,params);document.title=titles[route]+' | Primetime';
@@ -81,8 +82,8 @@
     }catch(error){if(seq===generation)el('session-status').textContent='Unable to load this section. '+error.message;}
   }
   window.WorkforceNavigation={set,navigate,mount(next){context=next;el('portal-home-link').hidden=false;el('portal-application-link').hidden=next.actor.existingCaregiver||next.actor.applicationsEnabled===false;const current=read();if(!location.hash&&new URLSearchParams(location.search).has('opportunity'))current.view='opportunities';if(!location.hash)set(current.view,{},true);if(new URLSearchParams(location.search).get('intent')==='apply'&&['#home','#application'].includes(location.hash)){current.view='application';const url=new URL(location.href);url.searchParams.delete('intent');history.replaceState(null,'',url.pathname+url.search+url.hash);}navigate(current.view,Object.fromEntries(current.params),true);},
-    step(label,push=false){if(!context||route!=='application')return;const current=read();const params=Object.fromEntries(current.params);params.section=label;delete params.form;set('application',params,!push);if(window.CaregiverPractice?.active){window.CaregiverPractice.rememberStep(label);return;}try{sessionStorage.setItem('primetime-step-'+context.actor.uid+'-'+(read().params.get('applicationId')||'primary'),label);}catch{};},
-    resume(){if(window.CaregiverPractice?.active)return window.CaregiverPractice.resume();try{return context?sessionStorage.getItem('primetime-step-'+context.actor.uid):null;}catch{return null;}},
+    step(label,push=false){if(!context||route!=='application')return;const current=read();const params=Object.fromEntries(current.params);params.section=label;delete params.form;set('application',params,!push);if(window.CaregiverPractice?.active){window.CaregiverPractice.rememberStep(label);return;}try{sessionStorage.setItem(stepKey(context.actor.uid),label);}catch{};},
+    resume(){if(window.CaregiverPractice?.active)return window.CaregiverPractice.resume();try{return context?sessionStorage.getItem(stepKey(context.actor.uid)):null;}catch{return null;}},
     form(kind){const params=Object.fromEntries(read().params);params.form=kind;set('application',params);document.body.classList.add('portal-form-focus');},
     formClosed(){document.body.classList.remove('portal-form-focus');},
     applicationOpened(){document.title='My application | Primetime';if(route!=='application')set('application');route='application';hide();el('caregiver-summary').hidden=false;for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');}

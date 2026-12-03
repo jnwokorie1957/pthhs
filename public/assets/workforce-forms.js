@@ -4,7 +4,7 @@
   const fullName=()=>[applicationData.firstName,applicationData.lastName].filter(Boolean).join(' ');
   const scrollTop=()=>{panel.scrollIntoView?.({block:'start',behavior:'instant'});panel.querySelector('button')?.focus({preventScroll:true});};
   async function action(task){if(busy)return;busy=true;const sequence=generation;panel.setAttribute('aria-busy','true');status('Working…');try{await task();}catch(error){if(sequence===generation)status(error.message,true);}finally{if(sequence===generation&&document.getElementById('portal-form-status').textContent==='Working…')status('Ready. Your saved entries are up to date.');busy=false;panel.removeAttribute('aria-busy');}}
-  function returnToApplication(){if(!schema||!pdf)return;const label={i9:'I-9',w4:'W-4',new_hire:'Texas New Hire information',cch:'DPS CCH acknowledgment'}[kind],signed=record?.state==='submitted';clear();window.WorkforceNavigation?.set('application',{section:'Tax & employment forms'},true);window.WorkforceReview?.formReturned(label,signed);}
+  function returnToApplication(){if(!schema||!pdf)return;const label={i9:'I-9',w4:'W-4',new_hire:'Texas New Hire information',cch:'DPS CCH acknowledgment'}[kind],signed=record?.state==='submitted';clear();window.WorkforceReview?.formReturned(label,signed);}
 
   let generation = 0, pdf = null, loadingTask = null, schema, kind, record = null, fields = {}, pageNumber = 1, dirty = false, ready = Promise.resolve();
   const panel = document.getElementById('portal-form-editor');
@@ -13,7 +13,17 @@
     timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date(signedAt));
   const status = (value,error=false) => {document.getElementById('portal-form-status').textContent=value;const local=document.getElementById('official-form-feedback');if(local){local.textContent=value;local.classList.toggle('error',error);}};
-  async function saveNavigation() { try { await save(); } catch(error) { if (!window.WorkforceReview?.freeNavigation()) throw error; status('Review preview: continuing without saving invalid entries. ' + error.message); } }
+  let autosaveTimer;
+  function pending(){return !!schema && !!pdf && record?.state!=='submitted' && dirty;}
+  function scheduleAutosave(){
+    const sequence=generation;
+    clearTimeout(autosaveTimer);
+    autosaveTimer=setTimeout(()=>save().catch(error=>{if(sequence===generation)status('Changes could not be saved. '+error.message,true);}),900);
+  }
+  async function saveNavigation(){
+    const sequence=generation;
+    do {clearTimeout(autosaveTimer);await save();} while(sequence===generation && pending());
+  }
   let attemptedPage = null, signingAttempt = false;
   function refreshCompleteness() {
     const target=document.getElementById('official-form-completion');if(!target||!schema||!window.WorkforceReview)return [];
@@ -43,7 +53,7 @@
     return issues;
   }
   for(const event of ['input','change'])panel.addEventListener(event,refreshCompleteness);
-  function clear(){attemptedPage=null;signingAttempt=false;window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
+  function clear(){clearTimeout(autosaveTimer);attemptedPage=null;signingAttempt=false;window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
   function save(submit=false){
     const sequence=generation;
     saveQueue=saveQueue.catch(()=>undefined).then(async()=>{
@@ -81,7 +91,7 @@
     const transcript = document.createElement('details'); transcript.append(text('summary','Read this form page as text'));
     transcript.append(text('p',content.items.map(item=>item.str||'').join(' '))); panel.append(transcript);
     window.WorkforceFormFields.render({target:stage,schema,kind,pageNumber,fields,employer,fullName:record?.signature?.name||fullName(),readOnly:record?.state==='submitted',onChange:(id,value)=>{
-      fields[id]=value;dirty=true;version++;confirmations={read:false,consent:false};status('Form has unsaved changes. Save your draft before leaving.');
+      fields[id]=value;dirty=true;version++;confirmations={read:false,consent:false};scheduleAutosave();status('Saving changes…');
       for(const key of ['official-form-read','official-electronic-consent']){const check=document.getElementById(key);if(check)check.checked=false;}
       const group=kind==='i9'?schema.fields.filter(f=>/^CB_[1-4]$/.test(f.id)):kind==='w4'?schema.fields.slice(5,8):[];
       if(value===true&&group.some(f=>f.id===id))for(const other of group.filter(f=>f.id!==id)){fields[other.id]=false;const control=document.getElementById('official-'+schema.fields.indexOf(other));if(control)control.checked=false;}
@@ -106,7 +116,7 @@
     if(record?.state==='submitted'){window.WorkforceSignature.mount(panel,{name:record.signature.name,appearance:record.signature.appearance||{style:'cursive'},readOnly:true});const done=text('button','Continue application');done.type='button';done.onclick=()=>returnToApplication();panel.append(done);}
     refreshCompleteness();
   }
-  window.WorkforceForms={clear,flush:async()=>{await ready;await save();},open:async (selected,application={})=>{
+  window.WorkforceForms={clear,pending,flush:async()=>{await ready;await saveNavigation();},open:async (selected,application={})=>{
     await saveNavigation(); clear(); const sequence=generation; kind=selected;applicationData={...application};pageNumber=1;window.WorkforceNavigation?.form(selected);status('Loading the official form…');
     ready=(async()=>{try {
       const [library,response,saved]=await Promise.all([libraryPromise??=import('/assets/form-viewer/pdf.mjs'),schemaPromise??=fetch('/assets/forms/schema.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Form definitions unavailable');return r.json();}).catch(e=>{schemaPromise=null;throw e;}),workforceApi('/application/forms/'+kind)]);
@@ -119,7 +129,7 @@
         else {const dob=application.birthDate?.split('-');Object.assign(fields,{'First Name Given Name':application.firstName||'','Last Name (Family Name)':application.lastName||'','Address Street Number and Name':application.street||'','Apt Number (if any)':application.unit||'','City or Town':application.city||'',State:application.state||'','ZIP Code':application.zip||'','Date of Birth mmddyyyy':dob?.length===3?[dob[1],dob[2],dob[0]].join('/'):'','US Social Security Number':application.ssn||'','Employees E-mail Address':application.email||'','Telephone Number':application.phone||''});}
       }
       library.GlobalWorkerOptions.workerSrc='/assets/form-viewer/pdf.worker.mjs';const task=library.getDocument({url:'/assets/forms/'+schema.file,isEvalSupported:false,enableXfa:false});loadingTask=task;pdf=await task.promise;
-      if(sequence!==generation){task.destroy();return;}dirty=!record;await renderPage();scrollTop();status(record?.state==='submitted'?'Signed form submitted to the office.':'Complete the form here. Your entries stay in this portal; save your draft before leaving.');
+      if(sequence!==generation){task.destroy();return;}dirty=!record;await renderPage();scrollTop();status(record?.state==='submitted'?'Signed form submitted to the office.':'Your entries save automatically as you fill out this form.');
     }catch(e){status('The form could not be opened. '+e.message);const back=text('button','Back to application');back.type='button';back.onclick=()=>returnToApplication();panel.replaceChildren(back);}})();await ready;
   }};
 })();

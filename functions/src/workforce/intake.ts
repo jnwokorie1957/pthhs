@@ -13,7 +13,7 @@ export interface Intake extends Application {
   roleAcknowledgment?: { uid: string; name: string; readAt: string; revision: string; contentSha256: string; sourcePages: number[]; questionsForHR: boolean };
   policyAcknowledgments?: { page: number; sourcePages: number[]; read: true; response: string|null; edition: string; contentSha256: string; sourceSha256: string; uid: string; signedAt: string }[];
 }
-export function intakeAnswers(input: unknown): Record<string, string> {
+export function intakeAnswers(input: unknown, draft = false): Record<string, string> {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new WorkforceError(400, "invalid_answers");
   const result: Record<string, string> = {};
   for (const [id, value] of Object.entries(input)) {
@@ -21,8 +21,8 @@ export function intakeAnswers(input: unknown): Record<string, string> {
     if (!field || typeof value !== "string" || value.length > field.maxLength || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value)) throw new WorkforceError(400, "invalid_answers");
     const answer = value.trim();
     if (answer && (field.type === "choice" && !field.options.includes(answer)
-      || field.type === "ssn" && !/^\d{3}-?\d{2}-?\d{4}$/.test(answer)
-      || field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)
+      || field.type === "ssn" && !(draft ? /^[\d-]{1,11}$/.test(answer) && answer.replace(/-/g,"").length<=9 : /^\d{3}-?\d{2}-?\d{4}$/.test(answer))
+      || field.type === "email" && !draft && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)
       || field.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(answer) || Number.isNaN(Date.parse(answer)) || new Date(answer).toISOString().slice(0, 10) !== answer))) throw new WorkforceError(400, "invalid_answers");
     if (answer && id.startsWith("orientation_") && !/^(?:\p{L}\p{M}*){1,8}$/u.test(answer)) throw new WorkforceError(400, "invalid_answers");
     result[id] = answer;
@@ -31,7 +31,7 @@ export function intakeAnswers(input: unknown): Record<string, string> {
   return result;
 }
 export function saveIntake(uid: string, previous: Intake | null, revision: number, answers: unknown, office: string, activeEmployee: boolean, now: string): Intake {
-  const clean = intakeAnswers(answers);
+  const clean = intakeAnswers(answers,true);
   if (!previous && !clean.applicationDate) clean.applicationDate = chicagoDate(now);
   // Adding the owner-requested HHA fields can upgrade an unsigned draft.
   // Submitted versions and their signatures remain immutable.
@@ -48,6 +48,7 @@ export function submitIntake(uid: string, previous: Intake, revision: number, si
   if (!input || typeof input.name !== "string" || input.name.length > 250 || input.electronicConsent !== true || input.documentRead !== true
     || input.name.trim().replace(/\s+/g, " ").toLowerCase() !== [previous.answers.firstName, previous.answers.lastName].filter(Boolean).join(" ").trim().replace(/\s+/g, " ").toLowerCase()) throw new WorkforceError(400, "signature_required");
   if (previous.answers.conviction === "Yes" && !previous.answers.convictionDetails?.trim()) throw new WorkforceError(400, "application_incomplete");
+  intakeAnswers(previous.answers);
   const next = submitApplication(uid, previous, { ...intakePacket, approved: true }, now);
   const sorted = Object.fromEntries(Object.entries(next.answers).sort(([a], [b]) => a.localeCompare(b)));
   return { ...previous, ...next, updatedAt: now, policyAcknowledgments: readings.map(reading => ({

@@ -30,7 +30,7 @@ try{
  for(const practice of [false,true]){
   const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
-  const received=new Set(),documents=new Set(); let draft=null,readRequested=false,openRecord=false;
+  const received=new Set(),documents=new Set(); let slowSave,releaseSave,failSave=false,taxForm=null,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
   await page.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
     if(url.origin!==origin)return route.abort();
@@ -52,7 +52,7 @@ try{
         assert.equal(practice,false);assert.equal(request.headers()['content-type'],'application/octet-stream');
         const kind=api.split('/').pop(),data=request.postDataBuffer();
         if(kind==='identity')assert.equal(data.length,32_000_000);
-        await prepareDocument(data);documents.add(kind);return reply({document:{kind}});
+        await prepareDocument(data);if(kind==='insurance_card')await new Promise(resolve=>{finishUpload=resolve;});documents.add(kind);return reply({document:{kind}});
       }
       if(api==='/application/new'){openRecord=true;return reply({applicationId:'general-'+'1'.repeat(32)});}
       if(api==='/application/packet')return reply({packet:intakePacket,inventory:packetInventory});
@@ -61,8 +61,14 @@ try{
         return reply({application:{state:'submitted',answers:{firstName:'Sample'},submittedAt:'2026-11-01'}});
       }
       if(api.startsWith('/application/general/')&&openRecord){
+        if(request.method()==='POST' && failSave){return reply({error:'save_unavailable'},503);}
+        if(request.method()==='POST' && slowSave){slowSave();slowSave=null;await new Promise(resolve=>{releaseSave=resolve;});}
         if(request.method()==='POST')draft={state:'draft',packetVersion:intakePacket.version,revision:(draft?.revision||0)+1,answers:request.postDataJSON().answers};
         return reply({application:draft});
+      }
+      if(api==='/application/forms/w4'){
+        if(request.method()==='POST'){const body=request.postDataJSON();taxForm={fields:body.fields,revision:(taxForm?.revision||0)+1,state:'draft'};}
+        return reply({form:taxForm,employer:{}});
       }
       const policy=api.match(/^\/application\/reading-documents\/(\d+)$/);
       if(policy && request.method()==='GET'){const n=Number(policy[1]);received.add(n);return reply(policyDocument(n));}
@@ -92,6 +98,32 @@ try{
     await page.locator('#application-next').click();assert(await page.locator('.required-missing:visible').count()>1);
     assert(await page.locator('#application-firstName').evaluate(n=>n===document.activeElement));
     await page.locator('#application-firstName').fill('Sample');await page.waitForFunction(()=>!document.querySelector('#application-firstName').hasAttribute('aria-invalid'));
+    await page.locator('#application-email').fill('sample@');
+    if(!practice){
+      failSave=true;await page.locator('#application-back').click();
+      await page.waitForFunction(()=>document.getElementById('application-message').textContent.includes('could not'));
+      assert.equal(await page.locator('#application-email').inputValue(),'sample@');
+      failSave=false;const started=new Promise(resolve=>{slowSave=resolve;});
+      await page.locator('#application-back').click();await Promise.race([started,new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('Expected draft save')),12000);t.unref();})]);
+      await page.locator('#application-lastName').fill('Revised');
+      releaseSave();
+    } else {await page.locator('#application-lastName').fill('Revised');await page.locator('#application-back').click();}
+    await page.locator('#job-description-read').waitFor();
+    await page.goBack();await page.locator('#application-email').waitFor();
+    assert.equal(await page.locator('#application-email').inputValue(),'sample@');
+    assert.equal(await page.locator('#application-lastName').inputValue(),'Revised');
+    await page.locator('#application-lastName').fill('');
+    const appId=new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('applicationId')||'primary';
+    await page.evaluate(id=>window.WorkforceNavigation.navigate('application',{section:'Tax & employment forms',applicationId:id}),appId);
+    await page.locator('#complete-w4').click();
+    const taxInput=page.locator('#official-0');
+    await taxInput.waitFor();await taxInput.fill('Draft example');
+    if(!practice)await page.waitForFunction(()=>document.getElementById('portal-form-status').textContent.includes('draft saved'));
+    await page.getByRole('button',{name:'Save & return to application'}).click();
+    await page.locator('#complete-w4').waitFor();assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('applicationId')||'primary',appId);
+    await page.locator('#complete-w4').click();await taxInput.waitFor();assert.equal(await taxInput.inputValue(),'Draft example');
+    await page.getByRole('button',{name:'Save & return to application'}).click();
+    await page.locator('#complete-w4').waitFor();
     const section='Policies & acknowledgments';
     await page.evaluate(async section=>{const params=new URLSearchParams(location.hash.split('?')[1]);await window.WorkforceNavigation.navigate('application',{applicationId:params.get('applicationId')||'primary',section});},section);
     const cards=page.locator('#policy-reading-step .packet-reading-card');
@@ -124,10 +156,17 @@ try{
       ['insurance_card','sample.png','image/png',await sharp({create:{width:200,height:200,channels:3,background:'white'}}).png().toBuffer()]
     ]){
       await page.locator('#'+kind+'-file').setInputFiles({name:filename,mimeType:type,buffer:data});
+      if(!practice && kind==='insurance_card'){
+        await page.locator('#application-back').click();
+        for(let i=0;!finishUpload&&i<100;i++)await new Promise(resolve=>setTimeout(resolve,50));
+        assert(finishUpload,'Insurance upload request was not received');assert(await page.locator('#private-documents').isVisible());
+        finishUpload();await page.locator('#policy-reading-step').waitFor();
+        await page.locator('#application-next').click();await page.locator('#private-documents').waitFor();
+      }
       await page.waitForFunction(kind=>document.getElementById(kind+'-selection')?.textContent.startsWith('Uploaded'),kind);
     }
     assert.equal(documents.size,practice?0:3);
-    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, 11 initials, a 32 MB PDF, JPEG and PNG verified.');
+    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, draft autosave, Back navigation, W-4 and uploads verified.');
   }catch(error){console.error('Fixture diagnostics',errors,calls.slice(-8),await page.locator('#application-message').textContent().catch(()=>''),await page.locator('#session-status').textContent().catch(()=>''));throw error;}finally{await page.close();}
  }
 }finally{await browser.close();}
