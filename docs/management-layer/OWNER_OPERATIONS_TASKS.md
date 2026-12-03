@@ -20,8 +20,9 @@
   The staged view guard establishes no source-record or clinical/financial
   acceptance and does not authorize a real build or send.
   PR78 is merged with both normal quality jobs and exact scope verified
-  December3; all deployment jobs skipped. Print cleanup and native acceptance
-  remain open. No immediate new owner policy decision is required.
+  December3; all deployment jobs skipped. Print cleanup now has local software
+  verification; normal release/native acceptance remains pending. No immediate
+  new owner policy decision is required.
   [Implementation and remaining acceptance](../communications/REPORT_VIEW_CONTEXT_2026-12-02.md).
 
 - [ ] For the new communications operator workflows, map the already approved
@@ -1209,9 +1210,9 @@ Rank each **P0 / P1 / P2** and identify owner/action/response time for every P0 
 - [ ] During the existing P2 patient/representative and PT/staff sharing review,
   include exact document-instance/version print/export authority and permitted
   local-copy handling. Reuse the existing sharing/retention review; no urgent
-  new policy, grant or real print is requested. The current temporary-print-copy
-  lifecycle defect is a developer correction before communications publication,
-  reproduced only with fictional memory fixtures. Printing cannot establish
+  new policy, grant or real print is requested. The temporary-print-copy
+  software correction has local fictional test evidence; normal release/native
+  acceptance remains pending before communications publication. Printing cannot establish
   clinical review/signature, mailed status, visit acceptance, verified EVV or
   billing readiness. Approved synthetic native acceptance follows permitted
   publication/module approval. [Source and acceptance](ROLE_WORKFLOW_RESEARCH.txt).

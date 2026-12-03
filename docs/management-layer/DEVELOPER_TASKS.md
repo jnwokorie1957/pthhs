@@ -1,5 +1,17 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] Temporary report/letter print cleanup implemented locally: cleanup is
+  registered before print, failures retain their error while clearing text,
+  and existing session/view/mode/office invalidation removes the copy/listener.
+  Older cleanup callbacks cannot remove newer copies. Twenty before-fix
+  failures; all48 controller/830 root cases, assets/performance/audit pass.
+  Normal PR/merge/scope evidence is pending; native printing is not accepted.
+  [Scope and acceptance](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
+- [ ] After permitted publication/module approval and restored normal browser
+  URL verification, validate exact served print controller with fictional
+  native print/close/failure and both-portal context-change cases. This does
+  not authorize patient printing or satisfy P2 document-sharing/retention.
+
 - [x] PR78 report-context guard merged as staged `20a7aad`. Both quality jobs
   in run46929514256 pass at reviewed c09c32d; main push47132557323 verifies
   exact full scope and skips all deployments. Newer article/source changes and
@@ -2279,17 +2291,11 @@ October 1 usability review: owner read preferences now support text filtering, s
 
 ## December 2 research — temporary print-copy lifecycle
 
-- [ ] **P1 before communications publication:** fix temporary report/letter print
-  copies surviving session clearing. The shared helper appends outside panels,
-  registers afterprint after print returns and has no thrown-call cleanup.
-  Twelve fictional DOM scenarios reproduce the remaining node across main37448eb
-  and unmerged PR78c09c32d, editable/generated controllers. Establish cleanup
-  before capture, on print failure and on session/view/mode/office invalidation;
-  protect a newer copy from an older event. Preserve actual printable content,
-  report date/coverage labels and current errors. Add meaningful failing-before/
-  passing-after cases in both controllers and native synthetic acceptance after
-  permitted publication. No source API/grant/owner policy change is required.
-  [Dated source, primary guidance and acceptance](ROLE_WORKFLOW_RESEARCH.txt).
+- [x] **P1 print-copy software correction:** implemented locally with 24 new
+  both-host/editable/generated print tests, twenty failing-before cases and
+  all48 controller/830 root tests passing. Normal PR/merge/scope and native
+  synthetic acceptance remain pending; no real print, source read or grant.
+  [Implementation and limits](../communications/PRINT_COPY_CLEANUP_2026-12-03.md).
 - [ ] Preserve merged PR78, PR79 and concurrent research while implementing the
   print fix; require both normal quality jobs against its final PR head and
   normal exact-source main-push scope verification. Earlier PR78 CI is now
