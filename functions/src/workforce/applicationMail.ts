@@ -79,12 +79,12 @@ export class GraphApplicationTransport extends GraphVerificationTransport implem
 export class ApplicationMail {
  constructor(private transport:ApplicationTransport,private allowed:()=>boolean,private ein:string,
   private db=getFirestore(),private store=new IntakeStore(),private auth=getAuth()){}
- private application(job:ApplicationMailJob){if(job.positionId&&!validId(job.positionId))throw Error('mail_snapshot_invalid');const ref=this.db.collection('workforceApplications').doc(job.uid);return job.positionId?ref.collection('positions').doc(job.positionId):ref;}
+ private application(job:ApplicationMailJob){if(job.positionId&&!validId(job.positionId))throw Error('mail_snapshot_invalid');const ref=this.db.collection('workforceApplications').doc(job.uid);if(job.generalId){if(job.positionId||!/^general-[0-9a-f]{32}$/.test(job.generalId))throw Error("mail_snapshot_invalid");return ref.collection("generalApplications").doc(job.generalId);}return job.positionId?ref.collection('positions').doc(job.positionId):ref;}
  private async check(id:string,job:ApplicationMailJob,lease:string){
   if(!this.allowed())throw Error('mail_release_closed');
   const [current,app,user]=await Promise.all([this.db.collection('workforceApplicationMail').doc(id).get(),this.application(job).get(),this.auth.getUser(job.uid)]);
   const value=current.data();
-  if(!value||value.lease!==lease||value.status!=='building'||value.leaseUntil<=Date.now()||value.to!==PAYROLL_RECIPIENT||value.uid!==job.uid||value.revision!==job.revision||value.positionId!==job.positionId
+  if(!value||value.lease!==lease||value.status!=='building'||value.leaseUntil<=Date.now()||value.to!==PAYROLL_RECIPIENT||value.uid!==job.uid||value.generalId!==job.generalId||value.revision!==job.revision||value.positionId!==job.positionId
    ||app.data()?.revision!==job.revision||app.data()?.state!=='submitted'||app.data()?.office!==job.office||user.disabled||!user.emailVerified)throw Error('mail_authorization_changed');
  }
  async packet(id:string,job:ApplicationMailJob,lease:string){
@@ -134,7 +134,7 @@ export class ApplicationMail {
   const job=await this.db.runTransaction(async tx=>{
    const data=(await tx.get(ref)).data() as ApplicationMailJob|undefined,now=Date.now();
    if(!data||!['queued','building'].includes(data.status)||Number(data.retryAt||0)>now||data.status==='building'&&Number(data.leaseUntil)>now)return null;
-   if(data.to!==PAYROLL_RECIPIENT||!validId(data.uid)||!Number.isSafeInteger(data.revision)||data.eventKey&&!/^(?:form-(w4|i9|new_hire|cch)-[1-9]\d*|document-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.test(data.eventKey)||id!==`${data.uid}_${data.revision}${data.eventKey?'_'+data.eventKey:''}`)throw Error('mail_job_invalid');
+   if(data.to!==PAYROLL_RECIPIENT||!validId(data.uid)||!Number.isSafeInteger(data.revision)||data.eventKey&&!/^(?:form-(w4|i9|new_hire|cch)-[1-9]\d*|document-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/.test(data.eventKey)||data.generalId&&!/^general-[0-9a-f]{32}$/.test(data.generalId)||id!==`${data.uid}_${data.generalId?data.generalId+'_':''}${data.revision}${data.eventKey?'_'+data.eventKey:''}`)throw Error('mail_job_invalid');
    tx.update(ref,{status:'building',lease,leaseUntil:now+600000});return data;
   });
   if(!job)return;

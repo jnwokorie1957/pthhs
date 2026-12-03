@@ -30,11 +30,15 @@
     text('h2','My Master Week');
     if(working)window.CaregiverHome.schedule(screen,['Monday','Wednesday','Friday'].map(day=>({day,start:'9:00 AM',end:'1:00 PM',client:'Sample assigned client'})));
     else text('p','Your recurring shifts appear here once you have an assignment.');
-    button('My application',choices);button('Restart walkthrough',start);
+    button('My applications',choices);button('Restart walkthrough',start);
   }
   function choices(){
-    page('My application');button('Start a new application',()=>application(null),true);
-    drafts.forEach((draft,i)=>{text('h3','Practice application '+(i+1));button('Continue application',()=>application(draft));});
+    page('My applications');text('h3','New application');text('p','Apply even when no positions are listed.');button('Start application',()=>application(null),true);
+    button('Browse opportunities',()=>{page('Open positions');text('p','John Doe · Personal care attendant · Houston');button('View practice position',()=>application(null));button('Back to My applications',choices);});
+    if(drafts.some(d=>!d.submitted))text('h3','Drafts');
+    drafts.forEach((draft,i)=>{if(!draft.submitted)button('Continue practice application '+(i+1),()=>application(draft));});
+    if(drafts.some(d=>d.submitted))text('h3','Previous applications');
+    drafts.forEach((draft,i)=>{if(!draft.submitted)return;button('View application '+(i+1),()=>{page('Submitted application');text('p','Read only');text('p',[draft.first,draft.last].join(' '));button('Back to My applications',choices);});});
     button('Back to Home',home);
   }
   function application(draft){
@@ -44,7 +48,7 @@
       const label=text('label',name),input=document.createElement('input');input.type='text';input.autocomplete='off';input.value=current[key];input.oninput=()=>{current[key]=input.value;};label.append(input);
     }
     button('Save practice draft',()=>{if(!drafts.includes(current))drafts.push(current);choices();},true);
-    button('Back to My application',choices);
+    button('Submit practice application',()=>{if(!drafts.includes(current))drafts.push(current);current.submitted=true;choices();});button('Back to My applications',choices);
   }
   start();
 })();

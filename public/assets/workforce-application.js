@@ -10,7 +10,7 @@
   const documentsPanel = document.getElementById('private-documents'), officialForms = document.getElementById('official-forms');
   const rolePanel = document.getElementById('job-description-step'), policyPanel = document.getElementById('policy-reading-step');
   let applicationId='';
-  const applicationApi=(path,body)=>workforceApi(applicationId?'/applications/'+encodeURIComponent(applicationId)+(path.endsWith('/submit')?'/submit':''):path,body);
+  const applicationApi=(path,body)=>workforceApi(applicationId?(/^general-[0-9a-f]{32}$/.test(applicationId)?'/application/general/':'/applications/')+encodeURIComponent(applicationId)+(path.endsWith('/submit')?'/submit':''):path,body);
   let packet, record = null, answers = {}, sections = [], step = 0, generation = 0;
   let documentItems = [], addressEnabled = false, detachAddress = () => {};
   let version = 0, savedVersion = -1, saveQueue = Promise.resolve(), timer, documentsEnabled = false;
@@ -24,13 +24,26 @@
   completionSummary.setAttribute('aria-label', 'Missing required application fields');
   reviewNote.className = 'review-navigation-note'; reviewNote.hidden = true;
   document.querySelector('.application-content').prepend(reviewNote, completionSummary);
-  function paintMissing(target, issues, heading = 'Required fields still needed') {
-    issues=issues.filter((issue,index)=>issues.findIndex(other=>other.controlId===issue.controlId)===index);
-    for (const control of marked.get(target) || []) { control.classList.remove('required-missing'); control.removeAttribute('aria-invalid'); }
+  let attemptedStep = null;
+  function paintMissing(target, issues) {
+    for (const control of marked.get(target) || []) {
+      control.classList.remove('required-missing');
+      control.removeAttribute('aria-invalid');
+    }
     const controls = new Set();
-    for (const issue of issues) for (const id of issue.controlIds || [issue.controlId]) { const control = document.getElementById(id); if (control) { control.classList.add('required-missing'); control.setAttribute('aria-invalid','true'); controls.add(control); } }
-    marked.set(target,controls); target.replaceChildren(); target.hidden = !issues.length;
-    if(issues.length){const details=document.createElement('details');details.append(text('summary',heading+' ('+issues.length+')'));const list=document.createElement('ul');for(const issue of issues){const item=document.createElement('li'),button=text('button',issue.label);button.type='button';button.onclick=()=>issue.activate?issue.activate():focusMissing(issue.controlId);item.append(button);list.append(item);}details.append(list);target.append(details);}
+    for (const issue of issues) {
+      for (const id of issue.controlIds || [issue.controlId]) {
+        let control = document.getElementById(id);
+        if (control?.disabled && control.closest('.packet-reading-card')) control = control.closest('.packet-reading-card').querySelector('.policy-title-button');
+        if (!control) continue;
+        control.classList.add('required-missing');
+        control.setAttribute('aria-invalid','true');
+        controls.add(control);
+      }
+    }
+    marked.set(target,controls);
+    target.replaceChildren();
+    target.hidden = true;
   }
   window.WorkforceReview = { freeNavigation: () => reviewNavigation, paintMissing, flush: saveNavigation, formReturned: (label,signed) => {step=sections.indexOf("Tax & employment forms");render();message.textContent=label+(signed?" submitted. Continue your application below.":" saved. Continue your application below.");document.getElementById("portal-form-status").textContent=message.textContent;scrollStep();} };
   const fieldControl = source => {const id=source.replace('page_21','page_20');return id === 'jobDescriptionRead' ? 'job-description-read' : id === 'terms_page_17' ? 'application-terms_page_17' : 'application-' + id.replace('terms_page_', 'read_page_');};
@@ -45,17 +58,38 @@
     } else { control?.scrollIntoView({block:'center',behavior:'smooth'}); control?.focus({preventScroll:true}); }
   }
   function refreshCompleteness() {
-    if (!packet || record?.state === 'submitted') { completionSummary.hidden = true; return; }
-    const missing = packet.fields.filter(f => f.required && !answers[f.id]?.trim() && (f.id === 'terms_page_17' || !f.id.startsWith('terms_page_') || answers[f.id.replace('terms_page_', 'read_page_')] === 'Read')).map(field => ({
-      label: /read_page_(20|21)$/.test(field.id)?'Read the combined HHSC payment rates, approvals, claims & resources':field.label, section: field.section, controlId: fieldControl(field.id),
-      activate: async () => { try { const next = sections.indexOf(field.section); if (next > step) validateStep(); await saveNavigation(); step = next; render(); focusMissing(fieldControl(field.id)); } catch(error) { showError(error); } }
-    }));
-    for (const kind of requiredDocuments()) missing.push({ label: kind === 'identity' ? 'Photo ID upload' : 'Social Security card upload', section: 'Documents', controlId: kind + '-choose', activate: async () => { try { const next = sections.indexOf('Documents'); if (next > step) validateStep(); await saveNavigation(); step = next; render(); document.getElementById(kind + '-choose').focus(); } catch(error) { showError(error); } } });
-    if (step === sections.length) for (const [id,label] of [['release-read','Read the past-employment release'],['electronic-consent','Choose electronic signing'],['application-signature-name','Your electronic signature']]) {
-      const control = document.getElementById(id); if (control.type === 'checkbox' ? !control.checked : !control.value.trim()) missing.push({label,section:'Review & submit',controlId:id});
+    const issues = [];
+    const current = sections[step];
+    const add = (controlId,label) => issues.push({controlId,label});
+    if (attemptedStep === step && packet && record?.state !== 'submitted') {
+      for (const field of packet.fields) {
+        if (field.section !== current) continue;
+        const value = answers[field.id]?.trim();
+        const id = fieldControl(field.id);
+        const control = document.getElementById(id);
+        if (field.required && !value) add(id,field.label);
+        else if (control?.validity && !control.validity.valid) add(id,field.label);
+        else if (field.id === 'birthDate' && value && !WorkforceContract.isAdult(value)) add(id,'Date of birth (applicants must be at least 18)');
+        else if (field.id === 'convictionDetails' && answers.conviction === 'Yes' && !value) add(id,field.label);
+      }
+      if (current === 'Documents') for (const kind of requiredDocuments()) add(kind+'-choose',kind === 'identity' ? 'Photo ID' : 'Social Security card');
+      if (step === sections.length) {
+        for (const [id,label] of [['release-read','Past-employment release'],['electronic-consent','Electronic signing consent'],['application-signature-name','Your signature']]) {
+          const control = document.getElementById(id);
+          if (control.type === 'checkbox' ? !control.checked : !control.value.trim()) add(id,label);
+        }
+      }
     }
-    const current = missing.filter(f => f.section === sections[step] || step === sections.length);
-    paintMissing(completionSummary,current,'Missing required fields in this section');
+    paintMissing(completionSummary,issues);
+    return issues;
+  }
+  function checkCurrentSection() {
+    attemptedStep = step;
+    const first = refreshCompleteness()[0];
+    if (first) {
+      focusMissing(first.controlId);
+      throw Error('Complete ' + first.label + ' before continuing.');
+    }
   }
   async function saveNavigation() {
     try { if (sections[step] === 'Tax & employment forms') await window.WorkforceForms.flush(); await save(); }
@@ -114,24 +148,12 @@
     });
     return saveQueue;
   }
-  function showError(error) { message.textContent = error.code==='minimum_age_required'?'You must be at least 18 years old to submit a caregiver application. Check your date of birth.':error.message; message.scrollIntoView?.({block:'nearest',behavior:'instant'}); }
+  function showError(error) { message.textContent = error.code==='minimum_age_required'?'You must be at least 18 years old to submit a caregiver application. Check your date of birth.':error.message; if(attemptedStep!==step)message.scrollIntoView?.({block:'nearest',behavior:'instant'}); }
   function validateAge(){if(!WorkforceContract.isAdult(answers.birthDate||'')){focusMissing('application-birthDate');throw Error('You must be at least 18 years old to submit a caregiver application. Check your date of birth. You can save a draft.');}}
   function validateStep() {
     if (reviewNavigation) return;
-    if (sections[step] === 'Documents' && (uploading || requiredDocuments().length)) {
-      focusMissing((requiredDocuments()[0] || 'identity') + '-choose');
-      throw Error('Upload your Photo ID and Social Security card before continuing.');
-    }
-    if(sections[step]==='Contact information')validateAge();
-    if(sections[step]==='Availability & eligibility'&&answers.conviction==='Yes'&&!answers.convictionDetails?.trim()){focusMissing('application-convictionDetails');throw Error('Complete the conviction explanation before continuing.');}
-    const invalid=[...fields.querySelectorAll('input,select,textarea')].find(input=>!input.checkValidity());
-    if(invalid){focusMissing(invalid.id);throw Error(invalid.validationMessage||'Check the highlighted field before continuing.');}
-    const missing = packet.fields.find(f => f.section === sections[step] && f.required && !answers[f.id]?.trim());
-    if (!missing) return;
-    const id = fieldControl(missing.id);
-    focusMissing(id);
-    document.getElementById(id)?.setAttribute('aria-invalid', 'true');
-    throw Error('Complete ' + missing.label + ' before continuing. You can still save this draft.');
+    checkCurrentSection();
+    if (sections[step] === 'Documents' && uploading) throw Error('Wait for the upload to finish before continuing.');
   }
   function renderRoleDescription() {
     const target = document.getElementById('job-description-text'), source = packet.jobDescription; target.replaceChildren();
@@ -177,7 +199,7 @@
     const forms=text('button','View signed forms / finish remaining forms');forms.type='button';forms.onclick=()=>window.WorkforceNavigation.navigate('documents');fields.append(forms);
     fields.append(text('p','Uploaded identity, insurance and banking files are available to authorized office staff only.'));
   }
-  function render(pushHistory=false) {
+  function render(pushHistory=false) {if(attemptedStep !== step) attemptedStep = null;
     if(record?.state==='submitted'){submittedView();if(sections[step]==='Documents'){form.hidden=true;documentsPanel.hidden=false;}return;}document.querySelector('#caregiver-summary .application-heading h2').textContent='Join the Primetime team';document.querySelector('#caregiver-summary > p').textContent='Complete your application in short steps. Save it securely and return when you are ready.';document.getElementById('application-steps').hidden=false;document.getElementById('packet-checklist').hidden=false;
     queueMicrotask(refreshCompleteness); if(pushHistory)queueMicrotask(scrollStep);
     detachAddress(); window.WorkforceCamera.clear(); window.WorkforceReadings.clear();
@@ -279,8 +301,8 @@
     panel.hidden = true; document.getElementById('portal-release-notice').hidden = true; documentsEnabled = false; saveQueue = Promise.resolve(); documentsPanel.hidden = true; officialForms.hidden = true; rolePanel.hidden = true;
   });
   document.addEventListener('workforce-caregiver-session', async event => {
-    reviewNavigation = WorkforceContract.reviewNavigationAllowed(location.hostname,event.detail.previewNavigation);
-    reviewNote.hidden = !reviewNavigation; reviewNote.textContent = 'Review preview: browse every section freely. Missing fields are highlighted; live applicants must complete required information.';
+    attemptedStep = null; reviewNavigation = WorkforceContract.reviewNavigationAllowed(location.hostname,event.detail.previewNavigation);
+    reviewNote.hidden = !reviewNavigation; reviewNote.textContent = 'Review preview: browse every section freely. Live applicants must complete required fields before continuing.';
     applicationId=event.detail.navigation?.applicationId&&event.detail.navigation.applicationId!=='primary'?event.detail.navigation.applicationId:'';
     const sequence = ++generation; panel.hidden = false; document.getElementById('portal-release-notice').hidden = true; message.textContent = 'Loading your application…';
     documentsEnabled = event.detail.documentsEnabled === true; documentForm.hidden = !documentsEnabled;
@@ -289,7 +311,7 @@
     try {
       const [schema, saved] = await Promise.all([workforceApi('/application/packet'), applicationApi('/application')]);
       if (sequence !== generation) return;
-      packet = schema.packet; record = saved.application; answers = { ...(record?.answers || {}) };
+      packet = schema.packet;window.CaregiverPractice?.setPacketVersion(packet.version); record = saved.application; answers = { ...(record?.answers || {}) };
       if (!record && !answers.applicationDate) {
         const parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
         const value = type => parts.find(p=>p.type===type).value; answers.applicationDate = value('year') + '-' + value('month') + '-' + value('day');
@@ -317,8 +339,8 @@
     const sequence = generation, button = document.getElementById('application-submit'); if(button.disabled)return;button.disabled = true;
     try {
       const missing = packet.fields.find(f => f.required && !answers[f.id]?.trim());
-      if (missing) { step = sections.indexOf(missing.section); render(); focusMissing(fieldControl(missing.id)); throw Error('Complete ' + missing.label + ' before submitting.'); }
-      validateAge();await save();
+      if (missing) { step = sections.indexOf(missing.section); render(); attemptedStep=step; refreshCompleteness(); focusMissing(fieldControl(missing.id)); throw Error('Complete ' + missing.label + ' before submitting.'); }
+      checkCurrentSection();validateAge();await save();
       await loadDocuments();
       // The server checks required receipts and trusted office exceptions together.
       // A local checklist must not override an approved alternative arrangement.

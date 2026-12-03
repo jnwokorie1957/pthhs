@@ -3,6 +3,7 @@ import type {PrivateDocument} from './documents.js';
 import type {FormRecord, FormKind} from './eforms.js';
 export const PAYROLL_RECIPIENT = 'irab@pthhs.net';
 export interface ApplicationMailJob {
+ generalId?:string;
  uid:string; revision:number; office:string; to:string; status:string; createdAt:string;
  documents:{id:string;generation:string;sha256:string;size:number;kind:string}[];
  forms:{kind:FormKind;revision:number;sourceSha256:string}[];

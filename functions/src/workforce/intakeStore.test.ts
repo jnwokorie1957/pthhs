@@ -298,3 +298,25 @@ test('additional application limit is enforced before creating another record',a
  const f=fixture();await submittedSeed(f);seedPosition(f,'new-position');for(let i=0;i<100;i++)f.records.set('workforceApplications/synthetic-a/positions/position-'+i,{uid:'synthetic-a'});
  await assert.rejects(f.store.startPosition('synthetic-a','new-position','synthetic-office'),/application_limit_reached/);assert.equal(f.records.has('workforceApplications/synthetic-a/positions/new-position'),false);
 });
+
+test("a general application needs no job listing and preserves each submitted packet", async () => {
+  const f=fixture(),uid="synthetic-a",office="synthetic-office";
+  assert.deepEqual(await f.store.startGeneral(uid,office),{applicationId:"primary"});
+  const first=await f.store.save(uid,0,answers,office);
+  await f.store.upload(uid,"identity",await image);await f.store.upload(uid,"social_security",await image);
+  const signature={name:"Synthetic Applicant",documentRead:true,electronicConsent:true};
+  await f.store.saveForm(uid,"cch",{revision:0,fields:{"Applicant Name Print":signature.name},submit:true,signature:{...signature,formRead:true}});
+  const original=await f.store.submit(uid,first.revision,signature);
+  const id=(await f.store.startGeneral(uid,office)).applicationId;
+  assert.match(id,/^general-[0-9a-f]{32}$/);assert.equal((await f.store.startGeneral(uid,office)).applicationId,id);
+  const blank=await f.store.generalApplication(uid,id);assert.equal(blank.answers.firstName,undefined);
+  await assert.rejects(f.store.generalApplication("synthetic-other",id),/application_not_found/);
+  const draft=await f.store.save(uid,blank.revision,answers,office,id);
+  const signed=await f.store.submit(uid,draft.revision,signature,id);
+  assert.equal(signed.state,"submitted");
+  assert.deepEqual(await f.store.load(uid),original);
+  await assert.rejects(f.store.save(uid,signed.revision,answers,office,id),/application_already_submitted/);
+  assert.equal(f.records.get("workforceApplicationMail/"+uid+"_"+id+"_"+signed.revision)?.generalId,id);
+  assert.equal([...f.records.keys()].filter(k=>k.startsWith("workforceOnboardingJobs/")).length,1);
+  assert.notEqual((await f.store.startGeneral(uid,office)).applicationId,id);
+});

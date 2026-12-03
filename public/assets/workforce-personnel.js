@@ -29,9 +29,25 @@
       finally { if (current()) button.disabled = false; }
     }; target.append(button);
   }
+async function additionalApplications(uid,target,current) {
+  const path='/staff/applications/'+encodeURIComponent(uid)+'/general';
+  let items;try{({items}=await workforceApi(path));}catch{return;}
+  if(!current()||!items.length)return;
+  const block=document.createElement('section'),title=document.createElement('h3');title.textContent='Additional caregiver applications';block.append(title);target.append(block);
+  for(const item of items){
+    const detail=document.createElement('details'),head=document.createElement('summary');
+    const at=item.submittedAt||item.updatedAt;
+    head.textContent=(item.state==='submitted'?'Submitted':'Draft')+(at?' · '+new Date(at).toLocaleDateString():'');detail.append(head);block.append(detail);
+    let loaded=false;detail.ontoggle=async()=>{if(!detail.open||loaded)return;loaded=true;
+      try{const {application}=await workforceApi(path+'/'+encodeURIComponent(item.applicationId));if(!current())return;
+        const list=document.createElement('dl');for(const [name,value] of Object.entries(application.answers)){const key=document.createElement('dt'),answer=document.createElement('dd');key.textContent=name;answer.textContent=String(value);list.append(key,answer);}detail.append(list);
+      }catch{if(current())head.textContent='Unable to load application. Close and reopen to retry.';loaded=false;}};
+  }
+}
   async function applicationProfile(uid, target, current, message, showName = true) {
     const response = await workforceApi('/staff/applications/' + encodeURIComponent(uid));
     if (!current()) return;
+    void additionalApplications(uid,target,current);
     const application = response.application, a = application.answers;
     if (showName) { const head = node('div', undefined, 'caregiver-profile-heading'); head.append(node('h2', name(a)), node('span', human(application.state), 'manager-status manager-status-' + application.state)); target.append(head); }
     const contact = section(target, 'Contact information');

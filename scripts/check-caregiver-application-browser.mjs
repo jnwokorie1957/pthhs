@@ -1,0 +1,106 @@
+// Run after building functions. The browser only sends application requests to the local fixture.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const server=path.resolve(process.env.CAREGIVER_FUNCTIONS_BUILD || 'functions/lib/workforce');
+const {intakePacket,packetInventory}=await import(pathToFileURL(path.join(server,'packet.js')));
+const {policyDocument}=await import(pathToFileURL(path.join(server,'policyDocuments.js')));
+const {deviceValid}=await import(pathToFileURL(path.join(server,'caregiverVerification.js')));
+const now=Date.now(), day=86400000, signedIn=Math.floor((now-29*day)/1000);
+const device={uid:'fixture',expires:(signedIn*1000)+30*day,authTime:signedIn,remember:true,revokedAt:'v1'};
+const origin='http://localhost:44444', hosted='https://pthhs.net';
+const stage=process.env.CAREGIVER_STATIC_DIR;
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
+const assets=new Map();
+async function asset(route,pathname){
+  const candidate=stage && path.join(stage,pathname==='/caregiver'?'caregiver.html':pathname.slice(1));
+  if(candidate && fs.existsSync(candidate))return route.fulfill({path:candidate});
+  const key=pathname+new URL(route.request().url()).search;
+  if(!assets.has(key))assets.set(key,(async()=>{const response=await fetch(hosted+key);assert(response.ok,'Unavailable public asset '+pathname);return {contentType:response.headers.get('content-type'),body:Buffer.from(await response.arrayBuffer())};})());
+  return route.fulfill(await assets.get(key));
+}
+try{
+ for(const practice of [false,true]){
+  const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
+  page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
+  const received=new Set(); let draft=null,readRequested=false,openRecord=false;
+  await page.route('**/*',async route=>{
+    const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
+    if(url.origin!==origin)return route.abort();
+    if(p.startsWith('/__/firebase/')) {
+      let code='firebase.apps=[{}];';
+      if(p.includes('app-compat'))code='window.firebase={apps:[{}]};';
+      if(p.includes('auth-compat'))code="const user={uid:'fixture',email:'test@example.invalid',providerData:[{providerId:'google.com'}],emailVerified:true,getIdToken:async()=>'local-test'};const auth={currentUser:user,setPersistence:async()=>{},isSignInWithEmailLink:()=>false,onAuthStateChanged:cb=>setTimeout(()=>cb(user),0),getRedirectResult:async()=>({})};firebase.auth=()=>auth;firebase.auth.Auth={Persistence:{LOCAL:'local'}};";
+      return route.fulfill({contentType:'text/javascript',body:code});
+    }
+    if(p.includes('/workforce-api/')){
+      const api=p.split('/workforce-api')[1];calls.push(api);
+      if(api==='/configuration')return reply({portalClosed:false,accountsEnabled:true,applicationsEnabled:true,personalEarlyAccess:true,enabledSignInProviders:['google.com']});
+      if(api==='/application/session'&&!deviceValid(device,'fixture',signedIn,'v1',now))return reply({error:'phone_verification_required'},401);
+      if(api==='/application/session')return reply({uid:'fixture',applicationsEnabled:true,documentsEnabled:true,existingCaregiver:false});
+      if(api==='/application/summaries')return reply({items:[{state:'submitted',applicationId:'primary',submittedAt:'2026-11-01'}]});
+      if(api==='/opportunities'||api==='/application/documents')return reply({items:[]});
+      if(api==='/application/new'){openRecord=true;return reply({applicationId:'general-'+'1'.repeat(32)});}
+      if(api==='/application/packet')return reply({packet:intakePacket,inventory:packetInventory});
+      if(api==='/application'){
+        if(!readRequested)return reply({error:'recent_sign_in_required'},401);
+        return reply({application:{state:'submitted',answers:{firstName:'Sample'},submittedAt:'2026-11-01'}});
+      }
+      if(api.startsWith('/application/general/')&&openRecord){
+        if(request.method()==='POST')draft={state:'draft',packetVersion:intakePacket.version,revision:(draft?.revision||0)+1,answers:request.postDataJSON().answers};
+        return reply({application:draft});
+      }
+      const policy=api.match(/^\/application\/reading-documents\/(\d+)$/);
+      if(policy && request.method()==='GET'){const n=Number(policy[1]);received.add(n);return reply(policyDocument(n));}
+      errors.push('Unexpected request '+api);return reply({error:'unsupported'},403);
+    }
+    if(p==='/caregiver'||p.startsWith('/assets/')||p.startsWith('/wp-content/'))return asset(route,p);
+    return route.fulfill({status:404,body:''});
+  });
+  try{
+    const base=origin+'/caregiver'+(practice?'?preview=john-doe':'');
+    await page.goto(base+'#home');
+    const applications=page.locator('[data-portal-route="application"]').first();
+    await applications.click();await page.getByRole('button',{name:'Start application'}).waitFor();
+    assert.equal(calls.includes('/application'),false);assert.equal(await page.locator('nav [data-portal-route="opportunities"]').count(),0);
+    if(!practice){
+      assert(calls.includes('/application/summaries'));readRequested=true;
+      await page.getByRole('button',{name:'View application'}).click();await page.getByRole('heading',{name:'Submitted application'}).waitFor();
+      await page.locator('#portal-home details summary').first().click();await page.getByText('Sample',{exact:true}).waitFor();
+      assert.equal(await page.locator('#portal-home input,#portal-home textarea,#portal-home select').count(),0);
+      await applications.click();
+    }
+    await page.getByRole('button',{name:'Start application'}).click();
+    await page.locator('#job-description-read').waitFor();assert.equal(await page.locator('.required-missing:visible').count(),0);
+    await page.locator('#application-next').click();assert.equal(await page.locator('#job-description-read').getAttribute('aria-invalid'),'true');
+    await page.locator('#job-description-read').check();await page.locator('#application-next').click();
+    await page.locator('#application-firstName').waitFor();assert.equal(await page.locator('.required-missing:visible').count(),0);
+    await page.locator('#application-next').click();assert(await page.locator('.required-missing:visible').count()>1);
+    assert(await page.locator('#application-firstName').evaluate(n=>n===document.activeElement));
+    await page.locator('#application-firstName').fill('Sample');await page.waitForFunction(()=>!document.querySelector('#application-firstName').hasAttribute('aria-invalid'));
+    const section='Policies & acknowledgments';
+    await page.evaluate(async section=>{const params=new URLSearchParams(location.hash.split('?')[1]);await window.WorkforceNavigation.navigate('application',{applicationId:params.get('applicationId')||'primary',section});},section);
+    const cards=page.locator('#policy-reading-step .packet-reading-card');
+    await cards.first().waitFor();assert.equal(await cards.count(),intakePacket.readings.filter(r=>r.page!==21).length);
+    assert.equal(await page.locator('.required-missing:visible').count(),0);
+    for(const card of await cards.all()){
+      const title=card.locator('.policy-title-button'),check=card.locator('input[type=checkbox]');assert(await check.isDisabled());
+      await title.click();await card.locator('.policy-document').waitFor();
+      const index=Number((await title.getAttribute('aria-controls')).split('-').pop());
+      for(const source of (index===20?[20,21]:[index])){
+        const lines=policyDocument(source).text.replaceAll('{{employee}}','Sample').split('\n').map(line=>line.replace(/^(## |- |1\. )/,'').trim()).filter(Boolean);
+        const visibleText=(await card.locator('.policy-document').innerText()).replace(/\s+/g,' ');
+        assert(lines.length>0 && lines.every(line=>visibleText.includes(line.replace(/\s+/g,' '))),'Missing policy text for '+source);
+      }
+      if(index===17){assert(await check.isDisabled());await card.getByRole('radio',{name:'Decline'}).check();}
+      assert(await check.isEnabled());await check.check();
+    }
+    assert.deepEqual([...received].sort((a,b)=>a-b),intakePacket.readings.map(r=>r.page).sort((a,b)=>a-b));
+    await page.locator('#application-next').click();await page.locator('#private-documents').waitFor();
+    assert.equal(await page.locator('.required-missing:visible').count(),0);
+    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts opened, consent recorded, Documents reached.');
+  }catch(error){console.error('Fixture diagnostics',errors,calls.slice(-8),await page.locator('#application-message').textContent().catch(()=>''),await page.locator('#session-status').textContent().catch(()=>''));throw error;}finally{await page.close();}
+ }
+}finally{await browser.close();}

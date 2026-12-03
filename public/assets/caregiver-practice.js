@@ -1,8 +1,8 @@
 (() => {
   const preview=new URLSearchParams(location.search).get('preview')==='john-doe';
-  let uid='',selected='primary';
+  let uid='',selected='primary',packetVersion='';
   const drafts=new Map(),forms=new Map(),steps=new Map();
-  function reset(){uid='';selected='primary';drafts.clear();forms.clear();steps.clear();}
+  function reset(){uid='';packetVersion='';selected='primary';drafts.clear();forms.clear();steps.clear();}
   function enable(actor){reset();if(preview&&window.CaregiverEntry.personal&&actor.applicationsEnabled&&!actor.existingCaregiver)uid=actor.uid;}
   function select(id){
     if(!uid)return;
@@ -18,10 +18,11 @@
   function request(path,body,user){
     if(!uid)return;
     if(user?.uid!==uid)throw Error('Your account changed. Reopen the practice application.');
+    if(!body && /^\/application\/reading-documents\/\d{1,2}$/.test(path))return;
     if(path==='/application/packet'||path==='/application/session'||path==='/opportunities'&&!body)return;
     if(path==='/applications'&&!body)return {items:items()};
     if(path==='/application'||path==='/applications/'+selected){
-      if(body)drafts.set(selected,{state:'draft',answers:{...body.answers},revision:(drafts.get(selected)?.revision||0)+1});
+      if(body)drafts.set(selected,{state:'draft',packetVersion:drafts.get(selected)?.packetVersion||packetVersion,answers:{...body.answers},revision:(drafts.get(selected)?.revision||0)+1});
       const draft=drafts.get(selected);
       return {application:draft?.revision?draft:null};
     }
@@ -33,5 +34,5 @@
   function banner(){if(!uid)return;let box=document.getElementById('practice-context');if(!box){box=document.createElement('section');box.id='practice-context';box.className='cg-practice';document.getElementById('caregiver-summary').prepend(box);}box.textContent='John Doe · Practice application. Use fictional information. Refreshing clears your practice drafts.';}
   document.addEventListener('workforce-caregiver-session',banner);
   document.addEventListener('workforce-session-cleared',()=>{reset();document.getElementById('practice-context')?.remove();});
-  window.CaregiverPractice={preview,enable,request,items,select,create,rememberStep(label){steps.set(selected,label);},resume(){return steps.get(selected)||'PAS attendant role';},get active(){return !!uid;}};
+  window.CaregiverPractice={preview,enable,request,items,select,create,setPacketVersion(version){if(uid)packetVersion=version;},rememberStep(label){steps.set(selected,label);},resume(){return steps.get(selected)||'PAS attendant role';},get active(){return !!uid;}};
 })();

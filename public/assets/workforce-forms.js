@@ -14,6 +14,7 @@
   }).format(new Date(signedAt));
   const status = (value,error=false) => {document.getElementById('portal-form-status').textContent=value;const local=document.getElementById('official-form-feedback');if(local){local.textContent=value;local.classList.toggle('error',error);}};
   async function saveNavigation() { try { await save(); } catch(error) { if (!window.WorkforceReview?.freeNavigation()) throw error; status('Review preview: continuing without saving invalid entries. ' + error.message); } }
+  let attemptedPage = null, signingAttempt = false;
   function refreshCompleteness() {
     const target=document.getElementById('official-form-completion');if(!target||!schema||!window.WorkforceReview)return [];
     const issues=[],exempt=kind==='w4'&&fields[schema.fields[15].id]===true;
@@ -38,11 +39,11 @@
       if(ssnId&&fields[ssnId]&&!/^\d{3}-?\d{2}-?\d{4}$/.test(String(fields[ssnId])))add('Social Security number — enter all nine digits','official-'+schema.fields.findIndex(f=>f.id===ssnId),1);
       if(kind==='w4'&&!exempt)for(const field of schema.fields.slice(9,12))if(String(fields[field.id]??'').trim()&&!/^\d{1,9}(?:\.\d{1,2})?$/.test(String(fields[field.id])))add(field.label+' — enter an amount such as 0 or 100.00','official-'+schema.fields.indexOf(field),1);
     }
-    window.WorkforceReview.paintMissing(target,issues,'Complete these items before signing');
+    window.WorkforceReview.paintMissing(target,signingAttempt || attemptedPage===pageNumber ? issues : [],'Complete these items before signing');
     return issues;
   }
   for(const event of ['input','change'])panel.addEventListener(event,refreshCompleteness);
-  function clear(){window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
+  function clear(){attemptedPage=null;signingAttempt=false;window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
   function save(submit=false){
     const sequence=generation;
     saveQueue=saveQueue.catch(()=>undefined).then(async()=>{
@@ -65,7 +66,12 @@
     const nav = document.createElement('div'); nav.className = 'workforce-actions';
     for (const [label, direction] of [['Previous form page', -1], ['Next form page', 1]]) {
       const button = text('button', label); button.type = 'button'; button.disabled = pageNumber + direction < 1 || pageNumber + direction > pdf.numPages;
-      button.onclick=()=>action(async()=>{await saveNavigation();pageNumber+=direction;await renderPage();scrollTop();}); nav.append(button);
+      button.onclick=()=>action(async()=>{if (direction > 0 && !window.WorkforceReview?.freeNavigation()) {
+        attemptedPage=pageNumber;
+        const issue=refreshCompleteness().find(item => document.getElementById(item.controlId) && !['official-signature-name','official-form-read','official-electronic-consent'].includes(item.controlId));
+        if(issue){await issue.activate();status('Complete '+issue.label+' before continuing.',true);return;}
+      }
+      attemptedPage=null;signingAttempt=false;await saveNavigation();pageNumber+=direction;await renderPage();scrollTop();}); nav.append(button);
     }
     nav.append(text('span', 'Page ' + pageNumber + ' of ' + pdf.numPages)); panel.append(nav);
     const viewport = page.getViewport({scale: 1.5}), canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height; canvas.className = 'official-form-canvas';
@@ -94,7 +100,7 @@
       const signatureField=document.getElementById('official-signature-name');
       if(signatureField){signatureField.disabled=false;signatureField.readOnly=true;signatureField.classList.add('signature-tap-target');signatureField.setAttribute('aria-label','Signature field — tap to apply your signature');signatureField.onclick=()=>{signatureUi.open();panel.querySelector('.signature-reusable')?.scrollIntoView({block:'center'});};signatureField.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();signatureField.click();}};}
       if(kind==='i9'&&employer.offerAccepted!==true){const notice=text('p','I-9 signing opens after the office records your accepted job offer. You can save this draft and finish your application now. Employer and translator sections are completed separately.');notice.className='notice';panel.append(notice);const later=text('button','Save draft & continue application');later.type='button';later.onclick=()=>action(async()=>{await saveNavigation();returnToApplication();});panel.append(later);}
-      else {const submit=text('button',kind==='cch'?'Acknowledge, sign & submit':kind==='new_hire'?'Confirm & send employee information':'Sign & submit '+(kind==='i9'?'I-9 employee section':'W-4'));submit.type='button';submit.className='btn-primary';submit.onclick=()=>action(async()=>{const missing=refreshCompleteness();if(missing.length){await missing[0].activate();status('Complete '+missing[0].label+' before submitting.',true);return;}submit.disabled=true;try{await save(true);returnToApplication();}catch(e){status(e.message,true);}finally{submit.disabled=false;}});panel.append(submit);}
+      else {const submit=text('button',kind==='cch'?'Acknowledge, sign & submit':kind==='new_hire'?'Confirm & send employee information':'Sign & submit '+(kind==='i9'?'I-9 employee section':'W-4'));submit.type='button';submit.className='btn-primary';submit.onclick=()=>action(async()=>{signingAttempt=true;const missing=refreshCompleteness();if(missing.length){await missing[0].activate();status('Complete '+missing[0].label+' before submitting.',true);return;}submit.disabled=true;try{await save(true);returnToApplication();}catch(e){status(e.message,true);}finally{submit.disabled=false;}});panel.append(submit);}
 
     }
     if(record?.state==='submitted'){window.WorkforceSignature.mount(panel,{name:record.signature.name,appearance:record.signature.appearance||{style:'cursive'},readOnly:true});const done=text('button','Continue application');done.type='button';done.onclick=()=>returnToApplication();panel.append(done);}

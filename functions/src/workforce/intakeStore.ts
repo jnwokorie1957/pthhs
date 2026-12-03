@@ -142,6 +142,50 @@ export class IntakeStore {
     if (account.exists && account.data()?.employmentStatus !== "applicant") throw new WorkforceError(409, "employee_reactivation_review");
     return account;
   }
+  async caregiverSummaries(uid:string){
+    const ref=this.app(uid);
+    const fields=["state","opportunity.location","submittedAt","updatedAt"];
+    const [[primary], positions]=await Promise.all([
+      this.db.getAll(ref,{fieldMask:fields}),
+      ref.collection("positions").limit(100).select(...fields).get()
+    ]);
+    const records=[...(primary?.exists?[{id:"primary",doc:primary}]:[]),...positions.docs.map(doc=>({id:doc.id,doc}))];
+    const general=await ref.collection("generalApplications").select(...fields).limit(100).get();
+    records.push(...general.docs.map(doc=>({id:doc.id,doc})));
+    return {items:records.map(({id,doc})=>{
+      const state=doc.get("state"),location=doc.get("opportunity.location");
+      if(state!=="draft"&&state!=="submitted") throw new WorkforceError(409,"application_status_unavailable");
+      return {applicationId:id,state,submittedAt:doc.get("submittedAt")||null,updatedAt:doc.get("updatedAt")||null,opportunity:typeof location==="string"?{location}:null};
+    })};
+  }
+  private generalRef(uid:string,id:string){
+    if(!/^general-[0-9a-f]{32}$/.test(id))throw new WorkforceError(400,"invalid_application_id");
+    return this.app(uid).collection("generalApplications").doc(id);
+  }
+  async startGeneral(uid:string,office:string){
+    if(!validId(office))throw new WorkforceError(503,"intake_office_unconfigured");
+    const id="general-"+randomUUID().replaceAll("-","");
+    return this.db.runTransaction(async tx=>{
+      await this.employeeGuard(tx,uid);
+      const parent=this.app(uid),primary=await tx.get(parent);
+      if(!primary.exists||(primary.data()?.state==="draft"&&!primary.data()?.opportunity))return {applicationId:"primary"};
+      if(!["draft","submitted"].includes(primary.data()?.state)||primary.data()?.office!==office)throw new WorkforceError(409,"office_application_review_required");
+      const slot=parent.collection("control").doc("generalDraft"),previous=(await tx.get(slot)).data();
+      if(previous?.id){const active=await tx.get(this.generalRef(uid,previous.id));if(active.data()?.state==="draft")return {applicationId:previous.id as string};}
+      if((previous?.count||0)>=100)throw new WorkforceError(429,"application_limit_reached");
+      const ref=this.generalRef(uid,id),draft=saveIntake(uid,null,0,{},office,false,new Date().toISOString());
+      tx.create(ref,draft);tx.create(ref.collection("versions").doc(String(draft.revision)),draft);
+      tx.set(slot,{id,count:(previous?.count||0)+1});this.audit(tx,uid,"general_application_started",uid,{applicationId:id});
+      return {applicationId:id};
+    });
+  }
+  async generalApplication(uid:string,id:string,actorId=uid){
+    return this.db.runTransaction(async tx=>{
+      const doc=await tx.get(this.generalRef(uid,id)),record=doc.data() as Intake|undefined;
+      if(!record||record.uid!==uid)throw new WorkforceError(404,"application_not_found");
+      this.audit(tx,actorId,"application_read",uid,{applicationId:id});return record;
+    });
+  }
   async load(uid: string) {
     return this.db.runTransaction(async tx => {
       const document = await tx.get(this.app(uid));
@@ -149,24 +193,25 @@ export class IntakeStore {
       return document.exists ? document.data() as Intake : null;
     });
   }
-  async save(uid: string, revision: number, answers: unknown, office: string) {
+  async save(uid: string, revision: number, answers: unknown, office: string, generalId?:string) {
     if (!validId(office)) throw new WorkforceError(503, "intake_office_unconfigured");
     return this.db.runTransaction(async tx => {
       const account = await this.employeeGuard(tx, uid);
-      const ref = this.app(uid), document = await tx.get(ref), now = new Date().toISOString();
+      const ref = generalId?this.generalRef(uid,generalId):this.app(uid), document = await tx.get(ref), now = new Date().toISOString();
+      if(generalId && (!document.exists||document.data()?.uid!==uid||document.data()?.office!==office))throw new WorkforceError(404,"application_not_found");
       const next = saveIntake(uid, document.exists ? document.data() as Intake : null, revision, answers, office, false, now);
       if (!account.exists) tx.create(account.ref, { uid, employmentStatus: "applicant", office, createdAt: now });
       tx.set(ref, next);
-      tx.set(this.db.collection("workforceCaregiverDirectory").doc(uid), directoryEntry(next));
+      if(!generalId)tx.set(this.db.collection("workforceCaregiverDirectory").doc(uid), directoryEntry(next));
       tx.create(ref.collection("versions").doc(String(next.revision)), next);
       this.audit(tx, uid, "application_saved", uid, { revision: next.revision, office: next.office });
       return next;
     });
   }
-  async submit(uid: string, revision: number, signature: unknown) {
+  async submit(uid: string, revision: number, signature: unknown, generalId?:string) {
     return this.db.runTransaction(async tx => {
       await this.employeeGuard(tx, uid);
-      const ref = this.app(uid), doc = await tx.get(ref);
+      const ref=generalId?this.generalRef(uid,generalId):this.app(uid), doc=await tx.get(ref);
       if (!doc.exists) throw new WorkforceError(404, "application_not_found");
       const application = doc.data() as Intake;
       const documents = await tx.get(this.db.collection("workforcePrivateDocuments").where("uid", "==", uid).limit(100));
@@ -180,11 +225,12 @@ export class IntakeStore {
       requireSignedCch(cch.data() as FormRecord | undefined, uid, application.office, next.signature!.name);
       const mailForms = await Promise.all((["i9","w4","new_hire","cch"] as FormKind[]).map(kind=>tx.get(this.db.collection("workforceFormDrafts").doc(`${uid}_${kind}`))));
       const mailJob = applicationMailJob(next, documents.docs.map(doc=>doc.data() as PrivateDocument),mailForms.filter(doc=>doc.exists).map(doc=>doc.data() as FormRecord));
-      tx.create(this.db.collection("workforceApplicationMail").doc(`${uid}_${next.revision}`),mailJob);
+      const jobKey=generalId?uid+"_"+generalId+"_"+next.revision:uid+"_"+next.revision;
+      tx.create(this.db.collection("workforceApplicationMail").doc(jobKey),generalId?{...mailJob,generalId}:mailJob);
       tx.set(ref, next); tx.create(ref.collection("versions").doc(String(next.revision)), next);
       tx.set(this.db.collection("workforceCaregiverDirectory").doc(uid), directoryEntry(next));
       // Use the immutable application as the transfer source. Keep answers and files out of the queue.
-      tx.create(this.db.collection("workforceOnboardingJobs").doc(uid), {
+      if(!generalId)tx.create(this.db.collection("workforceOnboardingJobs").doc(uid), {
         applicationUid: uid, applicationRevision: next.revision, office: next.office, submittedAt: next.submittedAt,
         hha: initialHhaTransfer(uid, next.office),
         adp: { target: "approved_hire", state: "awaiting_connection" }

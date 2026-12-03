@@ -3,7 +3,7 @@
   const el = id => document.getElementById(id);
   if (!el('caregiver-dashboard')) return;
   let context = null, generation = 0, route = 'home';
-  const titles = {home:'Home',application:'My application',profile:'My profile',documents:'Documents & forms',opportunities:'Opportunities'};
+  const titles = {home:'Home',application:'My applications',profile:'My profile',documents:'Documents & forms',opportunities:'Opportunities'};
   const node = (tag, label, cls) => { const n=document.createElement(tag); n.textContent=label; if(cls)n.className=cls; return n; };
   const read = () => {const [view, query='']=location.hash.slice(1).split('?');return {view:titles[view]?view:'home',params:new URLSearchParams(query)};};
   function set(view, params={}, replace=false) {
@@ -18,8 +18,8 @@
   function heading(target,title,description) {target.replaceChildren();const h=node('h1',title);h.tabIndex=-1;target.append(h,node('p',description,'portal-lead'));return h;}
   function card(target,title,description,action) {const c=node('section','','portal-task');c.append(node('h2',title),node('p',description));if(action)c.append(action);target.append(c);}
   async function applicationList(target,seq){
-    heading(target,'My application','Start a new application or return to a saved one.');
-    await window.CaregiverHome.applications(target,{load:async()=>(await context.api('/applications')).items,current:()=>seq===generation,navigate});
+    heading(target,'My applications','Apply, browse openings or review your applications.');
+    await window.CaregiverHome.applications(target,{api:context.api,current:()=>seq===generation,navigate});
   }
   async function home(target, seq) {
     heading(target,'Welcome to My Primetime',context.actor.existingCaregiver?'Your records and next steps, in one place.':'Your application and next steps, in one place.');
@@ -73,7 +73,7 @@
     for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');
     el('portal-account-menu').open=false;el('session-status').textContent='';
     try {
-      if(route==='application'){if(!params.applicationId&&!params.section&&!params.form){const target=el('portal-home');target.hidden=false;await applicationList(target,seq);return;}if(window.CaregiverPractice?.active)window.CaregiverPractice.select(params.applicationId||'primary');context.application(undefined,params);return;}
+      if(route==='application'){if(params.receipt){const target=el('portal-home');target.hidden=false;heading(target,'Submitted application','Loading…');await window.CaregiverHome.receipt(target,{id:params.receipt,api:context.api,current:()=>seq===generation,navigate});return;}if(!params.applicationId&&!params.section&&!params.form){const target=el('portal-home');target.hidden=false;await applicationList(target,seq);return;}if(window.CaregiverPractice?.active)window.CaregiverPractice.select(params.applicationId||'primary');context.application(undefined,params);return;}
       if(route==='opportunities'){if(!fromHistory){const url=new URL(location.href);url.searchParams.delete('opportunity');history.replaceState(null,'',url.pathname+url.search+url.hash);}await context.jobs();return;}
       const target=el('portal-'+route);target.hidden=false;heading(target,titles[route],'Loading…');
       await (route==='home'?home(target,seq):route==='profile'?profile(target,seq):documents(target,seq));

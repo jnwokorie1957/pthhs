@@ -144,6 +144,34 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     }
     const recentCaregiverIdentity = () => verifiedCaregiver === undefined
       ? recentWorkforceIdentity(req) : Promise.resolve(verifiedCaregiver);
+    const document = path.match(/^\/application\/reading-documents\/(\d{1,2})$/);
+    if (document && req.method === "GET") {
+      if (!applicationsEnabled) throw new WorkforceError(503,"application_collection_pending");
+      await workforceIdentity(req);
+      const content = policyDocument(Number(document[1]));
+      if (!content) throw new WorkforceError(404, "route_not_found");
+      res.json(content); return;
+    }
+    if(path==="/application/new" && req.method==="POST"){
+      if(!applicationsEnabled)throw new WorkforceError(503,"application_collection_pending");
+      if(!req.is("application/json")||req.rawBody.length>40||!req.body||Array.isArray(req.body)||Object.keys(req.body).length)throw new WorkforceError(400,"invalid_request");
+      res.json(await new IntakeStore().startGeneral(await workforceIdentity(req),intakeOffice.value()));return;
+    }
+    const general=path.match(/^\/application\/general\/(general-[0-9a-f]{32})(\/submit)?$/);
+    if(general){
+      if(!applicationsEnabled)throw new WorkforceError(503,"application_collection_pending");
+      const uid=await recentCaregiverIdentity(),store=new IntakeStore(),id=general[1]!;
+      if(req.method==="GET"&&!general[2]){res.json({application:await store.generalApplication(uid,id)});return;}
+      if(req.method!=="POST")throw new WorkforceError(405,"method_not_allowed");
+      const keys=general[2]?["revision","signature"]:["revision","answers"];
+      if(!req.is("application/json")||req.rawBody.length>64000||!req.body||Array.isArray(req.body)||Object.keys(req.body).some(k=>!keys.includes(k))||!Number.isSafeInteger(req.body.revision)||req.body.revision<0)throw new WorkforceError(400,"invalid_request");
+      res.json({application:general[2]?await store.submit(uid,req.body.revision,req.body.signature,id):await store.save(uid,req.body.revision,req.body.answers,intakeOffice.value(),id)});return;
+    }
+    if(path==="/application/summaries" && req.method==="GET"){
+      if(!applicationsEnabled) throw new WorkforceError(503,"application_collection_pending");
+      const uid=await workforceIdentity(req);
+      res.json(await new IntakeStore().caregiverSummaries(uid));return;
+    }
     if(path==="/application/master-week" && req.method==="GET"){
       if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");
       const uid=await recentCaregiverIdentity(),enrollment=await hhaEnrollment();
@@ -257,12 +285,6 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
         }
         if (req.method !== "POST" || officialForm[2] || !req.is("application/json") || req.rawBody.length > 64000) throw new WorkforceError(400,"invalid_request");
         res.json({ form: await store.saveForm(uid,kind,req.body) }); return;
-      }
-      const document = path.match(/^\/application\/reading-documents\/(\d{1,2})$/);
-      if (document && req.method === "GET") {
-        const content = policyDocument(Number(document[1]));
-        if (!content) throw new WorkforceError(404, "route_not_found");
-        res.json(content); return;
       }
       const reading = path.match(/^\/application\/reading-pages\/(\d{1,2})(\/2)?$/);
       if (reading && req.method === "GET") {
@@ -452,6 +474,15 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       const application=await personnel.loadPosition(positions[1]!,positions[2]!);const actor=await new WorkforceStore().actor(uid);requirePermission(actor,'applications.review',application.office);
       if(!positions[3]){res.json({application});return;}requirePermission(actor,'documents.review',application.office);
       const bytes=await renderApplication(application);await release?.();res.set('Content-Type','application/pdf');res.send(bytes);return;
+    }
+    const generalReview=path.match(/^\/staff\/applications\/([a-zA-Z0-9_-]{1,128})\/general(?:\/(general-[0-9a-f]{32}))?$/);
+    if(generalReview&&req.method==="GET"){
+      if(!applicationsEnabled)throw new WorkforceError(503,"application_collection_pending");
+      await recentWorkforceIdentity(req);
+      const store=new IntakeStore(),owner=generalReview[1]!,primary=await store.hrRead(uid,owner);
+      if(!generalReview[2]){const all=await store.caregiverSummaries(owner);res.json({items:all.items.filter(a=>a.applicationId.startsWith("general-"))});return;}
+      const app=await store.generalApplication(owner,generalReview[2],uid);if(app.office!==primary.office)throw new WorkforceError(403,"workforce_forbidden");
+      const {ssn,birthDate,...answers}=app.answers;res.json({application:{state:app.state,submittedAt:app.submittedAt,answers}});return;
     }
     const hhaRecheck=path.match(/^\/staff\/applications\/([a-zA-Z0-9_-]{1,128})\/hha-transfer\/recheck$/);
     if(hhaRecheck&&req.method==="POST"){
