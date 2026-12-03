@@ -18,6 +18,7 @@
   function request(path,body,user){
     if(!uid)return;
     if(user?.uid!==uid)throw Error('Your account changed. Reopen the practice application.');
+    if(['/application/phone-photo/start','/application/phone-photo/status','/application/phone-photo/cancel'].includes(path))return;
     if(!body && /^\/application\/reading-documents\/\d{1,2}$/.test(path))return;
     if(path==='/application/packet'||path==='/application/session'||path==='/opportunities'&&!body)return;
     if(path==='/applications'&&!body)return {items:items()};
@@ -48,5 +49,5 @@
   function banner(){if(!uid)return;let box=document.getElementById('practice-context');if(!box){box=document.createElement('section');box.id='practice-context';box.className='cg-practice';document.getElementById('caregiver-summary').prepend(box);}box.textContent='John Doe · Practice application. Use sample files. Practice files stay on this device. Refreshing clears practice progress.';}
   document.addEventListener('workforce-caregiver-session',banner);
   document.addEventListener('workforce-session-cleared',()=>{reset();document.getElementById('practice-context')?.remove();});
-  window.CaregiverPractice={preview,enable,request,items,select,create,setPacketVersion(version){if(uid)packetVersion=version;},rememberStep(label){steps.set(selected,label);},resume(){return steps.get(selected)||'PAS attendant role';},get active(){return !!uid;}};
+  window.CaregiverPractice={preview,enable,request,items,select,create,receivePhoto(kind,app){if(!uid||app!==selected)return;const kinds=receipts.get(app)||new Set();kinds.add(kind);receipts.set(app,kinds);},setPacketVersion(version){if(uid)packetVersion=version;},rememberStep(label){steps.set(selected,label);},resume(){return steps.get(selected)||'PAS attendant role';},get active(){return !!uid;}};
 })();

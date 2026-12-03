@@ -133,3 +133,9 @@
   .orientation-topic {grid-template-columns: 1.15rem minmax(0,1fr); gap: .26rem; font-size: .96rem}
   .orientation-columns, .orientation-card .orientation-list > li {column-gap: .7rem}
 }
+
+.phone-photo-dialog{box-sizing:border-box;width:min(25rem,calc(100% - 2rem));max-height:90dvh;margin:auto;padding:1.5rem;border:1px solid #cfdddb;border-radius:1rem;color:#163f46;background:white}
+.phone-photo-dialog::backdrop{background:#102d37ba}.phone-photo-dialog h2{margin:0 0 1rem}.photo-choice-actions{display:grid;gap:.7rem}
+.phone-photo-dialog button{min-height:44px}.photo-qr canvas{display:block;margin:.5rem auto;width:min(100%,15rem);height:auto;image-rendering:pixelated}.photo-qr canvas[hidden]{display:none}
+#private-documents .document-received[role],#required-document-checklist li.document-received,#private-documents .document-received [role=status]{color:#165f4f}
+#private-documents .document-received{border-color:#82b3a6}#private-documents .document-actions[hidden]{display:none}

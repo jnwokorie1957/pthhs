@@ -39,12 +39,12 @@ test('leaving the page stops a live camera; document views revoke their local UR
 test('live document navigation blocks missing receipts and in-flight uploads; owner review stays free',()=>{
  const source=read('public/assets/workforce-application.js'),fn=source.slice(source.indexOf('  function validateStep()'),source.indexOf('  function renderRoleDescription()'));
  for(const [reviewNavigation,uploading,kinds,blocked]of [[false,false,['identity'],true],[false,true,[],true],[false,false,[],false],[true,false,['identity','social_security'],false]]){
-  const ctx=vm.createContext({focusMissing(){},fields:{querySelectorAll:()=>[]},reviewNavigation,uploading,sections:['Documents'],step:0,packet:{fields:[]},answers:{},requiredDocuments:()=>kinds,document:{getElementById:()=>({focus(){}})}});vm.runInContext(fn,ctx);
+  const ctx=vm.createContext({checkCurrentSection(){if(kinds.length)throw Error('Complete '+kinds[0]+' before continuing.');},focusMissing(){},fields:{querySelectorAll:()=>[]},reviewNavigation,uploading,sections:['Documents'],step:0,packet:{fields:[]},answers:{},requiredDocuments:()=>kinds,document:{getElementById:()=>({focus(){}})}});vm.runInContext(fn,ctx);
   if(blocked)assert.throws(()=>ctx.validateStep(),/before continuing/);else assert.doesNotThrow(()=>ctx.validateStep());
  }
 });
 test('camera access is confined to the caregiver page and other sensors remain blocked',()=>{
  const headers=JSON.parse(read('firebase.json')).hosting.headers;
  assert.match(headers.find(h=>h.source==='**').headers.find(h=>h.key==='Permissions-Policy').value,/camera=\(\)/);
- assert.equal(headers.find(h=>h.source==='/caregiver').headers.find(h=>h.key==='Permissions-Policy').value,'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+ for(const page of ['/caregiver','/assets/caregiver-phone{,.html}'])assert.equal(headers.find(h=>h.source===page).headers.find(h=>h.key==='Permissions-Policy').value,'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
 });

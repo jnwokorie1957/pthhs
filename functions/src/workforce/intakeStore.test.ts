@@ -1,3 +1,4 @@
+import {PhonePhotos} from "./phonePhoto.js";
 import { readings } from "./readings.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +35,7 @@ function fixture() {
   }) };
   return {
     store: new IntakeStore(db as unknown as ConstructorParameters<typeof IntakeStore>[0], bucket as unknown as ConstructorParameters<typeof IntakeStore>[1], new EnvelopeDocumentCipher("synthetic-key", {wrap: async key => Buffer.from(key), unwrap: async key => Buffer.from(key)})),
-    records, files, storageOptions, failStorage: () => { failStorage = true; }, failFinalize: () => { failFinalize = true; }
+    db:db as unknown as ConstructorParameters<typeof IntakeStore>[0], records, files, storageOptions, failStorage: () => { failStorage = true; }, failFinalize: () => { failFinalize = true; }
   };
 }
 const answers = { firstName: "Synthetic", lastName: "Applicant", applicationDate: "2026-11-05", email: "synthetic@example.invalid", phone: "555-0100", eligibleToWork: "Yes", conviction: "No", jobDescriptionRead: "Yes", ssn: "000-00-0000", birthDate: "2000-01-01", gender: "Female", ethnicity: "Unknown", street: "100 Synthetic Street", city: "Synthetic City", state: "TX", zip: "77000", highSchool_school: "Synthetic High School", ...Object.fromEntries(readings.flatMap(r => [...(r.initialsTopics||[]).map(topic=>[topic.id,"SA"]), [`read_page_${r.page}`, "Read"], ...(r.election ? [[`terms_page_${r.page}`, "Accept"]] : []), ...(r.agreement ? [[`terms_page_${r.page}`, "I have questions for HR before agreeing"]] : [])])), highSchool_completed: "2018", emergencyName: "Synthetic Contact", emergencyRelationship: "Friend", availableDate: "2026-11-10", weeklyHours: "20", emergencyPhone: "555-0101" };
@@ -319,4 +320,27 @@ test("a general application needs no job listing and preserves each submitted pa
   assert.equal(f.records.get("workforceApplicationMail/"+uid+"_"+id+"_"+signed.revision)?.generalId,id);
   assert.equal([...f.records.keys()].filter(k=>k.startsWith("workforceOnboardingJobs/")).length,1);
   assert.notEqual((await f.store.startGeneral(uid,office)).applicationId,id);
+});
+
+test("phone photo pairs one draft and kind, encrypts once and rejects reused links",async()=>{
+  const f=fixture(),uid="sample",allow=async()=>true,empty=Buffer.alloc(0);
+  const service=new PhonePhotos(f.db,f.store,async()=>({disabled:false} as Awaited<ReturnType<NonNullable<ConstructorParameters<typeof PhonePhotos>[2]>>>));
+  f.records.set("workforceApplications/"+uid,{uid,state:"draft"});
+  const session=await service.start(uid,{app:"primary",practice:false,kind:"identity"},false);
+  await assert.rejects(()=>service.owner("other",session.id,false));
+  await assert.rejects(()=>service.phone(session.token,false,empty,undefined,async()=>false));
+  assert.equal((await service.phone(session.token,false,empty,undefined,allow)).kind,"identity");
+  const jpeg=await sharp({create:{width:100,height:100,channels:3,background:"blue"}}).jpeg().toBuffer();
+  await service.phone(session.token,true,jpeg,"image/jpeg",allow);
+  assert.equal((await service.owner(uid,session.id,false)).state,"received");
+  assert.equal(f.records.get("workforcePrivateDocuments/"+session.id)?.uid,uid);
+  assert.equal(f.records.get("workforcePrivateDocuments/"+session.id)?.kind,"identity");
+  assert.equal(f.files.size,1);assert.notDeepEqual([...f.files.values()][0],jpeg);
+  await assert.rejects(()=>service.phone(session.token,true,jpeg,"image/jpeg",allow));
+  await assert.rejects(()=>service.start(uid,{app:"primary",practice:true,kind:"identity"},false));
+  const next=await service.start(uid,{app:"primary",practice:true,kind:"social_security"},true);
+  await assert.rejects(()=>service.phone(next.token,true,jpeg,"image/jpeg",allow));
+  await service.phone(next.token,true,empty,undefined,allow);assert.equal(f.files.size,1);
+  const cancelled=await service.start(uid,{app:"primary",practice:false,kind:"insurance_card"},false);
+  await service.owner(uid,cancelled.id,true);await assert.rejects(()=>service.phone(cancelled.token,false,empty,undefined,allow));
 });

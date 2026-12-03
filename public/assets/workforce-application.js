@@ -118,7 +118,7 @@
     const list = document.getElementById('required-document-checklist'); list.replaceChildren();
     for (const [kind, label] of [['identity', 'Photo ID *'], ['social_security', 'Social Security card *']]) {
       const received = !requiredDocuments().includes(kind);
-      list.append(text('li', label + (received ? ' — received, review pending' : ' — required')));
+      const row=text('li',label+(received?' — received':' — required'));row.classList.toggle('document-received',received);list.append(row);
     }
   }
   const text = (tag, value) => { const node = document.createElement(tag); node.textContent = value; return node; };
@@ -130,23 +130,42 @@
 
     }
   }
-  async function loadDocuments() {
-    const sequence = generation;
-    if (!documentsEnabled) return;
-    try {
-      const data = await workforceApi('/application/documents');
-      if (sequence !== generation) return;
-      documentItems = [...data.items,...(data.receivedKinds||[]).map(kind=>({kind,state:'pending_review'}))]; renderDocumentChecklist();const documentStepState=document.querySelector('#application-steps button[data-section="Documents"] .application-step-state');if(documentStepState)documentStepState.textContent=requiredDocuments().length?'Uploads needed':'Received';
-      document.getElementById('private-document-list').replaceChildren();
-      for (const kind of Object.keys(uploadKinds)) {
-        const matches = documentItems.filter(item => item.kind === kind).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
-        const doc = matches.find(item => ['pending_review', 'pending_security_review'].includes(item.state));
-        const view = document.getElementById(kind + '-view'); view.hidden = true;document.getElementById(kind+'-choose').hidden=!!doc;const uploadForm=document.getElementById(kind+'-choose').closest('form');if(uploadForm)uploadForm.hidden=!!doc;
-        if (doc) document.getElementById(kind + '-selection').textContent = doc.state === 'pending_security_review' ? 'Uploaded — security review pending' : 'Uploaded';
-        else if (matches[0]?.state === 'security_rejected') document.getElementById(kind + '-selection').textContent = 'This PDF did not pass security review. Upload a replacement.';
-        view.onclick=null;
-      }
-    } catch (error) { if (sequence === generation) documentMessage.textContent = error.message; }
+  let documentRead=0;
+  function showReceipts(){
+    renderDocumentChecklist();
+    refreshCompleteness();
+    const missing=requiredDocuments();
+    const stepState=document.querySelector('#application-steps button[data-section="Documents"] .application-step-state');
+    if(stepState)stepState.textContent=missing.length?'Uploads needed':'Received';
+    if(/^Complete (Photo ID|Social Security card) before continuing\./.test(message.textContent))message.textContent=missing.length?'':'Required documents received.';
+    document.getElementById('private-document-list').replaceChildren();
+    for(const k of Object.keys(uploadKinds)){
+      const matches=documentItems.filter(item=>item.kind===k).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+      const receipt=matches.find(item=>['pending_review','pending_security_review'].includes(item.state));
+      const card=document.getElementById(k+'-upload-form'),view=document.getElementById(k+'-view'),status=document.getElementById(k+'-selection');
+      card.hidden=false;card.classList.toggle('document-received',!!receipt);
+      card.querySelector('.document-actions').hidden=!!receipt;
+      view.hidden=true;view.onclick=null;
+      if(receipt)status.textContent=receipt.state==='pending_security_review'?'Uploaded — security review pending':'Uploaded';
+      else if(matches[0]?.state==='security_rejected')status.textContent='This PDF did not pass security review. Upload a replacement.';
+      else if(status.textContent.startsWith('Uploaded'))status.textContent='No file selected';
+
+    }
+  }
+  function confirmReceipt(kind,receipt){
+    ++documentRead;
+    documentItems=documentItems.filter(item=>item.kind!==kind).concat(receipt?.kind===kind&&receipt.state?receipt:{kind,state:'pending_review'});
+    showReceipts();
+  }
+  async function loadDocuments(){
+    if(!documentsEnabled)return;
+    const seq=generation,read=++documentRead;
+    try{
+      const data=await workforceApi('/application/documents');
+      if(seq!==generation||read!==documentRead)return;
+      documentItems=[...(data.items||[]),...(data.receivedKinds||[]).filter(k=>!data.items?.some(item=>item.kind===k&&['pending_review','pending_security_review'].includes(item.state))).map(kind=>({kind,state:'pending_review'}))];
+      showReceipts();
+    }catch(error){if(seq===generation&&read===documentRead)documentMessage.textContent=error.message;}
   }
   function save() {
     const sequence = generation;
@@ -391,17 +410,25 @@ clearTimeout(timer);packet=null;record=null;answers={};
     try {
       await save();
       if (sequence !== generation) return;
-      await workforceApi('/application/documents/upload/'+kind,file);
-      if (sequence === generation) { clearImage(kind); status.textContent = 'Uploaded'; await loadDocuments(); }
+      const received=await workforceApi('/application/documents/upload/'+kind,file);
+      if (sequence === generation) { clearImage(kind); confirmReceipt(kind,received.document); status.textContent = 'Uploaded'; await loadDocuments(); }
     } catch (error) { if (sequence === generation) status.textContent = 'Upload failed. Choose the file or take the photo again. ' + error.message; throw error; }
     finally { uploading = false; for (const button of documentForm.querySelectorAll('button')) button.disabled = false; }
   }
   for (const kind of Object.keys(uploadKinds)) {
     document.getElementById(kind + '-choose').onclick = () => document.getElementById(kind + '-file').click();
     document.getElementById(kind + '-file').addEventListener('change', event => { const file = event.target.files?.[0]; event.target.value = ''; choose(kind, file); });
-    document.getElementById(kind + '-take-photo').onclick = async () => {
-      const sequence = generation, file = await window.WorkforceCamera.capture('Photograph your ' + uploadKinds[kind]);
-      if (sequence === generation && sections[step] === 'Documents') await choose(kind, file);
+    document.getElementById(kind+'-take-photo').onclick=()=>{
+      const seq=generation,title=uploadKinds[kind],app=new URLSearchParams(location.hash.split('?')[1]).get('applicationId')||'primary';
+      const practice=!!window.CaregiverPractice?.active;
+      window.WorkforcePhonePhoto.open({title,kind:kind,app,practice,prepare:saveNavigation,
+        local:async()=>{const photo=await window.WorkforceCamera.capture('Photograph your '+title);if(seq===generation&&sections[step]==='Documents')choose(kind,photo);},
+        received:async result=>{
+          if(seq!==generation||result.kind!==kind||result.practice!==practice)return;
+          if(practice)window.CaregiverPractice.receivePhoto(kind,app);
+          confirmReceipt(kind);await loadDocuments();
+        }
+      });
     };
     document.getElementById(kind + '-upload-form').addEventListener('submit', event => event.preventDefault());
   }

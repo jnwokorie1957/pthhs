@@ -2,7 +2,7 @@
   let current = null;
   const node = (tag, value) => { const el = document.createElement(tag); if (value) el.textContent = value; return el; };
   const stop = stream => stream?.getTracks().forEach(track => track.stop());
-  function clear() { current?.close(); }
+  function clear() { current?.close(); window.WorkforcePhonePhoto?.clear(); }
   function modal(title, done) {
     clear(); const dialog = node('dialog'); dialog.className = 'document-camera';
     const heading = node('h2', title); heading.id = 'document-camera-title'; dialog.setAttribute('aria-labelledby', heading.id);
@@ -26,9 +26,9 @@
         const status = node('p', 'Allow camera access to take a photo.'); status.setAttribute('role', 'status');
         const capture = node('button', 'Capture photo'); capture.type = 'button'; capture.className = 'btn-primary'; capture.disabled = true;
         dialog.append(video, status, capture, close);
-        video.onloadeddata = () => { if (current === state) { capture.disabled = !video.videoWidth; status.textContent = 'Fit the whole document inside the picture.'; } };
+        video.onresize = video.onloadeddata = () => { if (current === state) { capture.disabled = video.videoWidth < 100 || video.videoHeight < 100; status.textContent = 'Fit the whole document inside the picture.'; } };
         capture.onclick = () => {
-          if (current !== state || !video.videoWidth || !video.videoHeight) return;
+          if (current !== state || video.videoWidth < 100 || video.videoHeight < 100) return;
           capture.disabled = true; const canvas = node('canvas'), scale = Math.min(1, 2400 / Math.max(video.videoWidth, video.videoHeight));
           canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -41,7 +41,7 @@
         (async () => {
           try {
             if (!navigator.mediaDevices?.getUserMedia) throw Error('unsupported');
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
             if (current !== state) { stop(stream); return; }
             state.stream = stream; video.srcObject = stream; await video.play();
           } catch (error) {
@@ -58,5 +58,5 @@
     }
   };
   window.addEventListener('pagehide', clear);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) current?.close(); });
 })();

@@ -17,7 +17,7 @@ const now=Date.now(), day=86400000, signedIn=Math.floor((now-29*day)/1000);
 const device={uid:'fixture',expires:(signedIn*1000)+30*day,authTime:signedIn,remember:true,revokedAt:'v1'};
 const origin='http://localhost:44444', hosted='https://pthhs.net';
 const stage=process.env.CAREGIVER_STATIC_DIR;
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined});
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const assets=new Map();
 async function asset(route,pathname){
   const candidate=stage && path.join(stage,pathname==='/caregiver'?'caregiver.html':pathname.slice(1));
@@ -31,7 +31,8 @@ try{
   const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
   const received=new Set(),documents=new Set(); let slowSave,releaseSave,failSave=false,taxForm=null,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
-  await page.route('**/*',async route=>{
+  let session;
+  const handler=async route=>{
     const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
     if(url.origin!==origin)return route.abort();
     if(p.startsWith('/__/firebase/')) {
@@ -42,6 +43,22 @@ try{
     }
     if(p.includes('/workforce-api/')){
       const api=p.split('/workforce-api')[1];calls.push(api);
+      if(api==='/application/phone-photo/start'){
+        const data=request.postDataJSON();
+        assert.equal(data.practice,practice);assert.equal(data.kind,'direct_deposit');
+        session={kind:data.kind,state:'waiting',practice,id:crypto.randomUUID(),token:'a'.repeat(22)+'.'+'b'.repeat(43),expires:Date.now()+300000};
+        return reply({id:session.id,token:session.token,expires:session.expires});
+      }
+      if(api==='/application/phone-photo/status'){assert.equal(request.postDataJSON().id,session.id);return reply({state:session.state,kind:session.kind,practice});}
+      if(api.startsWith('/phone-photo/')){
+        assert.equal(request.headers()['x-photo-link'],session.token);
+        if(api.endsWith('/send')){
+          if(practice)assert.equal(request.postDataBuffer()?.length||0,0);
+          else{const photo=request.postDataBuffer();const metadata=await sharp(photo).metadata();assert(metadata.width>=100&&metadata.height>=100, 'Camera dimensions '+metadata.width+'x'+metadata.height);await sharp(photo,{failOn:'warning'}).jpeg().toBuffer();await prepareDocument(photo);documents.add(session.kind);}
+          session.state='received';return reply({state:'received'});
+        }
+        return reply({kind:session.kind,practice,expires:session.expires});
+      }
       if(api==='/configuration')return reply({portalClosed:false,accountsEnabled:true,applicationsEnabled:true,personalEarlyAccess:true,enabledSignInProviders:['google.com']});
       if(api==='/application/session'&&!deviceValid(device,'fixture',signedIn,'v1',now))return reply({error:'phone_verification_required'},401);
       if(api==='/application/session')return reply({uid:'fixture',applicationsEnabled:true,documentsEnabled:true,existingCaregiver:false});
@@ -76,7 +93,8 @@ try{
     }
     if(p==='/caregiver'||p.startsWith('/assets/')||p.startsWith('/wp-content/'))return asset(route,p);
     return route.fulfill({status:404,body:''});
-  });
+  };
+  await page.route('**/*',handler);
   try{
     const base=origin+'/caregiver'+(practice?'?preview=john-doe':'');
     await page.goto(base+'#home');
@@ -155,6 +173,39 @@ try{
     assert.deepEqual([...received].sort((a,b)=>a-b),intakePacket.readings.map(r=>r.page).sort((a,b)=>a-b));
     await page.locator('#application-next').click();await page.locator('#private-documents').waitFor();
     assert.equal(await page.locator('.required-missing:visible').count(),0);
+    await page.locator('#application-next').click();
+    for(const kind of ['identity','social_security']){
+      await page.locator('#'+kind+'-choose.required-missing').waitFor();
+    }
+    for(const kind of ['identity','social_security','insurance_card','direct_deposit']){
+      await page.locator('#'+kind+'-take-photo').click();
+      await page.getByRole('button',{name:'Use phone camera'}).waitFor();
+      if(kind!=='direct_deposit'){await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();continue;}
+      await page.getByRole('button',{name:'Use phone camera'}).click();
+      const canvas=page.locator('.photo-qr canvas');await canvas.waitFor();
+      let link=origin+'/assets/caregiver-phone.html#'+session.token;
+      if(process.env.CAREGIVER_QR_DECODER){
+        await page.addScriptTag({path:process.env.CAREGIVER_QR_DECODER});
+        const decoded=await canvas.evaluate(c=>{const img=c.getContext('2d').getImageData(0,0,c.width,c.height);return window.jsQR(img.data,img.width,img.height)?.data;});
+        assert.equal(decoded,link);link=decoded;
+      }
+      const phone=await browser.newPage();await phone.context().grantPermissions(['camera'],{origin});await phone.route('**/*',handler);
+      try{
+        // Provide a synthetic document-sized video stream in this isolated phone browser.
+        await phone.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{
+          const sheet=document.createElement('canvas');sheet.width=640;sheet.height=480;
+          const pen=sheet.getContext('2d');const draw=()=>{pen.fillStyle='white';pen.fillRect(0,0,640,480);pen.fillStyle='navy';pen.font='28px sans-serif';pen.fillText('SAMPLE DOCUMENT',30,100);};
+          draw();const stream=sheet.captureStream(10);const tick=setInterval(draw,100);
+          window.addEventListener('pagehide',()=>clearInterval(tick),{once:true});return stream;
+        };});await phone.goto(link);await phone.locator('#take').click();
+        await phone.getByRole('button',{name:'Capture photo'}).click();
+        await phone.getByRole('button',{name:'Use this photo'}).click();
+        await phone.getByText('Photo received.',{exact:false}).waitFor();
+        assert.equal(new URL(phone.url()).hash,'');
+        await page.locator('#direct_deposit-upload-form.document-received').waitFor();
+        await page.locator('.phone-photo-dialog').waitFor({state:'detached'});
+      }finally{await phone.close();}
+    }
     for(const [kind,filename,type,data] of [
       ['identity','sample.pdf','application/pdf',pdf],
       ['social_security','sample.jpg','image/jpeg',await sharp({create:{width:200,height:200,channels:3,background:'white'}}).jpeg().toBuffer()],
@@ -169,8 +220,15 @@ try{
         await page.locator('#application-next').click();await page.locator('#private-documents').waitFor();
       }
       await page.waitForFunction(kind=>document.getElementById(kind+'-selection')?.textContent.startsWith('Uploaded'),kind);
+      if(kind==='identity'){assert.equal(await page.locator('#identity-choose').getAttribute('aria-invalid'),null);assert.equal(await page.locator('#social_security-choose').getAttribute('aria-invalid'),'true');}
     }
-    assert.equal(documents.size,practice?0:3);
+    for(const kind of ['identity','social_security','insurance_card','direct_deposit']){
+      assert(await page.locator('#'+kind+'-upload-form.document-received').isVisible());
+      assert.equal(await page.locator('#'+kind+'-choose').getAttribute('aria-invalid'),null);
+    }
+    assert.equal(await page.locator('#required-document-checklist li.document-received').count(),2);
+    await page.locator('#application-next').click();await page.locator('#official-forms').waitFor();
+    assert.equal(documents.size,practice?0:4);
     assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, draft autosave, Back navigation, W-4 and uploads verified.');
   }catch(error){console.error('Fixture diagnostics',errors,calls.slice(-8),await page.locator('#application-message').textContent().catch(()=>''),await page.locator('#session-status').textContent().catch(()=>''));throw error;}finally{await page.close();}
  }

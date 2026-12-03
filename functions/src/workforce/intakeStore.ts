@@ -295,8 +295,8 @@ export class IntakeStore {
     if(actorId===uid&&(await this.load(uid))?.state==='submitted')return {items:[],receivedKinds:[...new Set(docs.docs.map(d=>d.data()).filter(d=>['pending_review','pending_security_review'].includes(d.state)).map(d=>d.kind))],limit:100,submissionEmail:null};
     return { items: docs.docs.map(d => documentSummary(d.data() as PrivateDocument)), limit: 100, submissionEmail };
   }
-  async upload(uid: string, kindInput: unknown, encoded: unknown) {
-    const kind = documentKind(kindInput), id = randomUUID();
+  async upload(uid: string, kindInput: unknown, encoded: unknown, id: string = randomUUID()) {
+    const kind = documentKind(kindInput);
     // Limit attempts before image decoding, including malformed attempts.
     await this.db.runTransaction(async tx => {
       const ref = this.db.collection("workforceUploadLimits").doc(uid), doc = await tx.get(ref),app=await tx.get(this.app(uid));

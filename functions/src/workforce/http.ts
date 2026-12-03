@@ -1,3 +1,4 @@
+import {PhonePhotos} from "./phonePhoto.js";
 import {caregiverMasterWeek} from "./caregiverMasterWeek.js";
 import {caregiverVerification, requireCaregiverDevice} from "./caregiverVerification.js";
 import {AdmissionLibrary} from './admissionLibrary.js';
@@ -144,6 +145,20 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     }
     const recentCaregiverIdentity = () => verifiedCaregiver === undefined
       ? recentWorkforceIdentity(req) : Promise.resolve(verifiedCaregiver);
+    if(path.startsWith("/phone-photo/") || path.startsWith("/application/phone-photo/")){
+      if(!uploadsEnabled||!documentKmsKey.value())throw new WorkforceError(503,"document_collection_pending");
+      if(req.method!=="POST")throw new WorkforceError(405,"method_not_allowed");
+      const photos=new PhonePhotos();
+      if(path==="/phone-photo/open"||path==="/phone-photo/send"){
+        const result=await photos.phone(req.get("X-Photo-Link"),path.endsWith("/send"),req.rawBody ?? Buffer.alloc(0),req.get("content-type"),async uid=>window.open||!!await caregiverEarlyAccess(uid));
+        res.json(result);return;
+      }
+      const uid=await recentCaregiverIdentity();
+      if(!req.is("application/json")||req.rawBody.length>1024||!req.body)throw new WorkforceError(400,"invalid_request");
+      if(path==="/application/phone-photo/start"){res.json(await photos.start(uid,req.body,!!earlyAccess));return;}
+      if(path==="/application/phone-photo/status"||path==="/application/phone-photo/cancel"){res.json(await photos.owner(uid,req.body.id,path.endsWith("/cancel")));return;}
+      throw new WorkforceError(404,"route_not_found");
+    }
     const document = path.match(/^\/application\/reading-documents\/(\d{1,2})$/);
     if (document && req.method === "GET") {
       if (!applicationsEnabled) throw new WorkforceError(503,"application_collection_pending");
