@@ -120,3 +120,14 @@
   #caregiver-summary #application-navigation .workforce-actions { display: grid; grid-template-columns: auto minmax(0,1fr); }
   #caregiver-summary #application-next { grid-column: 1/-1; width: 100%; }
 }
+
+/* Larger fields flow with their labels. Fixed-height inputs belong on the official page overlay. */
+#portal-form-editor .guided-entry .pdf-field > span {
+  flex: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#portal-form-editor .guided-entry .pdf-field > :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+  height: auto;
+}
