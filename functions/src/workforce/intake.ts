@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { saveApplication, submitApplication, type Application } from "./application.js";
 import { intakePacket, PACKET_SHA256, PACKET_VERSION } from "./packet.js";
 import { WorkforceError } from "./policy.js";
-import { readings } from "./readings.js";
+import { readings, orientationTopics } from "./readings.js";
 import { chicagoDate } from "./dates.js";
 import {isAdult} from './age.js';
 
@@ -24,8 +24,10 @@ export function intakeAnswers(input: unknown): Record<string, string> {
       || field.type === "ssn" && !/^\d{3}-?\d{2}-?\d{4}$/.test(answer)
       || field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)
       || field.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(answer) || Number.isNaN(Date.parse(answer)) || new Date(answer).toISOString().slice(0, 10) !== answer))) throw new WorkforceError(400, "invalid_answers");
+    if (answer && id.startsWith("orientation_") && !/^(?:\p{L}\p{M}*){1,8}$/u.test(answer)) throw new WorkforceError(400, "invalid_answers");
     result[id] = answer;
   }
+  if (result.read_page_19 && !orientationTopics.every(topic=>result[topic.id])) result.read_page_19="";
   return result;
 }
 export function saveIntake(uid: string, previous: Intake | null, revision: number, answers: unknown, office: string, activeEmployee: boolean, now: string): Intake {

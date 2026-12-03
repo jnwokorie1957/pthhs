@@ -53,6 +53,7 @@ for (let i = 1; i <= 1; i++) {
 }
 for (const [key, label] of [["referenceCompany", "Company name"], ["referenceAddress", "Company address"], ["referenceCityStateZip", "Company city, state, ZIP code"], ["referencePhone", "Company telephone number"], ["referenceSupervisor", "Supervisor"], ["referenceDates", "Date employed"]]) field(key!, label!, "References", 5);
 for (const reading of readings) {
+  for (const topic of reading.initialsTopics || []) field(topic.id, "Applicant initials – "+topic.label, "Policies & acknowledgments", reading.page, "text", true);
   field(`read_page_${reading.page}`, `I read and I agree: ${reading.title}`, "Policies & acknowledgments", reading.page, "choice", true, ["Read"]);
   if (reading.election) field(`terms_page_${reading.page}`, "Health insurance coverage: accept or decline", "Policies & acknowledgments", reading.page, "choice", true, reading.election);
   if (reading.agreement) field(`terms_page_${reading.page}`, `Your response: ${reading.title}`, "Policies & acknowledgments", reading.page, "choice", true, ["I agree", "I have questions for HR before agreeing"]);

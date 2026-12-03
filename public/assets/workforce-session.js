@@ -66,9 +66,9 @@
     ,signature_required: 'Review the declaration and confirm electronic signing. Your signing name must match your application.'
     ,minimum_age_required: 'You must be at least 18 years old to submit a caregiver application. Check your date of birth.'
     ,invalid_signature: 'Draw your signature again or choose your name in cursive, then confirm electronic signing.'
-    ,document_image_required: 'Choose a JPEG or PNG photograph.'
-    ,unreadable_document_image: 'This image could not be processed. Choose a clear JPEG or PNG photograph.'
-    ,invalid_document_size: 'Choose a JPEG or PNG no larger than 8 MB.'
+    ,document_image_required: 'Choose a PDF, JPEG, PNG, WebP or TIFF.'
+    ,unreadable_document_image: 'Choose a clear single-page image, or save the document as a PDF.'
+    ,invalid_document_size: 'Choose a PDF, JPEG, PNG, WebP or TIFF up to 32 MB.'
     ,document_upload_unconfirmed: 'The upload could not be confirmed. Check its status before trying again.'
     ,upload_limit_reached: 'The upload attempt limit has been reached. Please try again later.'
     ,save_application_first: 'Save your application before uploading documents.'
@@ -99,12 +99,14 @@
     const guest=['/existing-caregiver/access','/staff-auth/password-setup','/staff-auth/resolve-username'].includes(path);
     if (!auth?.currentUser&&!guest) throw Error('Sign in required.');
     const token = guest ? '' : await auth.currentUser.getIdToken();
+    const binary = body instanceof Blob;
     const r = await fetch(prefix + path, {
       method: body ? 'POST' : 'GET', cache: 'no-store',
-      headers: { ...(documentAccess ? {'X-Document-Access': documentAccess} : {}), ...(token ? {Authorization: 'Bearer '+token} : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {})
+      headers: { ...(documentAccess ? {'X-Document-Access': documentAccess} : {}), ...(token ? {Authorization: 'Bearer '+token} : {}), ...(body ? { 'Content-Type': binary ? 'application/octet-stream' : 'application/json' } : {}) },
+      ...(body ? { body: binary ? body : JSON.stringify(body) } : {})
     });
     if (r.ok && download) return r.blob();
+    if(binary && r.status===413)throw Error('The file is too large. Choose a file up to 32 MB.');
     const result = await r.json();
     if (!r.ok && !staff && !retried && originalUser && window.CaregiverEntry && ['phone_verification_required','recent_sign_in_required'].includes(result.error)) {
       await window.CaregiverEntry.recover(result.error,originalUser);

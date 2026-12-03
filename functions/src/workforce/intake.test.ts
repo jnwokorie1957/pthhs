@@ -16,7 +16,7 @@ test("identity uploads cannot receive tax forms or other document categories",()
  assert.equal(documentKind("insurance_card"),"insurance_card");assert.equal(documentKind("identity"),"identity");assert.equal(documentKind("social_security"),"social_security");
  for(const kind of ["i9","w4","new_hire","employment_authorization","",null])assert.throws(()=>documentKind(kind),/invalid_document_kind/);
 });
-const answers = () => ({ firstName: "Synthetic", lastName: "Applicant", applicationDate: "2026-11-05", email: "synthetic@example.invalid", phone: "555-0100", eligibleToWork: "Yes", conviction: "No", jobDescriptionRead: "Yes", ssn: "000-00-0000", birthDate: "2000-01-01", gender: "Female", ethnicity: "Unknown", street: "100 Synthetic Street", city: "Synthetic City", state: "TX", zip: "77000", highSchool_school: "Synthetic High School", ...Object.fromEntries(readings.flatMap(r => [[`read_page_${r.page}`, "Read"], ...(r.election ? [[`terms_page_${r.page}`, "Accept"]] : []), ...(r.agreement ? [[`terms_page_${r.page}`, "I have questions for HR before agreeing"]] : [])])), highSchool_completed: "2018", emergencyName: "Synthetic Contact", emergencyRelationship: "Friend", availableDate: "2026-11-10", weeklyHours: "20", emergencyPhone: "555-0101" });
+const answers = () => ({ firstName: "Synthetic", lastName: "Applicant", applicationDate: "2026-11-05", email: "synthetic@example.invalid", phone: "555-0100", eligibleToWork: "Yes", conviction: "No", jobDescriptionRead: "Yes", ssn: "000-00-0000", birthDate: "2000-01-01", gender: "Female", ethnicity: "Unknown", street: "100 Synthetic Street", city: "Synthetic City", state: "TX", zip: "77000", highSchool_school: "Synthetic High School", ...Object.fromEntries(readings.flatMap(r => [...(r.initialsTopics||[]).map(topic=>[topic.id,"SA"]), [`read_page_${r.page}`, "Read"], ...(r.election ? [[`terms_page_${r.page}`, "Accept"]] : []), ...(r.agreement ? [[`terms_page_${r.page}`, "I have questions for HR before agreeing"]] : [])])), highSchool_completed: "2018", emergencyName: "Synthetic Contact", emergencyRelationship: "Friend", availableDate: "2026-11-10", weeklyHours: "20", emergencyPhone: "555-0101" });
 test("packet maps all 27 pages and only digitizes applicant-owned questions", () => {
   assert.deepEqual(packetInventory.flatMap(item => item.pages), Array.from({ length: 27 }, (_, i) => i + 1));
   assert.equal(new Set(intakePacket.fields.map(f => f.id)).size, intakePacket.fields.length);
@@ -148,7 +148,7 @@ test("upload rejects SVG, PDF, malformed encodings, fake images and undersized i
   for (const input of ["bad", Buffer.from("<svg><script>bad</script></svg>").toString("base64"), Buffer.from("%PDF-test").toString("base64"), Buffer.from([255, 216, 255, 0, 0]).toString("base64")]) await assert.rejects(sanitizeDocument(input));
   const tiny = await sharp({ create: { width: 10, height: 10, channels: 3, background: "white" } }).png().toBuffer();
   await assert.rejects(sanitizeDocument(tiny.toString("base64")), /unreadable_document_image/);
-  await assert.rejects(sanitizeDocument("A".repeat(12_000_000)), /invalid_document_size/);
+  await assert.rejects(sanitizeDocument("A".repeat(Math.ceil(32_000_000/3)*4+4)), /invalid_document_size/);
 });
 test("sensitive document operations require a recent verified login", async () => {
   const current = Date.parse(now);
@@ -169,4 +169,27 @@ test("health coverage requires an explicit accept or decline plus acknowledgment
   const submitted = submitIntake("synthetic-a", save({terms_page_17: choice}), 1, signature, now);
   assert.equal(submitted.policyAcknowledgments?.find(item => item.page === 17)?.response, choice);
  }
+});
+
+test("each orientation topic needs its own initials before submission",()=>{
+  const topics=readings.find(r=>r.page===19)!.initialsTopics!;
+  assert.equal(topics.length,11);
+  const original=answers(), missing={...original,[topics[3]!.id]:""};
+  const draft=saveIntake("orientation-test",null,0,missing,"test",false,now);
+  assert.equal(draft.answers.read_page_19,"");
+  const sign={name:"Synthetic Applicant",documentRead:true,electronicConsent:true};
+  assert.throws(()=>submitIntake("orientation-test",draft,draft.revision,sign,now));
+  assert.throws(()=>intakeAnswers({...original,[topics[0]!.id]:"123"}),/invalid_answers/);
+  const complete=saveIntake("orientation-test",draft,draft.revision,original,"test",false,now);
+  const signed=submitIntake("orientation-test",complete,complete.revision,sign,now);
+  for(const topic of topics)assert.equal(signed.answers[topic.id],"SA");
+});
+test("raw uploads accept a 32 MB PDF and reject a file one byte larger",async()=>{
+  const pdf=Buffer.alloc(32_000_000,32);pdf.write("%PDF-1.7");pdf.write("%%EOF",pdf.length-5);
+  assert.equal((await prepareDocument(pdf)).state,"pending_security_review");
+  await assert.rejects(prepareDocument(Buffer.alloc(pdf.length+1)),/invalid_document_size/);
+  for(const format of ["jpeg","png","webp","tiff"] as const){
+    const photo=await sharp({create:{width:300,height:200,channels:3,background:"white"}})[format]().toBuffer();
+    assert.equal((await prepareDocument(photo)).contentType,"image/jpeg");
+  }
 });

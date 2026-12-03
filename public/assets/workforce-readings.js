@@ -36,6 +36,13 @@
         const election = reading.election;
         checkbox.checked = sources.every(r=>answers['read_page_'+r.page] === 'Read') && (!reading.agreement || choice === 'I agree')
           && (!election || election.includes(choice));
+        const topics = reading.initialsTopics || [];
+        const complete = () => topics.every(topic => /^(?:\p{L}\p{M}*){1,8}$/u.test(answers[topic.id] || ''));
+        if (!submitted && checkbox.checked && !complete()) {
+          checkbox.checked = false;
+          onChange(readId,'');
+        }
+        open.id = 'policy-title-'+reading.page;
         checkbox.disabled = true; checkbox.setAttribute('aria-required', 'true');
         checkbox.onchange = () => {
           for(const source of sources)onChange('read_page_'+source.page, checkbox.checked ? 'Read' : '');
@@ -57,6 +64,26 @@
             if (sequence !== generation) return;
             const company = text('p', 'Primetime Home Health Services, Inc.'); company.className = 'policy-company'; body.append(company);
             documentBody(body, doc.text, [answers.firstName, answers.lastName].filter(Boolean).join(' '));
+            }
+            if (topics.length) {
+              const items=body.querySelectorAll('ol > li');
+              if(items.length!==topics.length || topics.some((topic,i)=>items[i].textContent!==topic.label)) throw Error('Checklist changed');
+              const instruction=text('p','Initial each topic to confirm you have read it.');
+              body.querySelector('ol').before(instruction);
+              for(const [i,topic] of topics.entries()){
+                const row=document.createElement('label'), input=document.createElement('input');
+                row.className='orientation-initials';row.append(text('span','Your initials *'));
+                input.type='text';input.id='application-'+topic.id;input.maxLength=16;input.size=8;input.autocomplete='off';
+                input.setAttribute('autocapitalize','characters');input.spellcheck=false;
+                input.pattern='(?:\\p{L}\\p{M}*){1,8}';input.title='Enter your initials using up to eight letters.';
+                input.setAttribute('aria-label','Your initials for '+topic.label);input.required=true;input.disabled=submitted;input.value=answers[topic.id]||'';
+                input.addEventListener('input',()=>{
+                  onChange(topic.id,input.validity.patternMismatch ? '' : input.value.trim());
+                  if(checkbox.checked){checkbox.checked=false;onChange(readId,'');}
+                  checkbox.disabled=submitted || !complete();
+                });
+                row.append(input);items[i].append(row);
+              }
             }
             if (reading.note) { const note = text('p', reading.note); note.className = 'policy-note'; body.append(note); }
             if (election) {
@@ -87,9 +114,9 @@
               body.append(group);
             }
             body.hidden = false; loaded = true; open.setAttribute('aria-expanded', 'true');
-            checkbox.disabled = submitted || !!election && !election.includes(choice);
+            checkbox.disabled = submitted || !complete() || !!election && !election.includes(choice);
             status.hidden = true;
-          } catch { status.textContent = 'Unable to load. Please try again.'; status.hidden = false; }
+          } catch { body.replaceChildren(); status.textContent = 'Unable to load. Please try again.'; status.hidden = false; }
           finally { open.disabled = false; }
         };
         card.append(body, label, status); target.append(card);

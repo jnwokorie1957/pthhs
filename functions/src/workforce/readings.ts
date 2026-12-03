@@ -1,6 +1,12 @@
+import { createHash } from "node:crypto";
 import { policyDocument, POLICY_EDITION } from "./policyDocuments.js";
 // Digital reading editions preserve the supplied substantive terms.
 // Served only through the recently authenticated, collection-gated API.
+// Bind initials to the wording so reordering topics cannot reassign a saved answer.
+export const orientationTopics = policyDocument(19)!.text.split("\n").filter(line=>line.startsWith("1. ")).map(line=>{
+  const label=line.slice(3);
+  return {id:"orientation_"+createHash("sha256").update(label).digest("hex").slice(0,16),label};
+});
 export const readings = [
  {page:6,title:"Criminal check addendum",note:"Read the addendum. The office handles screening; this is not a completed background check."},
  {page:8,title:"Verification of employability",note:"Read the notice. The office performs and records the applicable verification."},
@@ -18,5 +24,5 @@ export const readings = [
  {page:21,title:"HHSC rate approvals, claims and resources"},
  {page:22,title:"Attendant policies, probation and overtime",agreement:true},
  {page:23,title:"Class waiver and arbitration agreement",agreement:true},
-].map(reading => ({...reading, edition: POLICY_EDITION, contentSha256: policyDocument(reading.page)!.contentSha256, sourcePages: [reading.page*2-1, ...([8,14,20,21,22].includes(reading.page)?[reading.page*2]:[])], hasContinuation:[8,14,20,21,22].includes(reading.page)}));
+].map(reading => ({...reading, ...(reading.page===19?{initialsTopics:orientationTopics}:{}), edition: POLICY_EDITION, contentSha256: policyDocument(reading.page)!.contentSha256, sourcePages: [reading.page*2-1, ...([8,14,20,21,22].includes(reading.page)?[reading.page*2]:[])], hasContinuation:[8,14,20,21,22].includes(reading.page)}));
 export const referencePages: number[] = [];

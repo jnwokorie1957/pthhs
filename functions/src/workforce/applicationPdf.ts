@@ -66,7 +66,9 @@ export async function renderApplication(application: Intake): Promise<Buffer> {
   next("Policy and Role Acknowledgments");
   paragraph("This record lists the applicant's saved responses. The health insurance entry records the applicant coverage choice. Screening, training, and employer approvals are handled separately.");
   row([["PAS attendant job description",a.jobDescriptionRead==="Yes"?"Read and agreed":"Not acknowledged"],["Recorded at",application.roleAcknowledgment?.readAt||"Not submitted"]]);if(a.jobDescriptionQuestions)row([["Applicant questions",a.jobDescriptionQuestions]]);
-  for(const reading of intakePacket.readings){section(reading.title);paragraph("Reading: "+(a[`read_page_${reading.page}`]||"Not acknowledged")+(reading.election?"   |   Coverage election: ":"   |   Agreement: ")+(a[`terms_page_${reading.page}`]||(reading.election?"Not selected":"Not applicable")));}
+  for(const reading of intakePacket.readings){section(reading.title);paragraph("Reading: "+(a[`read_page_${reading.page}`]||"Not acknowledged")+(reading.election?"   |   Coverage election: ":"   |   Agreement: ")+(a[`terms_page_${reading.page}`]||(reading.election?"Not selected":"Not applicable")));
+    for(const topic of reading.initialsTopics || []) if(a[topic.id]) paragraph(topic.label+"   Applicant initials: "+a[topic.id]);
+  }
   pdf.getPages().forEach((p,index)=>{p.drawText(`CONFIDENTIAL PERSONNEL RECORD  |  ${application.state.toUpperCase()}  |  Page ${index+1} of ${pdf.getPageCount()}`,{x:36,y:30,size:8,font,color:gray});});
   pdf.setTitle("Private employment application");pdf.setAuthor(EMPLOYER_NAME);return Buffer.from(await pdf.save());
 }

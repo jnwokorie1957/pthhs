@@ -46,7 +46,7 @@
     target.hidden = true;
   }
   window.WorkforceReview = { freeNavigation: () => reviewNavigation, paintMissing, flush: saveNavigation, formReturned: (label,signed) => {step=sections.indexOf("Tax & employment forms");render();message.textContent=label+(signed?" submitted. Continue your application below.":" saved. Continue your application below.");document.getElementById("portal-form-status").textContent=message.textContent;scrollStep();} };
-  const fieldControl = source => {const id=source.replace('page_21','page_20');return id === 'jobDescriptionRead' ? 'job-description-read' : id === 'terms_page_17' ? 'application-terms_page_17' : 'application-' + id.replace('terms_page_', 'read_page_');};
+  const fieldControl = source => {if (source.startsWith('orientation_') && !document.getElementById('application-'+source)) return 'policy-title-19';const id=source.replace('page_21','page_20');return id === 'jobDescriptionRead' ? 'job-description-read' : id === 'terms_page_17' ? 'application-terms_page_17' : 'application-' + id.replace('terms_page_', 'read_page_');};
   function focusMissing(id) {
     const control = document.getElementById(id);
     if (id === 'application-terms_page_17' && !control) {
@@ -363,14 +363,13 @@
   async function choose(kind, file) {
     if (uploading || !documentsEnabled || !file) return;
     const status = document.getElementById(kind + '-selection');
-    if ((!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) && !/\.(pdf|jpe?g|png)$/i.test(file.name)) || file.size > 8 * 1024 * 1024) { status.textContent = 'Choose a PDF, JPEG or PNG no larger than 8 MB.'; return; }
+    if ((!['image/jpeg', 'image/png', 'image/webp', 'image/tiff', 'application/pdf'].includes(file.type) && !/\.(pdf|jpe?g|png|webp|tiff?)$/i.test(file.name)) || file.size > 32_000_000) { status.textContent = 'Choose a PDF, JPEG, PNG, WebP or TIFF no larger than 32 MB.'; return; }
     const sequence = generation; uploading = true; status.textContent = 'Uploading…';
     for (const button of documentForm.querySelectorAll('button')) button.disabled = true;
     try {
       await save();
-      const base64 = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = reject; reader.readAsDataURL(file); });
       if (sequence !== generation) return;
-      await workforceApi('/application/documents', { kind, base64 });
+      await workforceApi('/application/documents/upload/'+kind,file);
       if (sequence === generation) { clearImage(kind); status.textContent = 'Uploaded'; await loadDocuments(); }
     } catch (error) { if (sequence === generation) status.textContent = 'Upload failed. Choose the file or take the photo again. ' + error.message; }
     finally { uploading = false; for (const button of documentForm.querySelectorAll('button')) button.disabled = false; }

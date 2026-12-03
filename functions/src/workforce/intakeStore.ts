@@ -51,7 +51,7 @@ export class IntakeStore {
       const existingPositions=await tx.get(primaryRef.collection('positions').limit(100));if(existingPositions.docs.length>=100)throw new WorkforceError(429,'application_limit_reached');
       // Reuse only basic information. Every new application needs its own policy
       // responses and signature; signed personnel forms remain separate records.
-      const answers=Object.fromEntries(Object.entries(previous.answers).filter(([key])=>intakePacket.fields.some(f=>f.id===key)&&!key.startsWith('read_page_')&&!key.startsWith('terms_page_')&&!['jobDescriptionRead','jobDescriptionQuestions','applicationDate'].includes(key)));
+      const answers=Object.fromEntries(Object.entries(previous.answers).filter(([key])=>intakePacket.fields.some(f=>f.id===key)&&!key.startsWith('orientation_')&&!key.startsWith('read_page_')&&!key.startsWith('terms_page_')&&!['jobDescriptionRead','jobDescriptionQuestions','applicationDate'].includes(key)));
       const next={...saveIntake(uid,null,0,answers,office,false,now),id,opportunity};
       tx.create(ref,next);tx.create(ref.collection('versions').doc(String(next.revision)),next);this.audit(tx,uid,'position_application_started',uid,{opportunityId:id});return {applicationId:id,application:next};
     });

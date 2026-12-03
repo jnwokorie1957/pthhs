@@ -2,7 +2,7 @@
   "project": "primetimehomehealthservices",
   "region": "us-central1",
   "job": "workforce-pdf-scanner",
-  "image": "us-central1-docker.pkg.dev/primetimehomehealthservices/gcf-artifacts/workforce-pdf-scanner@sha256:3c7c55787656a2283c6343e5d95e3eb20142098db7ae5f0f1857e9956e7bb25b",
+  "image": "us-central1-docker.pkg.dev/primetimehomehealthservices/gcf-artifacts/workforce-pdf-scanner@sha256:72a300d2ff280073aa5f82c5e59b49754120501ff6e33b96d8cf89364706ecb5",
   "schedule": "*/5 * * * *",
   "timeZone": "America/Chicago",
   "serviceAccount": "733708568001-compute@developer.gserviceaccount.com",

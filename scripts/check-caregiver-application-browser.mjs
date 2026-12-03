@@ -7,6 +7,11 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const server=path.resolve(process.env.CAREGIVER_FUNCTIONS_BUILD || 'functions/lib/workforce');
 const {intakePacket,packetInventory}=await import(pathToFileURL(path.join(server,'packet.js')));
 const {policyDocument}=await import(pathToFileURL(path.join(server,'policyDocuments.js')));
+const {prepareDocument}=await import(pathToFileURL(path.join(server,'documents.js')));
+const {createRequire}=await import('node:module');
+const requireBuild=createRequire(path.join(server,'documents.js'));const sharp=requireBuild('sharp');
+const {PDFDocument}=requireBuild('pdf-lib');const sample=await PDFDocument.create();sample.addPage();const original=Buffer.from(await sample.save());
+const pdf=Buffer.alloc(32_000_000,32);original.copy(pdf);pdf.write('%%EOF',pdf.length-5);
 const {deviceValid}=await import(pathToFileURL(path.join(server,'caregiverVerification.js')));
 const now=Date.now(), day=86400000, signedIn=Math.floor((now-29*day)/1000);
 const device={uid:'fixture',expires:(signedIn*1000)+30*day,authTime:signedIn,remember:true,revokedAt:'v1'};
@@ -25,7 +30,7 @@ try{
  for(const practice of [false,true]){
   const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
-  const received=new Set(); let draft=null,readRequested=false,openRecord=false;
+  const received=new Set(),documents=new Set(); let draft=null,readRequested=false,openRecord=false;
   await page.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
     if(url.origin!==origin)return route.abort();
@@ -41,7 +46,14 @@ try{
       if(api==='/application/session'&&!deviceValid(device,'fixture',signedIn,'v1',now))return reply({error:'phone_verification_required'},401);
       if(api==='/application/session')return reply({uid:'fixture',applicationsEnabled:true,documentsEnabled:true,existingCaregiver:false});
       if(api==='/application/summaries')return reply({items:[{state:'submitted',applicationId:'primary',submittedAt:'2026-11-01'}]});
-      if(api==='/opportunities'||api==='/application/documents')return reply({items:[]});
+      if(api==='/opportunities')return reply({items:[]});
+      if(api==='/application/documents')return reply({items:[],receivedKinds:[...documents]});
+      if(api.startsWith('/application/documents/upload/')){
+        assert.equal(practice,false);assert.equal(request.headers()['content-type'],'application/octet-stream');
+        const kind=api.split('/').pop(),data=request.postDataBuffer();
+        if(kind==='identity')assert.equal(data.length,32_000_000);
+        await prepareDocument(data);documents.add(kind);return reply({document:{kind}});
+      }
       if(api==='/application/new'){openRecord=true;return reply({applicationId:'general-'+'1'.repeat(32)});}
       if(api==='/application/packet')return reply({packet:intakePacket,inventory:packetInventory});
       if(api==='/application'){
@@ -95,12 +107,27 @@ try{
         assert(lines.length>0 && lines.every(line=>visibleText.includes(line.replace(/\s+/g,' '))),'Missing policy text for '+source);
       }
       if(index===17){assert(await check.isDisabled());await card.getByRole('radio',{name:'Decline'}).check();}
+      if(index===19){
+        const inputs=card.locator('.orientation-initials input');assert.equal(await inputs.count(),11);assert(await check.isDisabled());
+        for(let i=0;i<11;i++){assert(await check.isDisabled());await inputs.nth(i).fill('SA');}
+        await check.check();await inputs.first().fill('');assert(await check.isDisabled());assert(!await check.isChecked());
+        await inputs.first().fill('SA');
+      }else assert.equal(await card.locator('.orientation-initials').count(),0);
       assert(await check.isEnabled());await check.check();
     }
     assert.deepEqual([...received].sort((a,b)=>a-b),intakePacket.readings.map(r=>r.page).sort((a,b)=>a-b));
     await page.locator('#application-next').click();await page.locator('#private-documents').waitFor();
     assert.equal(await page.locator('.required-missing:visible').count(),0);
-    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts opened, consent recorded, Documents reached.');
+    for(const [kind,filename,type,data] of [
+      ['identity','sample.pdf','application/pdf',pdf],
+      ['social_security','sample.jpg','image/jpeg',await sharp({create:{width:200,height:200,channels:3,background:'white'}}).jpeg().toBuffer()],
+      ['insurance_card','sample.png','image/png',await sharp({create:{width:200,height:200,channels:3,background:'white'}}).png().toBuffer()]
+    ]){
+      await page.locator('#'+kind+'-file').setInputFiles({name:filename,mimeType:type,buffer:data});
+      await page.waitForFunction(kind=>document.getElementById(kind+'-selection')?.textContent.startsWith('Uploaded'),kind);
+    }
+    assert.equal(documents.size,practice?0:3);
+    assert.deepEqual(errors,[]);console.log((practice?'John Doe preview':'Regular portal')+' passed. '+received.size+' policy texts, 11 initials, a 32 MB PDF, JPEG and PNG verified.');
   }catch(error){console.error('Fixture diagnostics',errors,calls.slice(-8),await page.locator('#application-message').textContent().catch(()=>''),await page.locator('#session-status').textContent().catch(()=>''));throw error;}finally{await page.close();}
  }
 }finally{await browser.close();}

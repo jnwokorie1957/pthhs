@@ -20,7 +20,7 @@ function scanPdf(bytes) {
   return new Promise((resolve, reject) => {
     const scan = spawn(scanner, [
       "--official-db-only=yes", "--fail-if-cvd-older-than=2", "--alert-encrypted=yes",
-      "--alert-exceeds-max=yes", "--max-filesize=8M", "--max-scansize=32M", "-",
+      "--alert-exceeds-max=yes", "--max-filesize=32M", "--max-scansize=128M", "-",
     ], { stdio: ["pipe", "pipe", "ignore"], timeout: 90_000 });
     let output = "";
     scan.stdout.setEncoding("utf8");

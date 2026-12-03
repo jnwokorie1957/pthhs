@@ -308,6 +308,13 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       const download = path.match(/^\/application\/documents\/([a-zA-Z0-9_-]{1,128})$/);
       if (download && req.method === 'GET')throw new WorkforceError(403,'caregiver_upload_download_forbidden');
       if (req.method !== "POST") throw new WorkforceError(405, "method_not_allowed");
+      const binaryUpload = path.match(/^\/application\/documents\/upload\/(identity|social_security|insurance_card|direct_deposit)$/);
+      if (binaryUpload) {
+        if (!uploadsEnabled) throw new WorkforceError(503,"document_collection_pending");
+        if (!documentKmsKey.value()) throw new WorkforceError(503,"document_key_unavailable");
+        if (!req.is("application/octet-stream") || !req.rawBody.length || req.rawBody.length>MAX_DOCUMENT_BYTES) throw new WorkforceError(400,"invalid_document_size");
+        res.json({document:await store.upload(uid,binaryUpload[1],req.rawBody)});return;
+      }
       const upload = path === "/application/documents";
       if (upload && !uploadsEnabled) throw new WorkforceError(503, "document_collection_pending");
       if (!req.is("application/json") || req.rawBody.length > (upload ? Math.ceil(MAX_DOCUMENT_BYTES / 3) * 4 + 2048 : 64000)
