@@ -32,12 +32,12 @@ class Element {
 }
 const templates={orientation:{title:'Synthetic orientation',description:'Synthetic test record',fields:{purpose:'Visit purpose'},requiredFields:['purpose']},upload:{title:'Synthetic upload',description:'Synthetic test attachment',fields:{}}};
 const record=(id,client='Synthetic A',kind='orientation')=>({id,state:'draft',revision:1,contentSha256:'synthetic',data:{office:'office-a',clientName:client,memberId:'SYNTHETIC-'+id,caregiverName:'Synthetic caregiver',visitDate:'2026-11-13',kind,fields:{},pages:[],requiredSigners:['staff'],signatures:[]}});
-function setup(handler=async()=>undefined){
- const root=new Element(),events=new Map(),calls=[],previews=[],mappings=[],admissions=[];
+function setup(handler=async()=>undefined,{formWorkflow=false}={}){
+ const root=new Element(),events=new Map(),calls=[],previews=[],mappings=[],admissions=[],clientSelections=[];let workflowOptions=null;
  root.id='field-visits-root';
  const api=async(path,body,blob)=>{calls.push({path,body,blob});const result=await handler(path,body,blob);if(result!==undefined)return result;if(path.endsWith('/templates'))return {templates};if(path.includes('?office='))return {items:[{id:'record-a',state:'draft',clientName:'Synthetic A',kind:'orientation',visitDate:'2026-11-13'}],next:null};if(body)return record('saved',body.data.clientName,body.data.kind);return record('record-a');};
  const document={getElementById:id=>id===root.id?root:null,createElement:tag=>new Element(tag),addEventListener:(name,fn)=>events.set(name,fn)};
- const window={};
+ const window={};if(formWorkflow)window.WorkforceFormWorkflow={mount:(_target,options)=>{workflowOptions=options;return {selectClient(client){clientSelections.push(client);options.onClientChange?.();},focus(){},setTemplates(){}};}};
  const context=vm.createContext({window,document,workforceApi:api,location:{hash:''},URL:{revokeObjectURL(){}},AbortController,Intl,Date,crypto:{randomUUID:()=> 'new-record'},FormData:class{constructor(form){this.form=form;}*[Symbol.iterator](){for(const e of walk(this.form))if(e.name&&!e.disabled&&e.type!=='checkbox')yield[e.name,e.value];}},WorkforceAdmissionLibrary:{mount:async(target,options)=>{admissions.push(options);}},WorkforceSignatureFields:{mount:(target,options)=>mappings.push(options)},WorkforceSignature:{mount:()=>({get:()=>({kind:'synthetic'})})},WorkforcePrivatePdf:{show:async(...args)=>{previews.push(args);return true;}},importExtractor:async()=>({extractAuthorization:async(file,progress,signal)=>{file.progress=progress;file.signal=signal;return file.pending;}})});
  vm.runInContext(runtime,context);
  const button=text=>{const b=walk(root).find(e=>e.tagName==='BUTTON'&&e.textContent===text);assert.ok(b,'Missing button: '+text);return b;};
@@ -48,7 +48,7 @@ function setup(handler=async()=>undefined){
  const start=async()=>{events.get('workforce-session')({detail:{grant:{offices:['office-a','office-b'],permissions:['field_visits.manage']}}});await window.WorkforceFieldVisits.show('fieldvisits');await tick();await tick();};
  const newRecord=()=>button('Manual form').onclick();
  const submit=async()=>{form().onsubmit({preventDefault(){}});await tick();await tick();};
- return {root,calls,previews,mappings,admissions,prepareClient:window.WorkforceFieldVisits.prepareClient,start,newRecord,button,field,office,submit,status,events};
+ return {root,calls,previews,mappings,admissions,clientSelections,changeWorkflowClient(client){clientSelections.push(client);workflowOptions.onClientChange?.();},prepareClient:window.WorkforceFieldVisits.prepareClient,start,newRecord,button,field,office,submit,status,events};
 }
 
 test('a single scheduled client seeds a new supervisory visit and a saved override survives a refreshed schedule',async()=>{
@@ -205,3 +205,43 @@ test('typing a name query does not release an unrelated pending draft save',asyn
  const query=s.field('lookup-client');query.value='Current query';query.oninput?.();await s.submit();
  assert.equal(s.calls.filter(c=>c.body?.data).length,1);saving.resolve(record('saved-current'));await tick();await tick();
 });
+
+const preparedMember=(name,memberId)=>({id:'synthetic-'+memberId,name,memberId,office:'office-b'});
+async function delayedPreparation(formWorkflow){
+ const pending=deferred();let first=true;
+ const s=setup(path=>{if(first&&path.includes('?office=office-b')){first=false;return pending.promise;}},{formWorkflow});
+ await s.start();const older=s.prepareClient(preparedMember('Synthetic earlier member','earlier'));await tick();
+ assert.ok(s.calls.some(c=>c.path.includes('?office=office-b')));
+ return {s,older,finish(){pending.resolve({items:[],next:null});return older;},fail(error){pending.reject(error);return older;}};
+}
+for(const formWorkflow of [false,true]){
+ const branch=formWorkflow?'client workflow':'manual-form fallback';
+ const selected=s=>formWorkflow?s.clientSelections.at(-1)?.memberId:s.field('memberId').value;
+ test(branch+': a delayed profile handoff cannot replace a newer member',async()=>{
+  const f=await delayedPreparation(formWorkflow);await f.s.prepareClient(preparedMember('Synthetic latest member','latest'));
+  assert.equal(selected(f.s),'latest');await f.finish();assert.equal(selected(f.s),'latest');
+  assert.equal(f.s.calls.some(c=>c.body),false);
+ });
+ test(branch+': a delayed profile handoff cannot replace a later direct selection or draft',async()=>{
+  const f=await delayedPreparation(formWorkflow);
+  if(formWorkflow)f.s.changeWorkflowClient(preparedMember('Synthetic direct selection','direct'));
+  else{f.s.newRecord();f.s.field('clientName').value='Synthetic direct draft';f.s.field('memberId').value='direct';}
+  await f.finish();assert.equal(selected(f.s),'direct');assert.equal(f.s.calls.some(c=>c.body),false);
+ });
+ test(branch+': the current profile handoff still selects its member after a delayed load',async()=>{
+  const f=await delayedPreparation(formWorkflow);await f.finish();assert.equal(selected(f.s),'earlier');
+  assert.equal(f.s.calls.some(c=>c.body),false);
+ });
+ test(branch+': an older handoff failure cannot replace a newer member or escape as an unhandled rejection',async()=>{
+  const f=await delayedPreparation(formWorkflow);await f.s.prepareClient(preparedMember('Synthetic latest member','latest'));
+  await assert.doesNotReject(f.fail(Error('Synthetic obsolete handoff failure')));
+  assert.equal(selected(f.s),'latest');assert.doesNotMatch(f.s.root.textContent,/obsolete handoff failure/);
+  assert.equal(f.s.calls.some(c=>c.body),false);
+ });
+ test(branch+': a current handoff failure is reported without opening or saving a member form',async()=>{
+  const f=await delayedPreparation(formWorkflow);await assert.doesNotReject(f.fail(Error('Synthetic current handoff failure')));
+  assert.match(f.s.root.textContent,/Synthetic current handoff failure/);
+  assert.equal(f.s.clientSelections.length,0);assert.equal(walk(f.s.root).some(e=>e.name==='memberId'),false);
+  assert.equal(f.s.calls.some(c=>c.body),false);
+ });
+}

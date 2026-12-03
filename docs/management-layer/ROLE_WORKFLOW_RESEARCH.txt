@@ -2,6 +2,16 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 3, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT MEMBER-TO-FORM PREPARATION — DECEMBER 3, 2026 UTC (LOCAL)
+The existing member profile-to-local-forms handoff now keeps the latest client
+selection through delayed setup, direct choices and manual drafts. Stale failures
+are discarded and current failures remain visible. Nine baseline failures;
+all52 focused cases pass on editable/generated scripts, with844 root tests and
+assets/performance/audit. Normal PR/scope and production acceptance remain pending.
+This does not implement
+the proposed clinical/document-family bridge or broaden patient/PT access.
+See docs/workforce/MEMBER_FORM_HANDOFF_2026-12-03.md and the appended receipt.
+
 CURRENT DOCUMENT-FAMILY RESEARCH — DECEMBER 3, 2026 18:24 UTC HEARTBEAT
 The new comparison distinguishes general patient notes, mobile visit-goal notes,
 clinical e-docs, HHA Forms and locally signed agency forms. The current patient-
@@ -6411,3 +6421,48 @@ January1 2027 Central shared publication hold and later-module approvals remain.
 No runtime edit/test/deploy, source write, clinician judgment, grant, real export/
 print, message or external support action by this research. OriginalOctober24
 remains resolvedOctober31.
+
+IMPLEMENTED MEMBER-TO-LOCAL-FORM PREPARATION — DECEMBER 3, 2026 UTC
+Source basis5bed9c94d8495b0ecb6d1514fe595fbbf9b6a2ff preserves the new document-family
+research and PR81. This bounded implementation uses the existing member-profile
+Prepare forms for this member action and existing office/member/local form scope.
+It does not add a patient self-service, PT clinical or HHA visit-document bridge.
+
+source/workforce/workforce-field-visits.js previously awaited prepareClient setup
+without a latest-preparation reference. A delayed earlier member could replace a
+newer profile member, direct workflow selection or manual draft; setup errors could
+escape the profile action. The controller now captures a preparation counter and
+same-office/session context. New preparation, editor close/open and workflow
+client selection/clearing invalidate old work. Current initialization errors show;
+superseded errors cannot replace the selected member. New optional callback in
+source/workforce/workforce-form-workflow.js invalidates only that context and
+carries no patient values. The current valid delayed handoff still opens normally.
+No source read setting, identity lookup, API route, backend record or grant changes.
+
+Nine final-harness baseline failures reproduce the context/error gap. All52 focused
+cases pass on editable and generated controllers. Eleven new fictional cases cover
+two existing code paths (client workflow/manual fallback), latest versus direct
+choice, valid delayed completion, current/obsolete failures and real workflow
+selection/clearing. Profile cases use mocked reads with no write; the callback
+case allows only two existing read-only packet-search POSTs. Its initial blanket
+no-body assertion was corrected after observing that documented read-only route.
+These are software checks, not tenant/source/clinical or real-document acceptance.
+Generated versions: field-visits6fd71ee09e43, form-workflow8748d5dd0e41.
+
+Current status: locally implemented; all844 root/47files, deterministic assets,
+unchanged performance and audit pass. Both normal PR quality jobs, merge and
+exact main-push scope remain pending. Shared
+January1 2027 Central and forms-module controls remain; no deployment is claimed.
+After permitted publication and normal URL-verifiable authorized access, verify
+exact served scripts and approved fictional delayed profile/member, direct/manual
+choice and old/current failure cases. No real patient save/sign/print/export is
+required or authorized by this verification.
+
+Patient schedule/released-document, effective PT assignment/encounter and office
+schedule/authorization/EVV/billing review still need the distinct source/family/
+version/action contracts recorded above. Local selection or a signed form cannot
+supply those facts. Existing private owner examples and source contracts remain,
+with no urgent new policy decision. Normal browser-policy stop was not retried.
+No real source mutation, source-time comparison, provider operation, message,
+financial/clinical decision or broader access. OriginalOctober24 staysresolvedOct31.
+docs/workforce/MEMBER_FORM_HANDOFF_2026-12-03.md
