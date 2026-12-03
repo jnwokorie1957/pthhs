@@ -26,8 +26,11 @@
   const more=make('button','Load more clients');more.type='button';more.hidden=true;
   const detail=make('section',undefined,'manager-card');detail.hidden=true;
   const notice=make('p','Coverage, MCO enrollment and PAS authorization are separate. Review discrepancies before care decisions. Counts include duplicate source records.','manager-record-meta');
-  panel.append(banner,summary,timing,filters,notice,tableWrap,more,detail);
-  function clear(){generation++;request++;actor=null;rows=[];reviewers=[];next=null;ready=false;pendingKeys.clear();body.replaceChildren();summary.replaceChildren();detail.replaceChildren();detail.hidden=true;more.hidden=true;timing.textContent='';office.replaceChildren();assigned.replaceChildren();filters.reset();banner.textContent='Sign in to view eligibility.';}
+  const official=make('a','Check eligibility in TexMedConnect');
+  official.href='https://www.tmhp.com/resources/texmedconnect';
+  official.target='_blank';official.rel='noopener noreferrer';official.hidden=true;
+  panel.append(banner,official,summary,timing,filters,notice,tableWrap,more,detail);
+  function clear(){official.hidden=true;generation++;request++;actor=null;rows=[];reviewers=[];next=null;ready=false;pendingKeys.clear();body.replaceChildren();summary.replaceChildren();detail.replaceChildren();detail.hidden=true;more.hidden=true;timing.textContent='';office.replaceChildren();assigned.replaceChildren();filters.reset();banner.textContent='Sign in to view eligibility.';}
   function stats(data){summary.replaceChildren();for(const [label,value]of [['Active client records',data?.total],['Medicaid Active',data?.active],['Medicaid Inactive',data?.inactive],['Unable to Verify',data?.unable_to_verify],['Pending Review',data?.pendingReview],['Eligibility changed',data?.changed],['Verification holds',data?.reconciliationHolds]]){
     const card=make('article');card.append(make('span',label),make('strong',value===undefined?'—':String(value)));summary.append(card);}}
   function addCell(row,text){const cell=make('td',text);row.append(cell);return cell;}
@@ -40,7 +43,7 @@
         hide.onclick=()=>identityCell.replaceChildren(make('span','Protected'),reveal);
       }catch{if(version===generation)banner.textContent='Medicaid ID access is unavailable.';}finally{if(version===generation)reveal.disabled=false;}
     };}
-    addCell(tr,(statusNames[member.latest?.status]||'Unable to Verify')+'\n'+range(member.latest?.coverage));
+    addCell(tr,(statusNames[member.latest?.status]||'Unable to Verify')+(member.latest?' · '+member.latest.asOf:'')+'\n'+range(member.latest?.coverage));
     addCell(tr,member.latest?.mco===null||!member.latest?'Not provided':member.latest.mco.length?member.latest.mco.map(m=>[m.name||'Name unavailable',m.planCode||'',range(m)].filter(Boolean).join(' · ')).join('\n'):'No enrollment returned');
     addCell(tr,(member.latest?when(member.latest.checkedAt)+' · '+member.latest.source.toUpperCase()+'\nCoverage checked for '+member.latest.asOf:'Not yet verified')+'\nLast successful: '+when(member.lastSuccessful?.checkedAt));
     const authCell=addCell(tr,member.authorizations===null?'Unavailable':member.authorizations.length?member.authorizations.map(a=>range(a)).join('\n')+'\nHHAeXchange · '+when(member.authorizationsFetchedAt):'No authorization returned');
@@ -79,7 +82,7 @@
       assignee:assigned.value==='mine'?actor.uid:assigned.value,reviewOnly:queue.value==='review',changedOnly:queue.value==='changes',reconciliation:['duplicates','missing','holds','inactive'].includes(queue.value)?queue.value:''};
     banner.textContent='Loading eligibility records…';
     try{const result=await workforceApi('/staff/eligibility/query',{office:office.value,filters:query,after:append?next||'':''});
-      if(version!==generation||sequence!==request)return;ready=result.connectionReady===true;stats(result.summary);
+      if(version!==generation||sequence!==request)return;ready=result.connectionReady===true;official.hidden=ready;stats(result.summary);
       reviewers=result.reviewers||[];const selectedAssignee=assigned.value;assigned.replaceChildren();
       for(const [value,label]of [['','Everyone'],['mine','Assigned to me'],...reviewers.filter(p=>p.uid!==actor.uid).map(p=>[p.uid,p.name])]){const option=make('option',label);option.value=value;assigned.append(option);}assigned.value=selectedAssignee;
       rows=append?[...rows,...result.items]:result.items;next=result.next;more.hidden=!next;

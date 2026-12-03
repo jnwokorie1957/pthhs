@@ -2,7 +2,7 @@
 
 Reviewed November 15, 2026, America/Chicago. PTHHS reports that its TMHP EDI approval status is **unknown**.
 
-**This branch is not ready for live eligibility operation.** It implements the Workforce dashboard, private data model, durable job processing, conservative evidence normalization, Safe Harbor transport framework and review workflow. It does not include a licensed, TMHP-certified X12 codec, a production credential binding, or a successful TMHP connection. Runtime dispatch remains blocked by `CERTIFIED_CODEC_AVAILABLE = false` and the unconfigured connector. Changing environment parameters alone cannot activate it.
+**This branch is not ready for live eligibility operation.** It implements the Workforce dashboard, private data model, durable job processing, conservative evidence normalization, Safe Harbor transport framework and review workflow. The worker supports environment-specific, pinned Secret Manager versions. The licensed X12 codec, provisioned credentials and TMHP acceptance are outstanding. Dispatch remains closed while the codec registry is empty. Changing environment parameters alone cannot activate it.
 
 The research and enrollment checklist are in [RESEARCH.html](RESEARCH.html). The release gates and outstanding engineering work are in [DEPLOYMENT.md](DEPLOYMENT.md). No production deployment, TMHP request, HHA patient read, live member write, agreement acceptance or enrollment submission was performed during development.
 

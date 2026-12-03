@@ -1,6 +1,6 @@
 # Duplicate identity and roster reconciliation
 
-Development follow-up to PR #46. Live eligibility dispatch remains disabled: release flags still default closed, `CERTIFIED_CODEC_AVAILABLE` is false, and the worker still binds `pendingConnector`. No live records or external systems were read or changed to implement this work.
+Development follow-up to PR #46. Live eligibility dispatch remains disabled: release flags still default closed, the certified codec registry is empty, and the worker uses the pending connector. No live records or external systems were read or changed to implement this work.
 
 ## Identity matching and reviewed selection
 

@@ -96,3 +96,10 @@ test('foreign-office and late duplicate responses cannot expose or restore a dec
   let finish;const s=setup(path=>path.endsWith('/reconciliation')?new Promise(r=>finish=r):Promise.resolve(f));await s.load();const pending=s.button('Review duplicate').onclick();s.clear();
   finish({canResolve:true,members:[],state:{},revision:1});await pending;assert.equal(s.button('Save selected record'),undefined);assert.match(s.text(),/Sign in/);
 });
+
+test('the official alternative opens without sending member information or a referring URL',async()=>{
+  const s=setup();await s.load();
+  const link=s.nodes().find(n=>n.tagName==='A' && n.textContent.includes('TexMedConnect'));
+  assert.equal(link.hidden,false);assert.equal(link.href,'https://www.tmhp.com/resources/texmedconnect');
+  assert.equal(link.rel,'noopener noreferrer');s.clear();assert.equal(link.hidden,true);
+});
