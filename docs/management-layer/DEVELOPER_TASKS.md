@@ -1,5 +1,17 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] December 3 member-profile-to-form preparation guard implemented locally:
+  delayed earlier handoffs cannot replace a newer profile member, direct client
+  choice or manual draft; only the current same-office setup reports a failure.
+  Nine baseline failures; all52 focused cases pass on editable/generated scripts.
+  All844 root/47files and assets/performance/audit pass. Normal PR quality,
+  merge/scope and production receipts remain pending.
+  [Implementation and acceptance](../workforce/MEMBER_FORM_HANDOFF_2026-12-03.md).
+- [ ] After permitted publication/forms-module approval and restored normal
+  URL-verifiable access, verify exact served scripts and fictional delayed
+  profile/member, direct choice/manual draft and old/current failure cases.
+  Existing patient/PT/document-family/source/action grants remain separate.
+
 - [ ] Before a clinical/caseload note bridge, distinguish general PatientNote,
   visit-goal note, clinical e-doc, HHA Forms response and local client-form
   identities/statuses. GetPatientNotes projects no VisitID or clinical review
