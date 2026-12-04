@@ -101,11 +101,26 @@ test('both served workforce paths initialize the staff sign-in and configuration
   }
 });
 
-test('a cached staff login reaches controllers loaded after the deferred session script',async()=>{
+test('a cached staff login waits for the authorized workspace controllers',async()=>{
  const calls=[],events=new Map(),received=[],actor={uid:'fictional-staff',grant:{permissions:['applicants.review']}},element={setAttribute(){},addEventListener(){}},user={getIdToken:async()=> 'fictional-token'};
  const auth=()=>({currentUser:user,setPersistence:async()=>{},isSignInWithEmailLink:()=>false,onAuthStateChanged:fn=>fn(user)});auth.Auth={Persistence:{SESSION:'session'}};
- const document={readyState:'interactive',getElementById:()=>element,addEventListener:(type,fn)=>{const listeners=events.get(type)||[];listeners.push(fn);events.set(type,listeners);},dispatchEvent:event=>events.get(event.type)?.forEach(fn=>fn(event))};
+ let loadedScript;
+ const listeners = {};
+ const script = {addEventListener:(type,fn)=>{listeners[type]=fn;}};
+ const template = {content:{querySelectorAll:()=>[{getAttribute:()=>'/assets/workforce-staff.js'}]}};
+ const document={readyState:'interactive',getElementById:id=>id==='workforce-workspace-scripts'?template:element,
+   querySelectorAll:()=>[],createElement:()=>script,body:{append:node=>{loadedScript=node;}},
+   addEventListener:(type,fn)=>{const handlers=events.get(type)||[];handlers.push(fn);events.set(type,handlers);},dispatchEvent:event=>events.get(event.type)?.forEach(fn=>fn(event))};
  vm.runInNewContext(fs.readFileSync(new URL('../public/assets/workforce-session.js',import.meta.url),'utf8'),{document,window:{WorkforceManagementAuth:()=>({pending:()=>false})},location:{pathname:'/workforce',href:'https://example.invalid/workforce'},firebase:{auth},fetch:async path=>{calls.push(path);return {ok:true,json:async()=>path.endsWith('/configuration')?{staffEnabled:true}:actor};},CustomEvent:class{constructor(type,{detail}={}){this.type=type;this.detail=detail;}}});
  await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(calls,[]);
- document.addEventListener('workforce-session',event=>received.push(event.detail));document.dispatchEvent({type:'DOMContentLoaded'});await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(received,[actor]);assert.deepEqual(calls,['/primetime/workforce-api/configuration','/primetime/workforce-api/session']);
+ document.addEventListener('workforce-session',event=>received.push(event.detail));
+ document.dispatchEvent({type:'DOMContentLoaded'});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(calls,['/primetime/workforce-api/configuration','/primetime/workforce-api/session']);
+ assert.deepEqual(received,[]);
+ assert.equal(loadedScript.src,'/assets/workforce-staff.js');
+ assert.equal(loadedScript.async,false);
+ listeners.load();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(received,[actor]);
 });

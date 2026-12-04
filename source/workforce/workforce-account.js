@@ -1,8 +1,15 @@
 (() => {
   const byId = id => document.getElementById(id);
   const providerLogos={"google.com":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAABF1JREFUeAHtmX9sU1UUx7/3vf5km6vLNsYG22Rkwx8hNcMIrKsozBjBhf0BwRAjxh//ilGT+afKHxMRExWNJAYNwWiiBlimSIyZZGqMnVaJIq4DWhgbjLHSdrSlffd67tsqIYPwXsvSkuybnPdeXs5tP+/ce885fWUgdXZ21qeFtpsu3WQu5FkMbJ/KlBe6urpOsim439tWt7m8nlY4HA7kU4lEAr/2+3Cg+0DYwtR71eUty3e3r213P7TyQVgsFuRbkqGutlZeOgLHA25FAOuWLm1GoanV45EntyKPTocThaYpJpeCAtcsYK6aBcxVuSW+iRjEoW+BP/8ABgPA2REqAwyonAssagJWeMBWr0IuyhpQ9PYAH74PEY4DHDoYk3BSo2NgF/yA7xjweTewcR2waiWyUVaA4ss3gP1fAEkbLRIrmLh6pTBmpYOdHKkMnAkC27fRQ1wG2h6GWZkH/P5VsP69EMWUSDUC01QITpEjFiYkHd0TGgFNkKXpmqzhDpruFchG5gCDe4HQe0CFQ19qQqNptd1GkdkEdj+VpoZFk36Dg8C+r4BDB+leA7BtB1BUjGxkDnD4NdoAtObsHEIV4GV1UDfsBBY0Xu0noV58map8B1BVlTWcOcCxPeQd1LtFYRdIWB2wPfAORbPx+mMyEc1BxgGjtGsttL6o/+F01qofh1pxJ2ZaxgETf+s7VgJqzAZ7zfprunXsTOu7l0mT65QOGm0cIftkuqcIjme8KtYsMVYjjAOmTiFTeBh9oWqvuaZbMHLlI2VWFNM8VBw9B6yBMRkHlDkNk6awTE65wRDkLuO12FpN+S4FTqbxBHjyBExr6hmL7caHGI4gt9+FVHwASYpkjEyc/xg1Jd5pfr+9Mn3ss58K9Icmr2U5XDwXhmU4gqmiVoxzDSOc4yTV3p/PfYLTkcM3HHc6oqFveAJpNQmuaBRAgcaZALSWP4kRxYUTNEUBAhzgFnzw7/M4mxi67phQLIH2ngHEnKO4ZIsgaYnDXZ9GdSkMyzCgorpQVrsDIaq7QaHiFHfir/hFPPbLerx09F0ciQb/9w3GL2DrsZ9w33c9+Cc9hJh9HBO2i5TcI3jOw2BGpkpdbflmLIgdgX9oF86LYoyLUkRFCfYM/4iPzvTrXRfVQHBtDrRUOTRRBWGTyVDR98fTS0qxbL656mq6o36k/i0sm7cFYV6CKC/GJUEw9Jw840DphykpinicLEZpL4q0NYYNi4uwtaUSZpVVy//EwtexpfFN3O5YiMvCBk5RY8hMnawg1G4pSQKNk08a25ubsKulCdko64760aq1un02fBjdo35agyGEEmP6Lq1zluHuogZ4Su/BpvnNcFlNJL6bBZjRxnle3WZKsz87c9UsYK66JQDD8UQchaYMkwT09/X1odDk8/nkab/qbfX+MHA8sHmOw+moqKyA1WJFPiUj19vbi68PfiNfonfo9Um+6deE9rZ8X438K0xV02+B+pT8G+I/GQh/7Ve+elUAAAAASUVORK5CYII=","apple.com":"data:image/svg+xml,%3Csvg%20role%3D%22img%22%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Ctitle%3EApple%3C/title%3E%3Cpath%20d%3D%22M12.152%206.896c-.948%200-2.415-1.078-3.96-1.04-2.04.027-3.91%201.183-4.961%203.014-2.117%203.675-.546%209.103%201.519%2012.09%201.013%201.454%202.208%203.09%203.792%203.039%201.52-.065%202.09-.987%203.935-.987%201.831%200%202.35.987%203.96.948%201.637-.026%202.676-1.48%203.676-2.948%201.156-1.688%201.636-3.325%201.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04%202.48-4.494%202.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675%201.09-4.61%201.09zM15.53%203.83c.843-1.012%201.4-2.427%201.245-3.83-1.207.052-2.662.805-3.532%201.818-.78.896-1.454%202.338-1.273%203.714%201.338.104%202.715-.688%203.559-1.701%22/%3E%3C/svg%3E","microsoft.com":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23f25022%22%20d%3D%22M1%201h10v10H1z%22/%3E%3Cpath%20fill%3D%22%237fba00%22%20d%3D%22M13%201h10v10H13z%22/%3E%3Cpath%20fill%3D%22%2300a4ef%22%20d%3D%22M1%2013h10v10H1z%22/%3E%3Cpath%20fill%3D%22%23ffb900%22%20d%3D%22M13%2013h10v10H13z%22/%3E%3C/svg%3E","yahoo.com":"data:image/svg+xml,%3Csvg%20fill%3D%22%236001d2%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cpath%20d%3D%22M223.69%2C141.06%2C167%2C284.23%2C111%2C141.06H14.93L120.76%2C390.19%2C82.19%2C480h94.17L317.27%2C141.06Zm105.4%2C135.79a58.22%2C58.22%2C0%2C1%2C0%2C58.22%2C58.22A58.22%2C58.22%2C0%2C0%2C0%2C329.09%2C276.85ZM394.65%2C32l-93%2C223.47H406.44L499.07%2C32Z%22/%3E%3C/svg%3E"};
-  window.WorkforceAccount = { async start({createAuth,api}) {
+  window.WorkforceAccount = { async start({createAuth,api,loadWorkspace}) {
     const gateway=byId('account-gateway'),form=byId('workforce-login'),status=byId('session-status'),dashboard=byId('caregiver-dashboard');
+    let starting = true;
+    function finishStartup() {
+      if (!starting) return;
+      starting = false;
+      gateway.setAttribute('aria-busy', 'false');
+      if (!gateway.hidden) byId('account-title').focus({preventScroll:true});
+    }
     let emailLink='',earlySignIn=false,earlyAvailable=false,ownerPhone='',phoneConfirmation=null,phoneLinking=false,recaptcha=null;
     let auth,mode='email',busy=false,generation=0,actor=null,resetCode='',providerOnly=false,existingEnabled=false,existingReady=true,accountsEnabled=false;
     const message=value=>status.textContent=value;
@@ -22,9 +29,16 @@
     const clearHha=()=>window.WorkforceHha?.clear();
     const passwords=()=>{for(const id of ['workforce-password','workforce-password-confirm'])byId(id).value='';};
     const initialMode=()=>new URLSearchParams(location.search).get('intent')==='register'?'create':new URLSearchParams(location.search).get('intent')==='reset'?'reset':new URLSearchParams(location.search).get('intent')==='existing'?'existing':'email';
-    function isolate(){++generation;clearHha();window.WorkforceBoard.clear();byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;dashboard.hidden=true;byId('workforce-signout').hidden=true;byId('portal-release-notice').hidden=true;document.dispatchEvent(new CustomEvent('workforce-session-cleared'));}
+    function isolate(){++generation;clearHha();window.WorkforceBoard?.clear();byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;dashboard.hidden=true;byId('workforce-signout').hidden=true;byId('portal-release-notice').hidden=true;document.dispatchEvent(new CustomEvent('workforce-session-cleared'));}
     const canSignIn=()=>accountsEnabled||earlySignIn;
     async function configuration(user){const token=user?await user.getIdToken():'';const response=await fetch('/caregiver/workforce-api/configuration',{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}});if(!response.ok)throw Error('Unable to check portal access.');return response.json();}
+    function crossedReleaseTime(config,since){
+      const now=Date.now();
+      return [config.portalPreviewEndsAt,config.portalLaunchAt].some(value=>{
+        const boundary=Date.parse(value);
+        return since<=boundary&&boundary<=now;
+      });
+    }
     function configure(config){accountsEnabled=config.accountsEnabled===true;providerOnly=config.providerOnly===true;existingEnabled=config.existingAccessEnabled===true;existingReady=config.existingCaregiverEnrollmentReady!==false;earlyAvailable=config.earlyAccessSignInEnabled===true;ownerPhone=config.personalEarlyAccess?config.earlyAccessPhone||'':'';}
     function closePortal(note='The portal opens January 1, 2027. Authorized early access is limited to approved accounts.'){
       ++generation;clear();accountsEnabled=false;earlySignIn=false;emailLink='';phoneConfirmation=null;if(recaptcha){recaptcha.clear();recaptcha=null;}gateway.hidden=false;form.hidden=true;
@@ -64,10 +78,10 @@
       if(['phone','linkphone'].includes(next)){recaptcha=new firebase.auth.RecaptchaVerifier('account-recaptcha',{size:'normal'});recaptcha.render().catch(()=>message('Phone verification could not load. Try an email link.'));}
       document.title=byId('account-title').textContent+' | Primetime Caregiver Portal';byId('account-title').focus({preventScroll:true});
     }
-    function clear(){clearHha();byId('account-retry').hidden=true;actor=null;dashboard.hidden=true;byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;window.WorkforceBoard.clear();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));byId('portal-release-notice').hidden=true;}
-    async function session(user){
+    function clear(){clearHha();byId('account-retry').hidden=true;actor=null;dashboard.hidden=true;byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;window.WorkforceBoard?.clear();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));byId('portal-release-notice').hidden=true;}
+    async function session(user,startupConfig){
       const sequence=++generation;clear();byId('workforce-signout').hidden=!user;
-      if(!user){try{const config=await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
+      if(!user){try{const config=startupConfig??await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
       try {const config=await configuration(user);if(sequence!==generation)return;configure(config);if(!accountsEnabled||config.portalClosed){closePortal('This account does not have early access. The caregiver portal opens January 1, 2027.');return;}earlySignIn=false;}catch{closePortal('Unable to verify portal access. Please try again.');return;}
       gateway.hidden=false;form.hidden=true;byId('account-verification').hidden=true;
       byId('account-tabs').hidden=true;byId('account-back').hidden=true;
@@ -75,6 +89,7 @@
       message('Opening your caregiver account…');
       try{
         await user.getIdToken(true);const detail=await api('/application/session');if(sequence!==generation)return;
+        await loadWorkspace();if(sequence!==generation)return;
         actor=detail;byId('dashboard-phone').hidden=!ownerPhone;byId('dashboard-phone').textContent=user.phoneNumber?'Phone sign-in is set up':'Set up phone sign-in';byId('dashboard-phone').disabled=!!user.phoneNumber;byId("dashboard-hha").hidden=!detail.existingCaregiver;byId('dashboard-application').hidden=detail.applicationsEnabled===false||detail.existingCaregiver===true;document.title='My portal | Primetime Caregiver Portal';byId('dashboard-password').textContent=user.providerData?.length&&!user.providerData.some(p=>p.providerId==='password')?'Sign-in help':'Reset password';gateway.hidden=true;dashboard.hidden=false;message('');window.WorkforceNavigation.mount({actor:detail,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(detail,api,openApplication)});
 
       }catch(error){if(sequence===generation){message(error.message);form.hidden=true;byId('account-retry').hidden=false;}}
@@ -146,7 +161,14 @@
     byId('dashboard-jobs').onclick=async()=>{try{await window.WorkforceReview?.flush();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));history.replaceState(null,'',location.pathname);if(actor)window.WorkforceNavigation.mount({actor,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(actor,api,openApplication)});}catch(error){message(error.message);}};
     byId('dashboard-password').onclick=async()=>{if(!auth?.currentUser)return;try{await window.WorkforceReview?.flush();if(!auth.currentUser)return;screen('reset');byId('workforce-email').value=auth.currentUser.email;message('');const methods=auth.currentUser.providerData;if(methods?.length&&!methods.some(p=>p.providerId==='password')){form.hidden=true;byId('account-title').textContent='Sign-in help';byId('account-description').textContent='Your password is managed by '+methods.map(p=>({'google.com':'Google','apple.com':'Apple','microsoft.com':'Microsoft','yahoo.com':'Yahoo'})[p.providerId]||p.providerId).join(', ')+'. Use that provider’s account recovery, then return here to sign in.';}}catch{message('Unable to open password reset. Please try again.');}};
     try{
-      const config=await configuration();configure(config);
+      // The browser can start the public request before this script executes.
+      let requestedAt=window.performance?.timeOrigin??Date.now();
+      let config=await configuration();
+      if(crossedReleaseTime(config,requestedAt)){
+        requestedAt=Date.now();
+        config=await configuration();
+      }
+      configure(config);
       const remaining=Date.parse(config.portalPreviewEndsAt)-Date.now();if(remaining>0&&remaining<=43200000)setTimeout(()=>session(auth?.currentUser||null),remaining);
       if(config.portalClosed)closePortal();else screen(initialMode());
       const providers=Array.isArray(config.enabledSignInProviders)?config.enabledSignInProviders:[];
@@ -157,9 +179,17 @@
         button.onclick=async()=>{if(busy||!auth||!canSignIn())return;busy=true;button.disabled=true;message('');try{const provider=id==='google.com'?new firebase.auth.GoogleAuthProvider():new firebase.auth.OAuthProvider(id);if(id==='google.com')provider.setCustomParameters({prompt:'select_account'});if(id==='apple.com')provider.addScope('email');await auth.signInWithPopup(provider);}catch(error){message(error.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':error.code==='auth/account-exists-with-different-credential'?'An account already uses this email. Sign in using its existing method.':error.code==='auth/popup-blocked'?'Allow the sign-in window in your browser, then try again.':'Unable to sign in with '+label+'. Try another sign-in method.');}finally{busy=false;button.disabled=!canSignIn();}};
         byId('account-providers').append(button);
       }
-      if(!accountsEnabled&&!earlyAvailable){byId('workforce-login-button').disabled=true;message('Online accounts are being prepared. Call 713-977-7721 about applying.');return;}
+      if(!accountsEnabled&&!earlyAvailable){byId('workforce-login-button').disabled=true;message('Online accounts are being prepared. Call 713-977-7721 about applying.');finishStartup();return;}
       auth=createAuth();await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-      const callback=user=>{if(!['action','newpassword','emaillink','phonecode','linkphone'].includes(mode))return session(user);};
+      const startupGeneration=generation;
+      const callback=async user=>{
+        if(!['action','newpassword','emaillink','phonecode','linkphone'].includes(mode)){
+          // Reuse the public response only for the first signed-out state.
+          const initialConfig=starting&&!user&&generation===startupGeneration&&!crossedReleaseTime(config,requestedAt)?config:undefined;
+          await session(user,initialConfig);
+        }
+        finishStartup();
+      };
       if(!providerOnly&&auth.isSignInWithEmailLink(location.href)){
         const link=location.href;history.replaceState(null,'',location.pathname);if(!accountsEnabled)earlySignIn=true;
         screen('emaillink');emailLink=link;byId('workforce-email').value='';auth.onAuthStateChanged(callback);return;
@@ -179,6 +209,6 @@
         return;
       }
       auth.onAuthStateChanged(callback);
-    }catch{message('Secure account access is unavailable. Please reload to try again.');}
+    }catch{gateway.hidden=true;finishStartup();message('Secure account access is unavailable. Please reload to try again.');}
   }};
 })();
