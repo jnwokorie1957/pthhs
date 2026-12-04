@@ -1,11 +1,14 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] December4 UTC authorization read-context guard implemented locally:
+- [x] December4 UTC authorization read-context guard merged in staged PR84:
   new office/member/session reads invalidate old results/errors/loading state,
   stale paging stops, and unloaded/failed records remain distinct from zero or
   complete results. All13 focused cases pass on editable/generated controllers.
   Final baseline has9failures; all854root/47files and assets/performance/audit
-  pass. Normal quality/merge/scope and production receipts remain pending.
+  pass. Both quality jobs47251810083 and exact full-scope main push47252139543
+  pass at mergecd5c315; all deployments skip. At02:32UTC after the push, the
+  served controller differs from the fix; private boundaries pass. Production
+  delivery and native acceptance remain pending.
   [Implementation and acceptance](../workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md).
 - [ ] After permitted publication/office-module approval and restored normal
   URL-verifiable access, verify exact served authorization controller and

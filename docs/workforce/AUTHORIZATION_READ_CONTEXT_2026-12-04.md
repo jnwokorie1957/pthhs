@@ -37,13 +37,36 @@ An initial fixture required an empty DOM after session change; the real view
 contains an empty-state placeholder. The fixture now checks that prior records
 and unsupported complete labels are absent. The final baseline is independently
 verified. All 854 root tests in 47 files, deterministic workforce/Primetime
-assets, unchanged performance checks and repository audit pass. Normal PR
-quality, merge and exact main-push scope receipts remain required.
+assets, unchanged performance checks and repository audit pass. Both normal PR
+quality jobs pass at the reviewed head; the exact main-push scope passes with
+all deployment jobs skipped. The correction is merged and staged.
 
 The workforce entry references office-tools version `1a687407ee99`. No runner,
 dependency, backend, release control or public article changes are included.
-The separately recorded39-versus38 public article source-reconciliation task
+The separately recorded 39-versus-38 public article source-reconciliation task
 remains pending and was preserved.
+
+## Release and production evidence
+
+[PR84](https://github.com/jnwokorie1957/pthhs/pull/84) reviewed head
+`361f73a548fc6e4464c8a7be7472929eacaad39f` merged as
+`cd5c31507ed3fa7daad5c952543de950e9fe1f7b`; their runtime trees agree.
+[Quality run47251810083](https://github.com/jnwokorie1957/pthhs/actions/runs/47251810083)
+passed backend job144769181318 and static/repository job144769181633.
+[Normal main push47252139543](https://github.com/jnwokorie1957/pthhs/actions/runs/47252139543)
+scope job144770291759 verified full scope and that exact merged source.
+Backend144770392300, analytics144770394107 and Hosting144770394135 all skipped.
+The isolated control proof02015a7/run46225743350 remained exact none with all
+three deployments skipped when rechecked before runtime edits. No release
+control, publication date, manual dispatch or retry was changed.
+
+After the main push, anonymous checks at02:32:17UTC December4 found Primetime200
+with no-cache/page+header noindex, workforce alias200 resolving to/workforce
+with no-store/page+header noindex, and session401/no-store/noindex. Its referenced
+office-tools asset returned200 but matched neither the source basis nor this
+fix. This establishes the checked public boundary, not delivery or native
+acceptance of PR84. No authenticated session or real record was read; no bodies
+or private values were saved. The fix remains staged under the publication hold.
 
 ## Publication and next acceptance
 

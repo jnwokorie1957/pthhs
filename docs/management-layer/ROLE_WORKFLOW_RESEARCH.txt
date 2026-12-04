@@ -2,14 +2,16 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 4, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT AUTHORIZATION READ CONTEXT — DECEMBER 4, 2026 UTC (LOCAL)
+CURRENT AUTHORIZATION READ CONTEXT — DECEMBER 4, 2026 UTC (STAGED PR84)
 The office authorization view now retains only the current office/member/session
 read result or error, stops stale paging and owns its loading state. Unloaded/
 failed records no longer present complete/zero results. Final baseline has9fails;
 all13 focused cases pass on editable/generated controllers, with854root/47files
-and assets/performance/audit. Normal quality/scope and production acceptance
-remain pending. No source/clinical/financial decision or
-new patient/PT role bridge. See the appended receipt and
+and assets/performance/audit. Both quality jobs47251810083 and exact full-scope
+push47252139543 pass at mergecd5c315; all deployments skip. Post-push served bytes
+differ from the fix; production delivery/native acceptance remain pending.
+No source/clinical/financial decision or new patient/PT role bridge.
+See the appended receipt and
 docs/workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md.
 
 CURRENT MEMBER-TO-FORM PREPARATION — DECEMBER 3, 2026 UTC (STAGED PR83)
@@ -6518,9 +6520,21 @@ read-only cases. Three prior print/summary/search cases remain. A fixture initia
 required no DOM children while the real empty view includes a placeholder; corrected
 checks require absence of prior records and unsupported complete labels. Final
 baseline independently verifies13cases/4pass/9fail. All854root/47files,
-deterministic assets, unchanged performance and audit pass. Normal PR/merge/scope
-receipts remain pending. Generated workforce office-tools version1a687407ee99. No backend,
-dependency, runner, public article or release control changes.
+deterministic assets, unchanged performance and audit pass. Generated workforce
+office-tools version1a687407ee99. No backend, dependency, runner, public article or
+release control changes.
+
+Current status: merged in staged PR84/cd5c31507ed3fa7daad5c952543de950e9fe1f7b.
+Both quality jobs47251810083 pass at reviewed361f73a548fc6e4464c8a7be7472929eacaad39f.
+Normal main push47252139543/scopejob144770291759 verifies full/exact merged source;
+backend144770392300, analytics144770394107 and Hosting144770394135 allskip.
+Isolated control proof02015a7/run46225743350 was rechecked before runtime edits:
+exact none with all3 deployments skipped. No control/manual dispatch or retry.
+After the push at02:32:17UTC December4, Primetime200/no-cache/page+headernoindex,
+workforce alias200 to/workforce/no-store/page+headernoindex andsession401/no-store/
+noindex pass. Referenced office-tools200 matches neither source basis nor fix;
+PR84 delivery and native acceptance are not established. No authenticated source
+read, real record values or bodies were saved.
 
 After permitted publication, office-module approval and restored normal authorized
 URL-verifiable browser access, verify exact served script and fictional office/
@@ -6531,3 +6545,6 @@ No real renewal, source mutation, document view, print/export, message, provider
 operation or protected source-time comparison. January1 2027 Central/shared-module
 controls remain; originalOctober24 remainsresolvedOctober31.
 docs/workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md
+https://github.com/jnwokorie1957/pthhs/pull/84
+https://github.com/jnwokorie1957/pthhs/actions/runs/47251810083
+https://github.com/jnwokorie1957/pthhs/actions/runs/47252139543
