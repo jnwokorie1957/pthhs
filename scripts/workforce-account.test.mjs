@@ -20,6 +20,22 @@ function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false
  return {node,auth,calls,events,timers,start:()=>context.window.WorkforceAccount.start({createAuth:()=>auth,api,loadWorkspace}),session:user=>{auth.currentUser=user;return onAuth(user);},submit:()=>node('workforce-login').listeners.submit({preventDefault(){}})};
 }
 const verified={email:'test@example.invalid',emailVerified:true,getIdToken:async()=>''};
+test('the caregiver sign-in screen is revealed only after initial session configuration settles',async()=>{
+ let finish;
+ let calls=0;
+ const s=setup({configOverride:()=>{
+   if(++calls===1)return {accountsEnabled:true};
+   return new Promise(resolve=>{finish=resolve;});
+ }});
+ await s.start();
+ const pending=s.session(null);
+ while(!finish)await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(s.node('account-gateway').attrs['aria-busy'],undefined);
+ finish({accountsEnabled:true});
+ await pending;
+ assert.equal(s.node('account-gateway').attrs['aria-busy'],'false');
+ assert.equal(s.node('workforce-login-button').disabled,false);
+});
 test('email links are the default and use persistent Firebase auth without putting email in a URL',async()=>{
  const s=setup();await s.start();assert.equal(s.node('password-row').hidden,true);assert.equal(s.node('workforce-password').required,false);
  s.node('workforce-email').value='test@example.invalid';await s.submit();const sent=s.calls.find(c=>Array.isArray(c)&&c[0]==='send-link');
