@@ -1,6 +1,16 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: December 3, 2026 UTC
+Updated: December 4, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
+
+CURRENT AUTHORIZATION READ CONTEXT — DECEMBER 4, 2026 UTC (LOCAL)
+The office authorization view now retains only the current office/member/session
+read result or error, stops stale paging and owns its loading state. Unloaded/
+failed records no longer present complete/zero results. Final baseline has9fails;
+all13 focused cases pass on editable/generated controllers, with854root/47files
+and assets/performance/audit. Normal quality/scope and production acceptance
+remain pending. No source/clinical/financial decision or
+new patient/PT role bridge. See the appended receipt and
+docs/workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md.
 
 CURRENT MEMBER-TO-FORM PREPARATION — DECEMBER 3, 2026 UTC (STAGED PR83)
 The existing member profile-to-local-forms handoff now keeps the latest client
@@ -6477,3 +6487,47 @@ docs/workforce/MEMBER_FORM_HANDOFF_2026-12-03.md
 https://github.com/jnwokorie1957/pthhs/pull/83
 https://github.com/jnwokorie1957/pthhs/actions/runs/47184282070
 https://github.com/jnwokorie1957/pthhs/actions/runs/47184629801
+
+IMPLEMENTED OFFICE AUTHORIZATION READ CONTEXT — DECEMBER 4, 2026 UTC
+Source basise9ac9a647d453cf51d1359766533e1654a565d15 preserves PR81/83, document-family
+research and the public39-versus38 article source-reconciliation task. The bounded
+change concerns the existing permission-gated local office authorization view,
+not a new HHA, patient self-service or PT clinical endpoint.
+
+source/workforce/workforce-office-tools.js previously queued a new office behind
+an old read and checked its session/final office name only after paging/summaries.
+An away-and-back office transition could accept an old request. Old errors could
+replace current counts; session replacement could retain old rows/counts or block
+its new read. Profile-to-authorization handoff could retain the prior office count.
+New read ownership rechecks session/permission/office after each await, before
+page continuation and summary application. Office/member/session transitions
+invalidate prior work and start the new read. Only the owning current read can
+release loading. Current failures clear visible records/counts; unknown loading
+coverage is explicit, with successful zero and confirmed pagination still separate.
+
+Server-provided totals, expiration buckets, renewal actions, API routes, backend
+permissions, stored/source records, document access and sending controls are
+unchanged. A local authorization/date review is not eligibility, service permission,
+an approved clinical document, verified EVV or payment readiness. Existing patient/
+representative sharing and effective PT assignment/document-family/visit/version/
+reviewer/action contracts remain separate. No clinical/financial decision or
+new source/role activation is inferred from this display correction.
+
+All13 focused cases pass on editable/generated scripts, including10 new fictional
+read-only cases. Three prior print/summary/search cases remain. A fixture initially
+required no DOM children while the real empty view includes a placeholder; corrected
+checks require absence of prior records and unsupported complete labels. Final
+baseline independently verifies13cases/4pass/9fail. All854root/47files,
+deterministic assets, unchanged performance and audit pass. Normal PR/merge/scope
+receipts remain pending. Generated workforce office-tools version1a687407ee99. No backend,
+dependency, runner, public article or release control changes.
+
+After permitted publication, office-module approval and restored normal authorized
+URL-verifiable browser access, verify exact served script and fictional office/
+member/session changes, current/obsolete failures, page stops, loading ownership
+and zero/unavailable states. Existing private owner/source examples remain, with no
+urgent new policy choice. The browser-policy stop was not retried or bypassed.
+No real renewal, source mutation, document view, print/export, message, provider
+operation or protected source-time comparison. January1 2027 Central/shared-module
+controls remain; originalOctober24 remainsresolvedOctober31.
+docs/workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md
