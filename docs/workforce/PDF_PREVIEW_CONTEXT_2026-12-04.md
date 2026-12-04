@@ -36,9 +36,31 @@ source write, download, print or communication is used by these checks.
 The generated viewer version is `2d5f147321fa`; the workforce entry differs only
 in that reference. Deterministic workforce and Primetime asset checks, unchanged
 performance checks, all864 root tests across47files, repository audit and diff
-checks pass. Normal quality/merge/scope and after-push production receipts remain
-pending; they are not inferred from the local tests. No backend, dependency, runner, release control or public
+checks pass. Both normal quality jobs and exact main-push scope pass; deployment
+jobs skip. The fix is merged and staged, with production/native acceptance pending. No backend, dependency, runner, release control or public
 article is changed. The independent 39-versus-38 article source task is preserved.
+
+## Release and production evidence
+
+[PR85](https://github.com/jnwokorie1957/pthhs/pull/85) reviewed head
+`3ed09cf49f7f7ad03b33cfe2cd5dd9f7e4268e9c` merged as
+`b03fc8251a47c7bd88a61fe16f8d62df963d1863`; reviewed and merged trees agree.
+[Quality run47353089094](https://github.com/jnwokorie1957/pthhs/actions/runs/47353089094)
+passed static/repository job145110377505 and backend job145110379543.
+[Normal main push47353290915](https://github.com/jnwokorie1957/pthhs/actions/runs/47353290915)
+scope job145111081778 verified full scope and that exact merged source.
+Hosting145111252386, backend145111253153 and analytics145111253244 all skipped.
+Before runtime edits, isolated control proof02015a7/run46225743350 was rechecked:
+exact none and all three deployments skipped. No control, manual dispatch or
+publication date was changed and no blind workflow retry was used.
+
+At14:23:19UTC December4 after the main push, anonymous Primetime200/no-cache,
+workforce alias200 resolving to/workforce/no-store, and session401/no-store pass;
+private pages retain page/header noindex and the denied session retains header
+noindex. The referenced PDF asset returned200 and matched neither the source
+basis nor the fix. This establishes the checked public boundary, not delivery or
+native acceptance of PR85. No authenticated source, real document or response
+body was saved. Publication remains subject to the existing hold and approvals.
 
 ## Publication and remaining acceptance
 

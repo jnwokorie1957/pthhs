@@ -2,12 +2,14 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 4, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
-CURRENT PDF PREVIEW CONTEXT — DECEMBER 4, 2026 UTC (LOCAL)
+CURRENT PDF PREVIEW CONTEXT — DECEMBER 4, 2026 UTC (STAGED PR85)
 The existing private viewer now stops stale asynchronous preparation/rendering
 and callback output after caller/session invalidation. Ten new fictional cases
 reproduce10baseline failures; all28focused cases pass on editable/generated
-viewers, with864root/47files and assets/performance/audit/diff checks. Normal
-quality/merge/scope and production receipts remain pending. This is local viewer lifecycle software, not a patient/PT clinical or
+viewers, with864root/47files and assets/performance/audit/diff checks. Both
+quality jobs47353089094 and exact full-scope push47353290915 pass at mergeb03fc82;
+all deployments skip. Post-push served bytes differ; delivery/native acceptance
+remain pending. This is local viewer lifecycle software, not a patient/PT clinical or
 HHA document-family/visit bridge. See the appended evidence and
 docs/workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md.
 
@@ -6576,7 +6578,17 @@ cleanup. Stale failures are discarded and current failures remain observable.
 Ten new fictional cases reproduce10failures in the28-case final baseline against
 preceding generated source. All28focused cases pass on editable/generated
 viewers, with all864root/47files, deterministic assets, unchanged performance,
-repository audit and diff checks passing. Normal release receipts remain pending. Existing18cases retain packet/form,
+repository audit and diff checks passing. Reviewed3ed09cf49f7f7ad03b33cfe2cd5dd9f7e4268e9c
+merged in staged PR85/b03fc8251a47c7bd88a61fe16f8d62df963d1863. Both quality jobs
+47353089094 pass; normal main push47353290915/scopejob145111081778 verifies full
+and exact merged source. Hosting145111252386/backend145111253153/analytics145111253244
+allskip. Before runtime edits, isolated control02015a7/run46225743350 exactnone/
+all3skip was rechecked; no manual dispatch, blind retry or control/date change.
+At14:23:19UTC after the push, Primetime200/no-cache/page+headernoindex, workforce
+alias200 to/workforce/no-store/page+headernoindex andsession401/no-store/header
+noindex pass. Referenced PDFasset200 matches neither source basis nor fix:
+PR85 delivery/native acceptance remain pending. No authenticated source, real
+record values or response bodies saved. Existing18cases retain packet/form,
 page/signature review, export locks and completed large-packet behavior. New cases
 use no real PDF/API/source/action/print/download or message. Generated viewer
 version2d5f147321fa; workforce entry changes only this reference. Assets, unchanged
@@ -6596,3 +6608,6 @@ URL-policy stop was not retried/bypassed. January1 2027 Central shared/module
 controls remain; originalOctober24 staysresolvedOctober31. No source time recovery,
 clinical/financial decision, broader grant, provider operation or communication.
 docs/workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md
+https://github.com/jnwokorie1957/pthhs/pull/85
+https://github.com/jnwokorie1957/pthhs/actions/runs/47353089094
+https://github.com/jnwokorie1957/pthhs/actions/runs/47353290915

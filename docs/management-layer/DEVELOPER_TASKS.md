@@ -1,11 +1,13 @@
 # PTHHS Management Layer — Developer Checklist
 
-- [x] December4 UTC private PDF context guard implemented locally: stale import,
+- [x] December4 UTC private PDF context guard merged in staged PR85: stale import,
   blob/page/render/image operations and callbacks stop before further work or
   output; obtained pages/tasks are cleaned and current errors stay visible.
   Final28-case harness has10baseline failures and passes on editable/generated
-  viewers; all864root/47files, assets/performance/audit/diff checks pass. Normal
-  quality/merge/scope and after-push production receipts remain pending. [Scope and acceptance](../workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md).
+  viewers; all864root/47files, assets/performance/audit/diff checks pass. Both
+  quality jobs47353089094 and exact full-scope main push47353290915 pass at
+  mergeb03fc82; all deployments skip. At14:23UTC after the push, the served asset
+  differs from the fix; private boundaries pass. Delivery/native acceptance pending. [Scope and acceptance](../workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md).
 - [ ] After permitted publication/module approval and restored normal browser
   URL verification, check exact served PDF viewer with fictional delayed close/
   context/session and current paging/signature/export cases. Native/tenant and
