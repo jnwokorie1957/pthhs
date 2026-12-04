@@ -1,5 +1,18 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] December4 UTC authorization read-context guard implemented locally:
+  new office/member/session reads invalidate old results/errors/loading state,
+  stale paging stops, and unloaded/failed records remain distinct from zero or
+  complete results. All13 focused cases pass on editable/generated controllers.
+  Final baseline has9failures; all854root/47files and assets/performance/audit
+  pass. Normal quality/merge/scope and production receipts remain pending.
+  [Implementation and acceptance](../workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md).
+- [ ] After permitted publication/office-module approval and restored normal
+  URL-verifiable access, verify exact served authorization controller and
+  fictional office/member/session, errors, paging, loading and zero/unavailable
+  cases. Server totals, source/clinical/financial decisions and role gates remain
+  separate; no real renewal/document/communication action is required.
+
 - [ ] Before the next candidate publication, reconcile the independently served
   December3 power-outage article and39-URL sitemap with main's38-URL authoring
   inventory. Obtain the publisher's approved authored source and publishing
