@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../public/assets/workforce-account.js',import.meta.url),'utf8');
-function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false,search='',invalidCode=false,providers=[],providerOnly=false,existingAccessEnabled=false,existingCaregiverEnrollmentReady=true,api=async()=>({kind:'caregiver'})}={}) {
+function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false,search='',invalidCode=false,providers=[],providerOnly=false,existingAccessEnabled=false,existingCaregiverEnrollmentReady=true,api=async()=>({kind:'caregiver'}),loadWorkspace=async()=>{}}={}) {
  const nodes=new Map(),events=[],calls=[],timers=[];
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:true,children:[],append(child){this.children.push(child);},listeners:{},attrs:{},setAttribute(key,value){this.attrs[key]=value;},focus(){},scrollIntoView(){},reportValidity:()=>true,addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
  let onAuth;
@@ -17,7 +17,7 @@ function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false
  auth.signInWithPopup=async provider=>calls.push(['provider',provider.providerId]);let nextNode=0;
  const context=vm.createContext({window:{WorkforceNavigation:{mount:()=>calls.push("portal"),applicationOpened:()=>{}},WorkforceBoard:board,WorkforceReview:{flush:async()=>{}}},document:{createElement:()=>node('created-'+nextNode++),getElementById:node,dispatchEvent:e=>events.push(e.type)},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},location:{search,pathname:'/caregiver',href:'http://localhost/caregiver'+search,origin:'http://localhost'},history:{replaceState:(...args)=>calls.push(['history',...args])},URL,URLSearchParams,firebase:{auth:{Auth:{Persistence:{SESSION:'session',LOCAL:'local'}},RecaptchaVerifier:class{render(){return Promise.resolve();}clear(){}},GoogleAuthProvider:class{constructor(){this.providerId='google.com';}setCustomParameters(params){calls.push(['google-parameters',params.prompt]);}},OAuthProvider:class{constructor(id){this.providerId=id;}}}},fetch:async(url,options)=>({ok:true,json:async()=>configOverride?configOverride(options):({accountsEnabled:enabled,portalClosed,earlyAccessSignInEnabled:earlyAccess,enabledSignInProviders:providers,providerOnly,existingAccessEnabled,existingCaregiverEnrollmentReady})}),setTimeout:fn=>timers.push(fn)});
  vm.runInContext(source,context);
- return {node,auth,calls,events,timers,start:()=>context.window.WorkforceAccount.start({createAuth:()=>auth,api}),session:user=>{auth.currentUser=user;return onAuth(user);},submit:()=>node('workforce-login').listeners.submit({preventDefault(){}})};
+ return {node,auth,calls,events,timers,start:()=>context.window.WorkforceAccount.start({createAuth:()=>auth,api,loadWorkspace}),session:user=>{auth.currentUser=user;return onAuth(user);},submit:()=>node('workforce-login').listeners.submit({preventDefault(){}})};
 }
 const verified={email:'test@example.invalid',emailVerified:true,getIdToken:async()=>''};
 test('email links are the default and use persistent Firebase auth without putting email in a URL',async()=>{
@@ -67,6 +67,27 @@ test('mismatched confirmation does not create an account',async()=>{
 });
 test('password recovery does not disclose whether an email exists',async()=>{
  const s=setup();await s.start();s.node('account-forgot').onclick();await s.submit();assert.ok(s.calls.includes('reset'));assert.match(s.node('session-status').textContent,/If an account uses this email/);
+});
+test('a caregiver workspace load starts after authorization and cannot reopen the portal after sign-out', async () => {
+  let finishLoading;
+  const order = [];
+  const s = setup({
+    api: async path => { order.push(path); return {kind:'caregiver'}; },
+    loadWorkspace: () => new Promise(resolve => { order.push('workspace'); finishLoading = resolve; }),
+  });
+  await s.start();
+  s.node('account-forgot').onclick();
+  await s.submit();
+  assert.deepEqual(order, []);
+  const opening = s.session(verified);
+  while (!finishLoading) await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(order, ['/application/session', 'workspace']);
+  assert.equal(s.node('caregiver-dashboard').hidden, true);
+  await s.node('workforce-signout').onclick();
+  finishLoading();
+  await opening;
+  assert.equal(s.node('caregiver-dashboard').hidden, true);
+  assert.ok(!s.calls.includes('portal'));
 });
 test('closed release gates prevent account creation',async()=>{
  const s=setup({enabled:false});await s.start();s.node('account-create').onclick();await s.submit();assert.ok(!s.calls.includes('create'));assert.equal(s.node('workforce-login-button').disabled,true);
