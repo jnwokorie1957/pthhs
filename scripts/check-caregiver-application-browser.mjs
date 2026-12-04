@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const server=path.resolve(process.env.CAREGIVER_FUNCTIONS_BUILD || 'functions/lib/workforce');
 const {intakePacket,packetInventory}=await import(pathToFileURL(path.join(server,'packet.js')));
 const {policyDocument}=await import(pathToFileURL(path.join(server,'policyDocuments.js')));
-const {formRecord,formSchema,renderOfficialForm}=await import(pathToFileURL(path.join(server,'eforms.js')));
+const {formRecord,formSchema,renderOfficialForm,storeFormRecord,readFormRecord}=await import(pathToFileURL(path.join(server,'eforms.js')));
 const {employerDetails}=await import(pathToFileURL(path.join(server,'dates.js')));
 const {prepareDocument}=await import(pathToFileURL(path.join(server,'documents.js')));
 const {createRequire}=await import('node:module');
@@ -39,11 +39,133 @@ async function touchPath(cdp, target, path, end='touchEnd') {
   }
   await cdp.send('Input.dispatchTouchEvent',{type:end,touchPoints:[]});
 }
+async function checkPrimary(page, signedForms, acceptOffer, failNextSubmit, rejectNextAddress) {
+  const signedName='Avery Example';
+  const editor=page.locator('#portal-form-editor'), line=editor.locator('#official-signature-name');
+  const open=async kind=>{await page.locator('#complete-'+kind).click();await line.waitFor();};
+  const submit=kind=>editor.getByRole('button',{name:{
+    i9:'Sign & submit I-9 employee section',w4:'Sign & submit W-4',
+    cch:'Acknowledge, sign & submit',new_hire:'Confirm & send employee information',
+  }[kind],exact:true});
+  async function apply(style,remember=false){
+    await line.click();
+    const picker=editor.locator('dialog.signature-picker[open]');
+    await picker.getByRole('button',{name:style==='drawn'?'Hand-drawn signature':'Typed signature',exact:true}).click();
+    await picker.getByLabel('Remember this signature on this browser').setChecked(remember);
+    if(style==='drawn'){
+      const pad=picker.locator('canvas.signature-pad');await pad.scrollIntoViewIfNeeded();
+      const box=await pad.boundingBox();
+      await page.mouse.move(box.x+box.width*.1,box.y+box.height*.7);await page.mouse.down();
+      await page.mouse.move(box.x+box.width*.35,box.y+box.height*.15,{steps:5});
+      await page.mouse.move(box.x+box.width*.72,box.y+box.height*.65,{steps:8});await page.mouse.up();
+    }else await picker.locator('.signature-name-input').fill(signedName);
+    await picker.getByRole('button',{name:'Use this signature',exact:true}).click();
+    await picker.waitFor({state:'hidden'});
+    assert.equal(await line.evaluate(n=>n.value),signedName);
+  }
+  async function correction(id){
+    await page.waitForFunction(id=>{
+      const field=document.getElementById(id);
+      return field===document.activeElement && field?.getAttribute('aria-invalid')==='true';
+    },id);
+  }
+  await page.goto(origin+'/caregiver#application?applicationId=primary&section=Documents');
+  await page.locator('#private-documents').waitFor();
+  await page.locator('#application-next').click();await correction('social_security-choose');
+  const documentError=page.locator('#application-action-error');await documentError.waitFor();
+  assert.match(await documentError.innerText(),/social security/i);
+  assert.match(await page.locator('#social_security-choose').getAttribute('aria-describedby'),/application-action-error/);
+  const upload=page.locator('#direct_deposit-upload-form');
+  assert.equal(await upload.locator('[aria-invalid=true]').count(),0);
+  for(const sel of ['h3','[role=status]']){
+    const rect=await upload.locator(sel).first().boundingBox();
+    assert(rect && rect.width>50 && rect.height<70,'Direct deposit upload '+sel+' has space for readable text');
+  }
+  await page.locator('#social_security-file').setInputFiles({name:'sample-card.pdf',mimeType:'application/pdf',buffer:original});
+  await page.locator('#social_security-upload-form.document-received').waitFor();
+  await page.locator('#application-next').click();await page.locator('#complete-i9').waitFor();
+  await open('i9');
+  assert.equal(await submit('i9').count(),0,'Unaccepted offers cannot submit a signed I-9');
+  await editor.getByRole('button',{name:'Save draft & continue application'}).click();
+  await page.locator('#complete-w4').waitFor();
+  assert.equal(signedForms.get('i9')?.state,'draft');
+  acceptOffer();
+
+  for(const kind of ['w4','i9','new_hire','cch']){
+    await open(kind);
+    if(kind==='w4'){
+      const street=editor.locator('#official-2');
+      await street.fill('100 Test Street 🏠');
+      await editor.getByRole('button',{name:'Save & return to application'}).click();
+      await correction('official-2');
+      assert.equal(await street.inputValue(),'100 Test Street 🏠');
+      assert(await editor.locator('#official-field-error').isVisible());
+      // A stricter server may reject a value which passed the browser's validation.
+      rejectNextAddress();
+      await street.fill('100 Test Street');
+      const rejection=page.waitForResponse(r=>r.url().includes('/application/forms/w4')&&r.status()===400);
+      await editor.getByRole('button',{name:'Save & return to application'}).click();
+      assert.deepEqual((await (await rejection).json()).fieldIds,[(await formSchema('w4')).fields[2].id]);
+      await correction('official-2');assert(await editor.locator('#official-field-error').isVisible());
+      await street.fill('101 Test Street');
+      const missingCity=editor.locator('#official-city-0');
+      await missingCity.fill('');
+      await submit(kind).click();await correction('official-city-0');
+      assert(await editor.locator('#official-field-error').isVisible());
+      await missingCity.fill('Houston');await editor.locator('#official-5').check();
+      for(const i of [9,10,11])await editor.locator('#official-'+i).fill('0');
+      await submit(kind).click();await correction('official-signature-name');
+      await apply('cursive',true);
+      await editor.getByRole('button',{name:'Save & return to application'}).click();
+      await open(kind);
+      // A previously remembered appearance needs fresh consent and a real click for this form.
+      await editor.locator('.signature-reusable [role=status]').filter({hasText:/remembered signature/i}).waitFor();
+      await apply('cursive',true);
+      failNextSubmit();
+    }else if(kind==='i9'){
+      const index=(await formSchema(kind)).fields.findIndex(field=>field.id==='CB_1');
+      await submit(kind).click();await correction('official-'+index);
+      await editor.locator('#official-'+index).check();
+      await apply('drawn');
+    }else await apply('cursive');
+    if(kind!=='cch'){
+      await submit(kind).click();await correction('official-form-read');
+      await editor.locator('#official-form-read').check();
+      await submit(kind).click();await correction('official-electronic-consent');
+      await editor.locator('#official-electronic-consent').check();
+    }
+    await submit(kind).click();
+    if(kind==='w4'){
+      // A failed write must keep the signed form and draft values in view for an explicit retry.
+      await page.waitForFunction(()=>document.getElementById('official-form-feedback')?.classList.contains('error'));
+      assert(await editor.isVisible());assert.equal(await line.evaluate(n=>n.value),signedName);
+      assert.equal(await editor.locator('#official-11').inputValue(),'0');
+      assert.equal(signedForms.get(kind).state,'draft');await submit(kind).click();
+    }
+    await page.locator('#complete-'+kind).waitFor();
+    assert.equal(signedForms.get(kind).state,'submitted');
+    assert.equal(signedForms.get(kind).signature.name,signedName);
+    assert.equal(signedForms.get(kind).signature.appearance.style,kind==='i9'?'drawn':'cursive');
+    await open(kind);assert(await line.isDisabled());assert.equal(await line.evaluate(n=>n.value),signedName);
+    await editor.getByRole('button',{name:'Continue application'}).click();
+  }
+}
 try{
- for(const practice of [false,true]){
-  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:practice,isMobile:practice}), errors=[],calls=[];
+ const cases=['primary','additional','practice'];
+ const selected=process.env.CAREGIVER_BROWSER_CASE;
+ if(selected)assert(cases.includes(selected),'Unknown browser test case');
+ for(const scenario of selected?[selected]:cases){
+  const primary=scenario==='primary',practice=scenario==='practice';
+  const page=await browser.newPage({viewport:primary?{width:1440,height:900}:{width:390,height:844},hasTouch:practice,isMobile:practice}), errors=[],calls=[];
   page.setDefaultTimeout(12000);page.on('pageerror',error=>errors.push(error.message));
   const received=new Set(),documents=new Set(),signedForms=new Map(); let slowSave,releaseSave,failSave=false,finishUpload=null; let draft=null,readRequested=false,openRecord=false;
+  let offerAccepted=!primary, failNextSubmit=false, rejectAddress=false;
+  if(primary){
+    draft={state:'draft',packetVersion:intakePacket.version,revision:1,answers:{jobDescriptionRead:'Yes',
+      firstName:'Avery',lastName:'Example',ssn:'000-00-1234',birthDate:'1990-01-02',street:'100 Test Street',
+      city:'Houston',state:'TX',zip:'77000',phone:'(713) 555-0100',email:'avery@example.invalid'}};
+    documents.add('identity');
+  }
   let session;
   const handler=async route=>{
     const request=route.request(),url=new URL(request.url()),p=url.pathname, reply=(data,status=200)=>route.fulfill({json:data,status});
@@ -87,6 +209,10 @@ try{
       if(api==='/application/new'){openRecord=true;return reply({applicationId:'general-'+'1'.repeat(32)});}
       if(api==='/application/packet')return reply({packet:intakePacket,inventory:packetInventory});
       if(api==='/application'){
+        if(primary){
+          if(request.method()==='POST')draft={...draft,revision:draft.revision+1,answers:request.postDataJSON().answers};
+          return reply({application:draft});
+        }
         if(!readRequested)return reply({error:'recent_sign_in_required'},401);
         return reply({application:{state:'submitted',answers:{firstName:'Sample'},submittedAt:'2026-11-01'}});
       }
@@ -101,12 +227,21 @@ try{
         if(url.searchParams.get('context')==='employer')return reply({employer:employerDetails('00-0000000')});
         const previous=signedForms.get(selectedForm)||null,schema=await formSchema(selectedForm);
         if(request.method()==='POST'){
-          try{signedForms.set(selectedForm,formRecord('fixture','office',schema,previous,request.postDataJSON(),'Sample Revised',true,new Date().toISOString()));}
-          catch(e){return reply({error:e.code},e.status||400);}
+          const input=request.postDataJSON();
+          if(input.submit&&failNextSubmit){failNextSubmit=false;return reply({error:'temporarily_unavailable'},503);}
+          if(rejectAddress && !input.submit && selectedForm==='w4'){
+            rejectAddress=false;return reply({error:'invalid_form_fields',fieldIds:[schema.fields[2].id]},400);
+          }
+          const name=primary?[draft.answers.firstName,draft.answers.lastName].join(' '):'Sample Revised';
+          try{
+            const next=formRecord('fixture','office',schema,previous,input,name,offerAccepted,new Date().toISOString());
+            signedForms.set(selectedForm,primary?readFormRecord(structuredClone(storeFormRecord(next))):next);
+          }
+          catch(e){return reply({error:e.code,...(Array.isArray(e.fieldIds)?{fieldIds:e.fieldIds}:{})},e.status||400);}
         }
         const form=signedForms.get(selectedForm)||null;
         const at=form?.state==='submitted'?new Date(Date.now()+7*day):new Date();
-        return reply({form,employer:{...employerDetails('00-0000000',at),offerAccepted:true}});
+        return reply({form,employer:{...employerDetails('00-0000000',at),offerAccepted}});
       }
       const policy=api.match(/^\/application\/reading-documents\/(\d+)$/);
       if(policy && request.method()==='GET'){const n=Number(policy[1]);received.add(n);return reply(policyDocument(n));}
@@ -117,6 +252,12 @@ try{
   };
   await page.route('**/*',handler);
   try{
+    if(primary){
+      await checkPrimary(page,signedForms,()=>{offerAccepted=true;},()=>{failNextSubmit=true;},()=>{rejectAddress=true;});
+      assert.deepEqual(errors,[]);
+      console.log('Regular primary application passed. Document corrections, pre-offer I-9, consent, remembered signatures, submission retry and signed records verified.');
+      continue;
+    }
     const base=origin+'/caregiver'+(practice?'?preview=john-doe':'');
     await page.goto(base+'#home');
     await page.getByRole('heading',{name:'Caregiver dashboard'}).waitFor();

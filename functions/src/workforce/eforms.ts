@@ -11,9 +11,36 @@ export interface FormField { id: string; type: string; label: string; maxLength:
 export interface FormSchema { kind: FormKind; file: string; edition: string; sourceSha256: string; fields: FormField[]; signatureRect?:FormRect; signatureDateRect?:FormRect; employerFields?:{key:string;label:string;rect:{x:number;y:number;width:number;height:number}}[] }
 export interface FormRecord {
  newHireEmployer?: typeof newHireEmployerContact;
+ employeeConfirmationPage?: true;
  uid: string; kind: FormKind; office: string; revision: number; state: "draft" | "submitted"; fields: Record<string,string|boolean>; updatedAt: string;
  edition: string; sourceSha256: string;
  signature: null | { name: string; uid: string; signedAt: string; electronicConsent: true; formRead: true; appearance?:SignatureAppearance; appearanceSha256?:string; fieldsSha256: string };
+}
+type Signature = NonNullable<FormRecord["signature"]>;
+type StoredFormRecord = Omit<FormRecord,"signature"> & {signature: (Signature & {drawingJson?:string}) | null};
+
+// Firestore Standard cannot store an array of strokes containing arrays of points.
+// Preserve the original coordinates and their digest in both the record and its signed revision.
+export function storeFormRecord(record:FormRecord):StoredFormRecord {
+ const signature=record.signature;
+ if(signature?.appearance?.style!=="drawn")return record;
+ const {appearance,...attestation}=signature;
+ return {...record,signature:{...attestation,drawingJson:JSON.stringify(appearance)}};
+}
+export function readFormRecord(stored:StoredFormRecord):FormRecord {
+ const signature=stored.signature;
+ if(!signature || signature.drawingJson===undefined)return stored;
+ const {drawingJson,...attestation}=signature;
+ try {
+  const appearance=signatureAppearance(JSON.parse(drawingJson));
+  if(appearance.style==="drawn" && signatureDigest(appearance)===attestation.appearanceSha256) {
+   return {...stored,signature:{...attestation,appearance}};
+  }
+ } catch { /* Return the same error for malformed data and a digest mismatch. */ }
+ throw new WorkforceError(409,"stored_signature_unavailable");
+}
+export class FormValidationError extends WorkforceError {
+ constructor(code:string,public readonly fieldIds:string[]) { super(400,code); }
 }
 export async function formSchema(kind: FormKind): Promise<FormSchema> {
  const schemas = JSON.parse(await readFile(new URL("../../assets/workforce-forms/schema.json",import.meta.url),"utf8")); return schemas[kind];
@@ -41,7 +68,7 @@ export function formRecord(uid: string, office: string, schema: FormSchema, prev
  for(const [key,raw] of Object.entries(body.fields)) {
   const field=schema.fields.find(f=>f.id===key);
   const value=field?.sensitive && typeof raw==="string"?raw.replace(/[ -]/g,""):raw;
-  if(!field||(field.type==="checkbox"?typeof value!=="boolean":typeof value!=="string"||value.length>field.maxLength||/[^\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d]/.test(value)||field.type==="select"&&value!==""&&!field.options?.includes(value))) throw new WorkforceError(400,"invalid_form_fields");
+  if(!field||(field.type==="checkbox"?typeof value!=="boolean":typeof value!=="string"||value.length>field.maxLength||/[^\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d]/.test(value)||field.type==="select"&&value!==""&&!field.options?.includes(value))) throw new FormValidationError("invalid_form_fields",field?[key]:[]);
   fields[key]=typeof value==="string"?value.trim():value;
  }
  if(schema.kind==="cch"&&!fields["Applicant Name Print"]&&fullName.trim())fields["Applicant Name Print"]=fullName.trim();
@@ -50,26 +77,42 @@ export function formRecord(uid: string, office: string, schema: FormSchema, prev
  if(body.submit===true){
   if(schema.kind==="i9"&&!offerAccepted) throw new WorkforceError(409,"i9_offer_required");
   const signature=body.signature;
-  if(!fullName.trim()||typeof signature?.name!=="string"||signature.name.length>250||normalizedName(signature.name)!==normalizedName(fullName)||signature.electronicConsent!==true||signature.formRead!==true) throw new WorkforceError(400,"signature_required");
+  if(!fullName.trim()) throw new FormValidationError("application_name_required",["official-signature-name"]);
+  if(typeof signature?.name!=="string" || signature.name.length>250 || normalizedName(signature.name)!==normalizedName(fullName))
+   throw new FormValidationError("signature_required",["official-signature-name"]);
+  if(signature.formRead!==true) throw new FormValidationError("signature_required",["official-form-read"]);
+  if(signature.electronicConsent!==true) throw new FormValidationError("signature_required",["official-electronic-consent"]);
   const required=schema.kind==="i9"?["Last Name (Family Name)","First Name Given Name","Address Street Number and Name","City or Town","State","ZIP Code","Date of Birth mmddyyyy"]:(schema.kind==="new_hire"||schema.kind==="cch")?schema.fields.filter(f=>f.required).map(f=>f.id):schema.fields.slice(0,5).map(f=>f.id);
-  if(required.some(id=>!String(fields[id]??"").trim()))throw new WorkforceError(400,"form_incomplete");
-  if(schema.kind==="cch"&&normalizedName(String(fields["Applicant Name Print"]??""))!==normalizedName(fullName))throw new WorkforceError(400,"signature_required");
+  const missing=required.filter(id=>!String(fields[id]??"").trim());
+  if(missing.length)throw new FormValidationError("form_incomplete",missing);
+  if(schema.kind==="cch"&&normalizedName(String(fields["Applicant Name Print"]??""))!==normalizedName(fullName))throw new FormValidationError("signature_required",["Applicant Name Print"]);
   const choices=schema.kind==="i9"?["CB_1","CB_2","CB_3","CB_4"]:schema.kind==="w4"?schema.fields.slice(5,8).map(f=>f.id):[];
-  if(choices.length && !(schema.kind==="w4"&&fields[schema.fields[15]!.id]===true) && choices.filter(id=>fields[id]===true).length!==1)throw new WorkforceError(400,"form_incomplete");
-  if(schema.kind==="w4"&&fields[schema.fields[15]!.id]!==true&&schema.fields.slice(9,12).some(f=>typeof fields[f.id]!=="string"||!/^\d{1,9}(?:\.\d{1,2})?$/.test(String(fields[f.id]))))throw new WorkforceError(400,"form_incomplete");
-  const ssn=schema.kind==="i9"?"US Social Security Number":schema.kind==="new_hire"?"employeeSSN":schema.kind==="w4"?schema.fields[4]!.id:null;
-  if(ssn&&fields[ssn]&&!/^\d{3}-?\d{2}-?\d{4}$/.test(String(fields[ssn])))throw new WorkforceError(400,"form_incomplete");
-  if(schema.kind==="i9"){
-   if(fields.CB_3===true&&!fields["3 A lawful permanent resident Enter USCIS or ANumber"])throw new WorkforceError(400,"form_incomplete");
-   if(fields.CB_4===true&&(!fields["Exp Date mmddyyyy"]||["USCIS ANumber","Form I94 Admission Number","Foreign Passport Number and Country of IssuanceRow1"].filter(k=>fields[k]).length!==1))throw new WorkforceError(400,"form_incomplete");
+  if(choices.length && !(schema.kind==="w4"&&fields[schema.fields[15]!.id]===true) && choices.filter(id=>fields[id]===true).length!==1)throw new FormValidationError("form_incomplete",choices);
+  if(schema.kind==="w4"&&fields[schema.fields[15]!.id]!==true){
+   const invalid=schema.fields.slice(9,12).filter(f=>typeof fields[f.id]!=="string"||!/^\d{1,9}(?:\.\d{1,2})?$/.test(String(fields[f.id])));
+   if(invalid.length)throw new FormValidationError("form_incomplete",invalid.map(f=>f.id));
   }
-  const appearance=signatureAppearance(signature.appearance);
+  const ssn=schema.kind==="i9"?"US Social Security Number":schema.kind==="new_hire"?"employeeSSN":schema.kind==="w4"?schema.fields[4]!.id:null;
+  if(ssn&&fields[ssn]&&!/^\d{3}-?\d{2}-?\d{4}$/.test(String(fields[ssn])))throw new FormValidationError("form_incomplete",[ssn]);
+  if(schema.kind==="i9"){
+   if(fields.CB_3===true&&!fields["3 A lawful permanent resident Enter USCIS or ANumber"])throw new FormValidationError("form_incomplete",["3 A lawful permanent resident Enter USCIS or ANumber"]);
+   if(fields.CB_4===true){
+    if(!fields["Exp Date mmddyyyy"])throw new FormValidationError("form_incomplete",["Exp Date mmddyyyy"]);
+    const identifiers=["USCIS ANumber","Form I94 Admission Number","Foreign Passport Number and Country of IssuanceRow1"];
+    if(identifiers.filter(k=>fields[k]).length!==1)throw new FormValidationError("form_incomplete",identifiers);
+   }
+  }
+  let appearance:SignatureAppearance;
+  try { appearance=signatureAppearance(signature.appearance); }
+  catch { throw new FormValidationError("invalid_signature",["official-signature-name"]); }
+  if(schema.kind==="new_hire")next.employeeConfirmationPage=true;
   next.state="submitted";next.signature={name:signature.name.trim(),uid,signedAt:now,electronicConsent:true,formRead:true,appearance,appearanceSha256:signatureDigest(appearance),fieldsSha256:createHash("sha256").update(JSON.stringify(Object.fromEntries(Object.entries(fields).sort(([a],[b])=>a.localeCompare(b))))).digest("hex")};
  }
  return next;
 }
 export interface EmployerContext { name?:string; address?:string; companyAddress?:string; ein?:string; firstDay?:string; street?:string; city?:string; state?:string; zip?:string; phone?:string; fax?:string; signingDate?:string;offerAccepted?:boolean }
-export async function renderOfficialForm(record:FormRecord,employer:EmployerContext={}):Promise<Buffer>{
+export async function renderOfficialForm(stored:StoredFormRecord,employer:EmployerContext={}):Promise<Buffer>{
+ const record=readFormRecord(stored);
  const schema=await formSchema(record.kind),doc=await PDFDocument.load(await officialFormBytes(schema)),form=doc.getForm();
  if(record.sourceSha256!==schema.sourceSha256)throw new WorkforceError(409,"form_version_review_required");
  if(record.kind==="i9") {form.getTextField("Employers Business or Org Name").setText(EMPLOYER_NAME);form.getTextField("Employers Business or Org Address").setText(EMPLOYER_ADDRESS);}
@@ -100,7 +143,23 @@ export async function renderOfficialForm(record:FormRecord,employer:EmployerCont
   if(record.kind==="i9"){await styleSignature(doc,form.getTextField("Signature of Employee"),record.signature.name,record.signature.appearance);form.getTextField("Today's Date mmddyyy").setText(date);}
   else if(record.kind==="w4"){const font=await doc.embedFont(StandardFonts.Helvetica);const signatureField=form.createTextField("Employee electronic signature");signatureField.addToPage(doc.getPages()[0]!,{x:101,y:89,width:350,height:24,borderWidth:0,font});await styleSignature(doc,signatureField,record.signature.name,record.signature.appearance);doc.getPages()[0]!.drawText(date,{x:466,y:94,size:10,font});}
   else if(record.kind==="cch"){await styleSignature(doc,form.getTextField("Applicant Signature"),record.signature.name,record.signature.appearance);form.getTextField("Date").setText(date);}
-  else {const font=await doc.embedFont(StandardFonts.Helvetica);doc.getPages()[0]!.drawText(`Prepared for HR review ${date} - not filed with Texas`,{x:36,y:10,size:8,font});}
+  else {
+   const font=await doc.embedFont(StandardFonts.Helvetica);
+   const reviewer=record.employeeConfirmationPage ? "office" : "HR";
+   doc.getPages()[0]!.drawText(`Prepared for ${reviewer} review ${date} - not filed with Texas`,{x:36,y:10,size:8,font});
+   if(record.employeeConfirmationPage){
+    const receipt=doc.addPage([612,792]);
+    receipt.drawText("Employee confirmation",{x:48,y:712,size:22,font});
+    receipt.drawText("Texas Employer New Hire Reporting Form",{x:48,y:680,size:14,font});
+    receipt.drawText(EMPLOYER_NAME,{x:48,y:651,size:12,font});
+    receipt.drawText("The employee reviewed the report and confirmed the information electronically.",{x:48,y:607,size:11,font});
+    receipt.drawText("Employee signature",{x:48,y:546,size:11,font});
+    const mark=form.createTextField("Employee electronic confirmation");
+    mark.addToPage(receipt,{x:48,y:488,width:360,height:48,borderWidth:0,font});
+    await styleSignature(doc,mark,record.signature.name,record.signature.appearance);
+    receipt.drawText(`Signed on ${date} (Central time)`,{x:48,y:455,size:12,font});
+   }
+  }
  }
  else { const font=await doc.embedFont(StandardFonts.Helvetica);doc.getPages()[0]!.drawText("DRAFT - NOT SIGNED",{x:36,y:10,size:8,font}); }
  const locked=record.kind==="i9"?["Employers Business or Org Name","Employers Business or Org Address"]:record.kind==="w4"?["topmostSubform[0].Page1[0].f1_12[0]","topmostSubform[0].Page1[0].f1_13[0]","topmostSubform[0].Page1[0].f1_14[0]"]:(schema.employerFields||[]).map(field=>"employer_"+field.key);

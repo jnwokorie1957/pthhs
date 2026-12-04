@@ -10,8 +10,34 @@
     return ids.every(id=>fields[id]) ? ids.map(id=>fields[id]).join(' ').trim() : '';
   }
   const scrollTop=()=>{panel.scrollIntoView?.({block:'start',behavior:'instant'});panel.querySelector('button')?.focus({preventScroll:true});};
-  async function action(task){if(busy)return;busy=true;const sequence=generation;panel.setAttribute('aria-busy','true');status('Working…');try{await task();}catch(error){if(sequence===generation)status(error.message,true);}finally{if(sequence===generation&&document.getElementById('portal-form-status').textContent==='Working…')status('Ready. Your saved entries are up to date.');busy=false;panel.removeAttribute('aria-busy');}}
-  function returnToApplication(){if(!schema||!pdf)return;const label={i9:'I-9',w4:'W-4',new_hire:'Texas New Hire information',cch:'DPS CCH acknowledgment'}[kind],signed=record?.state==='submitted';clear();window.WorkforceReview?.formReturned(label,signed);}
+  async function action(task,trigger=document.activeElement){
+    if(busy)return;
+    busy=true;const sequence=generation;panel.setAttribute('aria-busy','true');
+    panel.querySelector('#official-action-error')?.remove();status('Working…');
+    try{await task();}
+    catch(error){
+      if(sequence===generation){
+        const issue=error.issue||serverIssue(error);
+        if(issue)await showIssue(issue);
+        else{
+          const message = errorMessage(error);status(message,true);
+          const notice=text('p',message);notice.id='official-action-error';notice.className='official-field-error';
+          notice.setAttribute('role','alert');notice.tabIndex=-1;
+          if(trigger?.isConnected && panel.contains(trigger))trigger.after(notice);else panel.prepend(notice);
+          notice.focus({preventScroll:true});notice.scrollIntoView({block:'nearest'});
+        }
+      }
+    }finally{if(sequence===generation&&document.getElementById('portal-form-status').textContent==='Working…')status('Ready. Your saved entries are up to date.');busy=false;panel.removeAttribute('aria-busy');}
+  }
+  function returnToApplication(){
+    const label={i9:'I-9',w4:'W-4',new_hire:'Texas New Hire information',cch:'DPS CCH acknowledgment'}[kind];
+    const signed=record?.state==='submitted',loaded=!!schema&&!!pdf,waiting=offerPending();
+    clear();window.WorkforceReview?.formReturned(label,signed);
+    if(!signed){
+      const message=!loaded?'Choose a form to try again.':waiting?'I-9 draft saved. You can sign after the office records your accepted offer.':label+' draft saved. Reopen it and use the signing action to submit it to the office.';
+      document.getElementById('application-message').textContent=message;status(message);
+    }
+  }
 
   let generation = 0, pdf = null, loadingTask = null, schema, kind, record = null, fields = {}, pageNumber = 1, dirty = false, ready = Promise.resolve();
   const panel = document.getElementById('portal-form-editor');
@@ -60,10 +86,10 @@
     if (!line || line.tagName !== 'BUTTON') return;
     const signature = record?.signature || appliedSignature;
     line.value = signature?.name || '';
-    line.disabled = record?.state === 'submitted';
-    line.setAttribute('aria-label',signature ? 'Signature of '+signature.name : 'Add your signature');
+    line.disabled = record?.state === 'submitted' || offerPending();
+    line.setAttribute('aria-label',offerPending() ? 'I-9 signing opens after the office records your accepted offer' : signature ? 'Signature of '+signature.name : 'Add your signature');
     if (signature) window.WorkforceSignature.paint(line,signature.name,signature.appearance || {style:'cursive'});
-    else line.textContent = 'Add signature';
+    else line.textContent = offerPending() ? 'Awaiting accepted offer' : 'Add signature';
   }
   function bindSignatureLine() {
     let field = document.getElementById('official-signature-name');
@@ -79,32 +105,103 @@
     }
     paintSignatureLine(); updateSigningDate();
   }
+  const offerPending = () => kind==='i9' && record?.state!=='submitted' && employer.offerAccepted!==true;
   const status = (value,error=false) => {document.getElementById('portal-form-status').textContent=value;const local=document.getElementById('official-form-feedback');if(local){local.textContent=value;local.classList.toggle('error',error);}};
+  function errorMessage(error){
+    const messages={
+      application_not_found:'Save your first and last names in Contact information, then reopen this form.',
+      signature_required:'Check the name in Contact information, then review the form and apply your matching signature.',
+      invalid_signature:'Open the signature field and type your full name or draw a clear signature, then select Use this signature.',
+      form_revision_conflict:'A newer draft exists. Keep this tab open to copy any changes, then reopen the form to load the latest version.',
+      form_version_review_required:'The office has a newer edition of this form. Contact the office about updating your draft.',
+      form_already_submitted:'The office already has a signed copy. Reopen it from Documents & forms to view it.',
+      i9_offer_required:'The office must record your accepted job offer before you can sign the I-9. You can still save a draft.',
+    };
+    if(error instanceof TypeError && /fetch|network|load failed/i.test(error.message))return 'The form could not reach the office. Keep it open, check your connection and try saving again.';
+    return messages[error.code]||error.message||'Saving failed. Keep this form open and try again.';
+  }
   let autosaveTimer;
   function pending(){return !!schema && !!pdf && record?.state!=='submitted' && dirty;}
   function scheduleAutosave(){
     const sequence=generation;
     clearTimeout(autosaveTimer);
-    autosaveTimer=setTimeout(()=>save().catch(error=>{if(sequence===generation)status('Changes could not be saved. '+error.message,true);}),900);
+    autosaveTimer=setTimeout(()=>save().catch(error=>{if(sequence===generation)status('Draft not saved. '+errorMessage(error),true);}),900);
   }
   async function saveNavigation(){
     const sequence=generation;
     do {clearTimeout(autosaveTimer);await save();} while(sequence===generation && pending());
   }
   let attemptedPage = null, signingAttempt = false;
+  let activeIssue=null;
+  function clearIssue(){
+    activeIssue=null;panel.querySelector('#official-field-error')?.remove();
+    for(const control of panel.querySelectorAll('[aria-describedby~="official-field-error"]')){
+      const tokens=control.getAttribute('aria-describedby').split(/\s+/).filter(id=>id!=='official-field-error');
+      if(tokens.length)control.setAttribute('aria-describedby',tokens.join(' '));else control.removeAttribute('aria-describedby');
+      control.classList.remove('required-missing');control.removeAttribute('aria-invalid');
+    }
+  }
+  function serverIssue(error){
+    if(!schema)return;
+    const id=error.fieldIds?.[0] || (error.code==='signature_required'||error.code==='invalid_signature'?'official-signature-name':null);
+    if(!id)return;
+    const index=schema.fields.findIndex(f=>f.id===id),field=schema.fields[index];
+    if(field){
+      const local=refreshCompleteness().find(issue=>issue.controlId==='official-'+index || issue.controlIds?.includes('official-'+index) || (kind==='w4'&&index===3&&issue.controlId.startsWith('official-city-')));
+      if(local)return local;
+      return {label:'Check '+field.label+' and try again.',controlId:kind==='w4'&&index===3?'official-city-0':'official-'+index,page:field.page};
+    }
+    const labels={'official-signature-name':'Apply the signature matching your name in Contact information.','official-form-read':'Check the box to confirm your review of the form.','official-electronic-consent':'Confirm electronic consent before submitting.'};
+    if(labels[id])return {label:labels[id],controlId:id,page:pageNumber};
+  }
+  async function showIssue(issue){
+    clearIssue();
+    if(issue.page && pageNumber!==issue.page){pageNumber=issue.page;await renderPage();}
+    let control=document.getElementById(issue.controlId);
+    if(control?.closest('.pdf-stage:not(.guided-entry)'))panel.querySelector('#official-guide-toggle')?.click();
+    if(control?.disabled){control=panel.querySelector('.form-return-bar button');}
+    if(!control){status(issue.label,true);return;}
+    const note=text('p',issue.label);note.id='official-field-error';note.className='official-field-error';note.setAttribute('role','alert');
+    const group=control.closest('.pdf-status-group')||control.closest('.pdf-field,.application-check,.official-signing-detail');
+    (group||control).after(note);
+    for(const id of issue.controlIds||[control.id]){
+      const target=document.getElementById(id);if(!target)continue;
+      target.classList.add('required-missing');target.setAttribute('aria-invalid','true');
+      const described=new Set((target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));described.add(note.id);
+      target.setAttribute('aria-describedby',[...described].join(' '));
+    }
+    activeIssue=issue;status(issue.label,true);
+    control.focus({preventScroll:true});control.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  function invalidDraftField(){
+    for(const [index,field] of schema.fields.entries()){
+      const value=fields[field.id];
+      if(typeof value!=='string')continue;
+      const checked=field.sensitive?value.replace(/[ -]/g,''):value;
+      let format='';
+      if(checked.length>field.maxLength)format='Use up to '+field.maxLength+' characters.';
+      else if(/[^\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d]/.test(checked))format='Remove unsupported characters or line breaks.';
+      else if(field.type==='select'&&value&&!field.options?.includes(value))format='Choose an option from the list.';
+      if(format)return {label:field.label+'. '+format,controlId:kind==='w4'&&index===3?'official-city-0':'official-'+index,page:field.page};
+    }
+  }
   function refreshCompleteness() {
-    const target=document.getElementById('official-form-completion');if(!target||!schema||!window.WorkforceReview)return [];
+    const target=document.getElementById('official-form-completion');if(!target||!schema)return [];
     const issues=[],exempt=kind==='w4'&&fields[schema.fields[15].id]===true;
-    const add=(label,controlId,page=1)=>issues.push({label,controlId,activate:async()=>{try{if(page!==pageNumber){await saveNavigation();pageNumber=page;await renderPage();}const input=document.getElementById(controlId);input?.scrollIntoView({block:'center',behavior:'smooth'});input?.focus({preventScroll:true});}catch(e){status(e.message);}}});
+    const add=(label,controlId,page=1)=>issues.push({label,controlId,page});
     if(record?.state!=='submitted'){
       for(const [i,field]of schema.fields.entries()){
         if(!field.required||field.type==='checkbox'||(exempt&&kind==='w4'&&i>=5&&i<=14))continue;
-        if(kind==='w4'&&i===3){const match=String(fields[field.id]||'').match(/^(.*),\s*([A-Z]{2})\s*,?\s*(\d{5}(?:-\d{4})?)$/);for(const [j,label]of ['City or town','State','ZIP code'].entries())if(!match?.[j+1]?.trim())add(label,'official-city-'+j);}
-        else if(!String(fields[field.id]??'').trim())add(field.label,'official-'+i,field.page);
+        if(kind==='w4'&&i===3){
+          const [city,state,zip]=window.WorkforceFormFields.cityParts(fields[field.id]);
+          if(!city.trim())add('Enter your city or town.','official-city-0');
+          if(!/^[A-Z]{2}$/.test(state))add('Enter the two-letter state abbreviation.','official-city-1');
+          if(!/^\d{5}(?:-\d{4})?$/.test(zip))add('Enter a five-digit ZIP code or ZIP+4.','official-city-2');
+        }
+        else if(!String(fields[field.id]??'').trim())add(kind==='cch'?'Add your first and last names in Contact information, then reopen this form.':'Complete '+field.label+'.','official-'+i,field.page);
       }
       const group=kind==='i9'?schema.fields.filter(f=>/^CB_[1-4]$/.test(f.id)):kind==='w4'&&!exempt?schema.fields.slice(5,8):[];
-      if(group.length&&!group.some(f=>fields[f.id]===true)){add(kind==='i9'?'Citizenship or immigration status — choose one':'Filing status — choose one','official-'+schema.fields.indexOf(group[0]));issues[issues.length-1].controlIds=group.map(f=>'official-'+schema.fields.indexOf(f));}
-      for(const [id,label]of [['official-signature-name',kind==='new_hire'?'Your confirmation name':kind==='cch'?'Applicant signature':'Employee signature'],['official-form-read','Review the complete form before submitting'],['official-electronic-consent','Confirm electronic signing before submitting']]){const control=document.getElementById(id);if(control&&(control.type==='checkbox'?!control.checked:!control.value.trim()))add(label,id,pageNumber);}
+      if(group.length&&group.filter(f=>fields[f.id]===true).length!==1){add(kind==='i9'?'Choose one citizenship or immigration status.':'Choose one filing status.','official-'+schema.fields.indexOf(group[0]));issues[issues.length-1].controlIds=group.map(f=>'official-'+schema.fields.indexOf(f));}
     }
     const requireField=(id,label)=>{if(!String(fields[id]||'').trim())add(label,'official-'+schema.fields.findIndex(f=>f.id===id),1);};
     if(kind==='i9'&&record?.state!=='submitted'){
@@ -115,17 +212,22 @@
       const ssnId=kind==='i9'?'US Social Security Number':kind==='new_hire'?'employeeSSN':kind==='w4'?schema.fields[4].id:null;
       if(ssnId&&fields[ssnId]&&!/^\d{3}-?\d{2}-?\d{4}$/.test(String(fields[ssnId])))add('Social Security number — enter all nine digits','official-'+schema.fields.findIndex(f=>f.id===ssnId),1);
       if(kind==='w4'&&!exempt)for(const field of schema.fields.slice(9,12))if(String(fields[field.id]??'').trim()&&!/^\d{1,9}(?:\.\d{1,2})?$/.test(String(fields[field.id])))add(field.label+' — enter an amount such as 0 or 100.00','official-'+schema.fields.indexOf(field),1);
+      if(!offerPending()&&!appliedSignature)add('Choose Add signature, then Use this signature.','official-signature-name',pageNumber);
+      if(!offerPending()&&kind!=='cch'&&!confirmations.read)add('Check the box to confirm that you reviewed the form.','official-form-read',pageNumber);
+      if(!offerPending()&&kind!=='cch'&&!confirmations.consent)add('Check the box to consent to electronic signing.','official-electronic-consent',pageNumber);
     }
-    window.WorkforceReview.paintMissing(target,signingAttempt || attemptedPage===pageNumber ? issues : [],'Complete these items before signing');
+    if(activeIssue && !issues.some(i=>i.controlId===activeIssue.controlId) && invalidDraftField()?.controlId!==activeIssue.controlId)clearIssue();
+    window.WorkforceReview?.paintMissing(target,signingAttempt || attemptedPage===pageNumber ? issues : [],'Complete these items before signing');
     return issues;
   }
   for(const event of ['input','change'])panel.addEventListener(event,refreshCompleteness);
-  function clear(){clearTimeout(autosaveTimer);clearInterval(dateTimer);appliedSignature=null;draftSignerName=undefined;serverDate='';openedOn='';clockOffset=0;attemptedPage=null;signingAttempt=false;window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
+  function clear(){clearIssue();clearTimeout(autosaveTimer);clearInterval(dateTimer);appliedSignature=null;draftSignerName=undefined;serverDate='';openedOn='';clockOffset=0;attemptedPage=null;signingAttempt=false;window.WorkforceNavigation?.formClosed();generation++;renderNumber++;renderTask?.cancel();renderTask=null;loadingTask?.destroy().catch(()=>{});loadingTask=null;pdf=null;schema=null;employer={};applicationData={};fields={};record=null;dirty=false;signatureUi=null;appearance={style:'cursive'};confirmations={read:false,consent:false};version=0;panel.replaceChildren();}
   function save(submit=false){
     const sequence=generation;
     saveQueue=saveQueue.catch(()=>undefined).then(async()=>{
       if(sequence!==generation||!schema||!pdf||record?.state==='submitted'||(!dirty&&!submit))return;
       const currentVersion=version,snapshot={...fields};
+      const issue=invalidDraftField();if(issue)throw Object.assign(Error(issue.label),{issue});
       if(submit&&kind==='i9'&&employer.offerAccepted!==true)throw Error('I-9 signing opens after the office records your accepted job offer. Save this draft and continue your application.');
       const result=await workforceApi('/application/forms/'+kind,{revision:record?.revision||0,fields:snapshot,submit,...(submit?{signature:{name:appliedSignature?.name,electronicConsent:kind==='cch'||confirmations.consent,formRead:kind==='cch'||confirmations.read,appearance:signatureUi.get()}}:{})});
       if(sequence!==generation)return;record=result.form;dirty=version!==currentVersion;
@@ -134,9 +236,15 @@
     });return saveQueue;
   }
   async function renderPage() {
-    const sequence = generation,renderId=++renderNumber;if(signatureUi){appearance=signatureUi.snapshot();draftSignerName=signatureUi.getName();}signatureUi=null;renderTask?.cancel();panel.replaceChildren();
+    const sequence = generation,renderId=++renderNumber;clearIssue();if(signatureUi){appearance=signatureUi.snapshot();draftSignerName=signatureUi.getName();}signatureUi=null;renderTask?.cancel();panel.replaceChildren();
     const feedback=document.createElement('p');feedback.id='official-form-feedback';feedback.className='form-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');panel.append(feedback);
-    const bar=text('div','');bar.className='form-return-bar';bar.append(text('strong','My application / '+({i9:'I-9',w4:'W-4',new_hire:'Texas new-hire information',cch:'DPS CCH acknowledgment'}[kind])));const exit=text('button','Save & return to application');exit.type='button';exit.onclick=()=>action(async()=>{await saveNavigation();returnToApplication();});bar.append(exit);panel.append(bar);
+    const bar=text('div','');bar.className='form-return-bar';bar.append(text('strong','My application / '+({i9:'I-9',w4:'W-4',new_hire:'Texas new-hire information',cch:'DPS CCH acknowledgment'}[kind])));const exit=text('button',record?.state==='submitted'?'Return to application':'Save & return to application');exit.type='button';exit.onclick=()=>action(async()=>{await saveNavigation();returnToApplication();});bar.append(exit);
+    if(record?.state!=='submitted'&&!offerPending()){
+      const review=text('button','Review & sign');review.type='button';review.id='official-review-sign';review.disabled=true;review.className='btn-primary';
+      review.onclick=()=>{const field=panel.querySelector('.signature-field');field?.focus({preventScroll:true});field?.scrollIntoView({block:'center'});};bar.append(review);
+    }
+    panel.append(bar);
+    if(offerPending()){const notice=text('p','The office must record your accepted job offer before you can sign the I-9. You can fill out this draft and continue your application now.');notice.className='notice';panel.append(notice);}
 
     const completion=document.createElement('section');completion.id='official-form-completion';completion.hidden=true;completion.setAttribute('aria-label','Missing required form fields');panel.append(completion);
     const page = await pdf.getPage(pageNumber); if (sequence !== generation||renderId!==renderNumber) return;
@@ -147,13 +255,13 @@
       button.onclick=()=>action(async()=>{if (direction > 0 && !window.WorkforceReview?.freeNavigation()) {
         attemptedPage=pageNumber;
         const issue=refreshCompleteness().find(item => document.getElementById(item.controlId) && !['official-signature-name','official-form-read','official-electronic-consent'].includes(item.controlId));
-        if(issue){await issue.activate();status('Complete '+issue.label+' before continuing.',true);return;}
+        if(issue){await showIssue(issue);return;}
       }
       attemptedPage=null;signingAttempt=false;await saveNavigation();pageNumber+=direction;await renderPage();scrollTop();}); nav.append(button);
     }
     if(pageCount>1){nav.append(text('span', 'Page ' + pageNumber + ' of ' + pageCount)); panel.append(nav);}
     const viewport = page.getViewport({scale: 1.5}), canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height; canvas.className = 'official-form-canvas';
-    canvas.setAttribute('aria-label', 'Official ' + kind.toUpperCase() + ' page ' + pageNumber); canvas.setAttribute('role', 'img'); const scroll=document.createElement('div');scroll.className='pdf-scroll';const stage=document.createElement('div');stage.className='pdf-stage';stage.append(canvas);scroll.append(stage);const guide=text('button','');guide.type='button';
+    canvas.setAttribute('aria-label', 'Official ' + kind.toUpperCase() + ' page ' + pageNumber); canvas.setAttribute('role', 'img'); const scroll=document.createElement('div');scroll.className='pdf-scroll';const stage=document.createElement('div');stage.className='pdf-stage';stage.append(canvas);scroll.append(stage);const guide=text('button','');guide.type='button';guide.id='official-guide-toggle';
     if(schema.fields.some(field=>field.page===pageNumber)){
       const updateGuide=()=>{stage.classList.toggle('guided-entry',guidedEntry);guide.textContent=guidedEntry?'Show official page':'Use larger fields';guide.setAttribute('aria-pressed',String(guidedEntry));};
       guide.onclick=()=>{guidedEntry=!guidedEntry;updateGuide();};updateGuide();panel.append(guide);
@@ -165,7 +273,11 @@
     transcript.append(text('p',content.items.map(item=>item.str||'').join(' '))); panel.append(transcript);
     updateSigningDate();
     window.WorkforceFormFields.render({target:stage,schema,kind,pageNumber,fields,employer,fullName:record?.signature?.name||fullName(),readOnly:record?.state==='submitted',legacyTexas:kind==='new_hire'&&record?.state==='submitted'&&!record.newHireEmployer&&!window.CaregiverPractice?.active,onChange:(id,value)=>{
-      fields[id]=value;dirty=true;version++;if(appliedSignature)signatureUi?.invalidate();confirmations={read:false,consent:false};scheduleAutosave();status('Saving changes…');
+      if(fields[id]===value)return;
+      const hadSignature=!!appliedSignature;
+      fields[id]=value;dirty=true;version++;if(hadSignature)signatureUi?.invalidate();confirmations={read:false,consent:false};scheduleAutosave();
+      if(hadSignature){const note=panel.querySelector('.signature-reusable [role=status]');if(note)note.textContent='Your answers changed. Review the form and apply your signature again.';}
+      status('Saving changes…');
       for(const key of ['official-form-read','official-electronic-consent']){const check=document.getElementById(key);if(check)check.checked=false;}
       const group=kind==='i9'?schema.fields.filter(f=>/^CB_[1-4]$/.test(f.id)):kind==='w4'?schema.fields.slice(5,8):[];
       if(value===true&&group.some(f=>f.id===id))for(const other of group.filter(f=>f.id!==id)){fields[other.id]=false;const control=document.getElementById('official-'+schema.fields.indexOf(other));if(control)control.checked=false;}
@@ -177,16 +289,17 @@
     const download=text('button','Download my saved form');download.type='button';download.disabled=!record;download.onclick=async()=>{try {await save();const blob=await workforceApi('/application/forms/'+kind+'/pdf',undefined,true),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='private-'+kind+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){status(e.message);}};actions.append(download);panel.append(actions);
     if(record?.state!=='submitted'){
       if(kind==='cch') panel.append(text('p','By selecting Acknowledge, sign & submit, you acknowledge Section 1 and sign this form electronically.'));
-      else panel.append(text('h3',kind==='new_hire'?'Review & confirm employee information':'Review, sign & submit this form'),text('p',kind==='i9'?'Complete all employee Section 1 fields and review the official attestation. Sign only after accepting a job offer. The employer and preparer/translator sign their own sections.':kind==='new_hire'?'Review the employee information on this report before confirming.':'Review all five pages, your withholding selections and the Step 5 declaration before signing. Your signature is the final entry. Employer fields are completed by the office.'));
-      if(kind!=='cch')for(const [id,label]of [['official-form-read','I have reviewed the complete official form and its declaration.'],['official-electronic-consent','I choose to sign this form electronically and submit it to Primetime.']]){const row=document.createElement('label');row.className='application-check';const input=document.createElement('input');input.type='checkbox';input.id=id;input.checked=id==='official-form-read'?confirmations.read:confirmations.consent;input.onchange=()=>{confirmations[id==='official-form-read'?'read':'consent']=input.checked;};row.append(input,text('span',label));panel.append(row);}
+      else panel.append(text('h3',kind==='new_hire'?'Sign the Texas new hire confirmation':'Review, sign & submit this form'),text('p',kind==='i9'?'Complete all employee Section 1 fields and review the official attestation. Sign only after accepting a job offer. The employer and preparer/translator sign their own sections.':kind==='new_hire'?'Review your employee information and apply your signature to the portal confirmation.':'Review all five pages, your withholding selections and the Step 5 declaration before signing. Your signature is the final entry. Employer fields are completed by the office.'));
+      if(kind!=='cch'&&!offerPending())for(const [id,label]of [['official-form-read','I have reviewed the complete official form and its declaration.'],['official-electronic-consent','I choose to sign this form electronically and submit it to Primetime.']]){const row=document.createElement('label');row.className='application-check';const input=document.createElement('input');input.type='checkbox';input.id=id;input.checked=id==='official-form-read'?confirmations.read:confirmations.consent;input.onchange=()=>{confirmations[id==='official-form-read'?'read':'consent']=input.checked;};row.append(input,text('span',label));panel.append(row);}
       bindSignatureLine();
-      signatureUi = window.WorkforceSignature.mount(panel,{
+      if(!offerPending())signatureUi = window.WorkforceSignature.mount(panel,{
         name:fullName(), signerName:fullName, initialName:draftSignerName, appearance, appliedSignature, editableName:true, dialog:true,
         onChange:()=>{appliedSignature=null;paintSignatureLine();},
         onApply:(value,name)=>{appliedSignature={name,appearance:value};paintSignatureLine();updateSigningDate();refreshCompleteness();}
       });
-      if(kind==='i9'&&employer.offerAccepted!==true){const notice=text('p','I-9 signing opens after the office records your accepted job offer. You can save this draft and finish your application now. Employer and translator sections are completed separately.');notice.className='notice';panel.append(notice);const later=text('button','Save draft & continue application');later.type='button';later.onclick=()=>action(async()=>{await saveNavigation();returnToApplication();});panel.append(later);}
-      else {const submit=text('button',kind==='cch'?'Acknowledge, sign & submit':kind==='new_hire'?'Confirm & send employee information':'Sign & submit '+(kind==='i9'?'I-9 employee section':'W-4'));submit.type='button';submit.className='btn-primary';submit.onclick=()=>action(async()=>{signingAttempt=true;const missing=refreshCompleteness();if(missing.length){await missing[0].activate();status('Complete '+missing[0].label+' before submitting.',true);return;}submit.disabled=true;try{await save(true);returnToApplication();}catch(e){status(e.message,true);}finally{submit.disabled=false;}});panel.append(submit);}
+      const review=document.getElementById('official-review-sign');if(review)review.disabled=!signatureUi;
+      if(offerPending()){const later=text('button','Save draft & continue application');later.type='button';later.onclick=()=>action(async()=>{await saveNavigation();returnToApplication();});panel.append(later);}
+      else {const submit=text('button',kind==='cch'?'Acknowledge, sign & submit':kind==='new_hire'?'Confirm & send employee information':'Sign & submit '+(kind==='i9'?'I-9 employee section':'W-4'));submit.type='button';submit.className='btn-primary';submit.onclick=()=>action(async()=>{signingAttempt=true;const missing=refreshCompleteness();if(missing.length){await showIssue(missing[0]);return;}submit.disabled=true;try{await save(true);returnToApplication();}finally{submit.disabled=false;}},submit);panel.append(submit);}
 
     }
     if(record?.state==='submitted'){bindSignatureLine();window.WorkforceSignature.mount(panel,{name:record.signature.name,appearance:record.signature.appearance||{style:'cursive'},readOnly:true});const done=text('button','Continue application');done.type='button';done.onclick=()=>returnToApplication();panel.append(done);}
@@ -205,6 +318,6 @@
       const prefilled = record?.state !== 'submitted' && prefillFromApplication(application);
       library.GlobalWorkerOptions.workerSrc='/assets/form-viewer/pdf.worker.mjs';const task=library.getDocument({url:'/assets/forms/'+schema.file,isEvalSupported:false,enableXfa:false});loadingTask=task;pdf=await task.promise;
       if(sequence!==generation){task.destroy();return;}dirty=!record||prefilled;if(record&&prefilled)scheduleAutosave();await renderPage();scrollTop();status(record?.state==='submitted'?'Signed form submitted to the office.':'Your entries save automatically as you fill out this form.');
-    }catch(e){status('The form could not be opened. '+e.message);const back=text('button','Back to application');back.type='button';back.onclick=()=>returnToApplication();panel.replaceChildren(back);}})();await ready;
+    }catch(e){if(sequence!==generation)return;const message='The form could not be opened. '+errorMessage(e);status(message,true);const notice=text('p',message);notice.setAttribute('role','alert');notice.className='official-field-error';const back=text('button','Back to application');back.type='button';back.onclick=()=>returnToApplication();panel.replaceChildren(notice,back);}})();await ready;
   }};
 })();

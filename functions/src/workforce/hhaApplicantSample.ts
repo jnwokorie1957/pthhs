@@ -11,6 +11,7 @@ export function syntheticHhaApplication(employeeId: string, officeId: string, no
     emergencyName: "Synthetic Contact", emergencyRelationship: "Friend", emergencyPhone: "713-555-0101",
     availableDate: now.slice(0, 10), weeklyHours: "20",
     ...Object.fromEntries(readings.flatMap(reading => [
+      ...(reading.initialsTopics || []).map(topic => [topic.id, "SA"]),
       [`read_page_${reading.page}`, "Read"],
       ...(reading.election ? [[`terms_page_${reading.page}`, "Accept"]] : []),
       ...(reading.agreement ? [[`terms_page_${reading.page}`, "I have questions for HR before agreeing"]] : []),

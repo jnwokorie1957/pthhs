@@ -7,7 +7,7 @@ import { FORM_BUCKET } from "../forms/library.js";
 import { parseGrant, requirePermission, validId, WorkforceError, type Actor } from "./policy.js";
 import { saveIntake, submitIntake, type Intake } from "./intake.js";
 import { prepareDocument, documentKind, documentSummary, missingRequiredDocuments, type DocumentKind, type PrivateDocument } from "./documents.js";
-import { formSchema, formRecord, requireSignedCch, type FormKind, type FormRecord } from "./eforms.js";
+import { formSchema, formRecord, readFormRecord, storeFormRecord, requireSignedCch, type FormKind, type FormRecord } from "./eforms.js";
 import { employerDetails } from "./dates.js";
 import { directoryEntry } from "./directory.js";
 import { kmsDocumentCipher, type DocumentCipher } from "./documentEncryption.js";
@@ -92,7 +92,7 @@ export class IntakeStore {
       }
       const ref = this.db.collection("workforceFormDrafts").doc(`${uid}_${kind}`), doc = await tx.get(ref);
       this.audit(tx, actorId, "official_form_read", uid, {kind});
-      return doc.exists ? doc.data() as FormRecord : null;
+      return doc.exists ? readFormRecord(doc.data() as FormRecord) : null;
     });
   }
   async saveForm(uid: string, kind: FormKind, input: unknown) {
@@ -102,10 +102,11 @@ export class IntakeStore {
       const ref = this.db.collection("workforceFormDrafts").doc(`${uid}_${kind}`), old = await tx.get(ref);
       if (!application.exists) throw new WorkforceError(409, "application_not_found");
       const app = application.data() as Intake;
-      const name = [app.answers.firstName, app.answers.lastName].filter(Boolean).join(" ");
+      const name = app.answers.firstName?.trim() && app.answers.lastName?.trim() ? [app.answers.firstName.trim(),app.answers.lastName.trim()].join(" ") : "";
       const next = formRecord(uid, app.office, schema, old.exists ? old.data() as FormRecord : null, input, name,
         typeof account.data()?.jobOfferAcceptedAt === "string" && Number.isFinite(Date.parse(account.data()!.jobOfferAcceptedAt)), new Date().toISOString());
-      tx.set(ref, next); tx.create(ref.collection("versions").doc(String(next.revision)), next);
+      const stored = storeFormRecord(next);
+      tx.set(ref, stored); tx.create(ref.collection("versions").doc(String(next.revision)), stored);
       if(next.state === "submitted" && app.state === "submitted") {
         const eventKey=`form-${kind}-${next.revision}`;
         tx.create(this.db.collection("workforceApplicationMail").doc(`${uid}_${app.revision}_${eventKey}`),

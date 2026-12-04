@@ -7,6 +7,8 @@
   const prefix = staff ? '/primetime/workforce-api' : '/caregiver/workforce-api';
   let auth, generation = 0, staffAuth;
   const errors = {
+    application_name_required: 'Save your first and last name in Contact information, then reopen this form to sign.',
+    stored_signature_unavailable: 'Your saved signature could not be opened. Contact the office for help with this signed form.',
     caregiver_upload_download_forbidden:'Uploaded identity, insurance and banking files are available to authorized office staff only.',
     document_already_submitted:'This document has already been received. Contact the office if a correction is needed.',
     finish_current_application:'Finish your current draft before starting an application for a different position.',
@@ -113,7 +115,7 @@
       if(auth.currentUser?.uid!==originalUser.uid)throw Error('Your account changed. Sign in again.');
       return api(path,body,download,documentAccess,true);
     }
-    if (!r.ok) throw Object.assign(Error(errors[result.error] || 'The request could not be completed. Retry or contact the office.'), {code: result.error});
+    if (!r.ok) throw Object.assign(Error(errors[result.error] || 'The request could not be completed. Retry or contact the office.'), {code: result.error, fieldIds: Array.isArray(result.fieldIds) ? result.fieldIds.filter(id=>typeof id==='string') : []});
     return result;
   }
   window.workforceApi = api;

@@ -1,6 +1,13 @@
 (() => {
  const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
- window.WorkforceFormFields={render({target,schema,kind,pageNumber,fields,employer,fullName,readOnly,legacyTexas=false,onChange}){
+ function cityParts(value) {
+   const raw=String(value||'');
+   const complete=raw.match(/^(.*),\s*([A-Za-z]{2})\s*,?\s*(\d{5}(?:-\d{4})?)$/);
+   if(complete)return [complete[1].trim(),complete[2].toUpperCase(),complete[3]];
+   const partial=raw.match(/^(.*), ?([^ ]*) *(.*)$/);
+   return partial ? partial.slice(1) : [raw,'',''];
+ }
+ window.WorkforceFormFields={cityParts,render({target,schema,kind,pageNumber,fields,employer,fullName,readOnly,legacyTexas=false,onChange}){
   const add=(id,label,type,value,className,change,required=false,options=[],parent=target)=>{
    const wrapper=document.createElement('label');wrapper.className='pdf-field '+className;
    wrapper.append(node('span',label+(required?' *':'')));if(required){const star=node('b','*');star.className='pdf-required';star.setAttribute('aria-hidden','true');wrapper.append(star);}
@@ -23,7 +30,7 @@
   for(const [index,field]of schema.fields.entries()){
    if(field.page!==pageNumber)continue;
    if(kind==='w4'&&index===3){
-    const match=String(fields[field.id]||'').match(/^(.*),\s*([A-Z]{2})\s*,?\s*(\d{5}(?:-\d{4})?)$/),parts=match?match.slice(1):['','',''];
+    const parts=cityParts(fields[field.id]);
     for(const [i,label]of ['City or town','State','ZIP code'].entries()){const input=add('official-city-'+i,'W-4 '+label,'text',parts[i],'w4-city-'+i,value=>{parts[i]=i===1?value.toUpperCase():value;onChange(field.id,parts[0]+', '+parts[1]+' '+parts[2]);},true);input.maxLength=i===1?2:i===2?10:100;}
     continue;
    }

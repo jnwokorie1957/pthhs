@@ -99,7 +99,7 @@
 // Reusable appearances are encrypted on this browser. Consent and document
 // signatures are never reused: each document still requires review and submit.
 (() => {
- const original=window.WorkforceSignature.mount,copy=v=>JSON.parse(JSON.stringify(v));let database;
+ const original=window.WorkforceSignature.mount,copy=v=>JSON.parse(JSON.stringify(v));let database,validationSerial=0;
  const db=()=>database??=new Promise((resolve,reject)=>{const r=indexedDB.open('workforce-signature-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('vault');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  async function store(id,value,remove=false){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('vault',value===undefined&&!remove?'readonly':'readwrite'),s=tx.objectStore('vault'),r=remove?s.delete(id):value===undefined?s.get(id):s.put(value,id);let result;r.onsuccess=()=>{result=r.result;};tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
  async function vault(scope){const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(scope))),b=>b.toString(16).padStart(2,'0')).join('');let key=await store('key:'+id);if(!key){key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await store('key:'+id,key);}const aad=new TextEncoder().encode(id);return {async read(){const r=await store(id);return r?JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:aad},key,r.bytes))):null;},async save(value){const iv=crypto.getRandomValues(new Uint8Array(12)),bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,new TextEncoder().encode(JSON.stringify(value)));await store(id,{iv,bytes});},forget:()=>store(id,undefined,true)};}
@@ -112,10 +112,10 @@
     picker.setAttribute('aria-label','Choose your signature');
     const mount = node('div'), errorText = node('p'), feedback = node('p');
     errorText.setAttribute('role','alert'); errorText.hidden = true; errorText.className = 'signature-validation';
+    errorText.id = 'signature-validation-'+(++validationSerial);
     feedback.setAttribute('role','status'); feedback.className = 'small-note';
-    let ui, applied = options.appliedSignature || null, touched = !!applied, savedReady = false, savedVault = null, operation = 0;
+    let ui, applied = options.appliedSignature || null, touched = !!applied, savedVault = null, operation = 0;
     const field = button('Tap to add your signature', () => {
-      if (savedReady && !applied) { apply.click(); return; }
       touched = true; errorText.hidden = true; picker.hidden = false;
       if (options.dialog && !picker.open) picker.showModal();
       field.setAttribute('aria-expanded','true'); ui.focusName();
@@ -131,7 +131,10 @@
       field.append(node('small','Signature applied · Tap to change'));
     }
     function invalidate() {
-      touched = true; savedReady = false; applied = null; errorText.hidden = true; feedback.textContent = '';
+      touched = true; applied = null; errorText.hidden = true; feedback.textContent = '';
+      for(const input of mount.querySelectorAll('[aria-describedby="'+errorText.id+'"]')){
+        input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby');
+      }
       display(); options.onChange?.();
     }
     function render(value, name) {
@@ -145,12 +148,14 @@
     const apply = button('Use this signature',async () => {
       if (picker.hidden || apply.matches(':disabled')) return;
       const seq = ++operation;
+      let invalidField=mount.querySelector('.signature-name-label:not([hidden]) input');
       try {
         const name = ui.getName(), expected = options.signerName?.() || options.name || '';
         if (!name) throw Error('Enter your full name before applying your signature.');
         if (expected && normalized(name) !== normalized(expected)) throw Error('Enter your name as it appears on the application: '+expected+'.');
-        const value = ui.get(); touched = true;
-        applied = {name,appearance:copy(value)}; savedReady = true; display(); close();
+        invalidField=mount.querySelector('canvas.signature-pad:not([hidden])');
+        const value = ui.get(); invalidField=null; touched = true;
+        applied = {name,appearance:copy(value)}; display(); close();
         options.onChange?.(); options.onApply?.(copy(value),name);
         feedback.textContent = 'Signature applied.';
         if (savedVault) {
@@ -162,7 +167,12 @@
         }
       } catch (error) {
         errorText.hidden = false; errorText.textContent = error.message;
-        if (picker.hidden) { feedback.textContent = error.message; savedReady = false; }
+        if(invalidField && !picker.hidden){
+          invalidField.setAttribute('aria-invalid','true');invalidField.setAttribute('aria-describedby',errorText.id);
+          if(invalidField.tagName==='CANVAS')invalidField.tabIndex=-1;
+          invalidField.focus({preventScroll:true});invalidField.scrollIntoView({block:'nearest'});
+        }
+        if (picker.hidden) feedback.textContent = error.message;
       }
     });
     apply.className = 'btn-primary';
@@ -210,7 +220,7 @@
         if (!box.isConnected || window.firebase?.auth?.().currentUser?.uid !== uid) return;
         savedVault = v;
         if (saved && !touched && normalized(saved.name) === normalized(options.name)) {
-          render(saved.appearance,saved.name); savedReady = true; feedback.textContent = 'Saved signature ready. Tap a signature field to apply it.';
+          render(saved.appearance,saved.name); feedback.textContent = 'Your remembered signature is available to review and apply.';
         }
       }).catch(() => { if (!applied) feedback.textContent = 'This browser cannot remember your signature.'; });
     }

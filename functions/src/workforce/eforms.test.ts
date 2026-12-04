@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
-import { formSchema,formRecord,renderOfficialForm } from "./eforms.js";
+import { formSchema,formRecord,readFormRecord,storeFormRecord,renderOfficialForm,FormValidationError } from "./eforms.js";
 import { chicagoDate, EMPLOYER_NAME } from "./dates.js";
 const now="2026-11-06T02:15:00.000Z";
 test("dates use Houston calendar day rather than UTC and do not invent historical dates",()=>{
@@ -44,10 +44,12 @@ test("Texas new-hire employee information stays separate from employer hire/pay 
  assert.throws(()=>formRecord("synthetic-a","test-office",schema,null,{revision:0,fields:{...fields,employer_ein:"spoof"}},"Synthetic Applicant",false,now),/invalid_form_fields/);
  const record=formRecord("synthetic-a","test-office",schema,null,{revision:0,fields,submit:true,signature:{name:"Synthetic Applicant",electronicConsent:true,formRead:true}},"Synthetic Applicant",false,now);
  const pdf=await PDFDocument.load(await renderOfficialForm(record,{ein:"00-0000000"}));
- assert.equal(pdf.getPageCount(),2);assert.equal(pdf.getForm().getTextField("firstName").getText(),"Synthetic");assert.ok(!pdf.getForm().getTextField("employer_ein").getText());
+ assert.equal(pdf.getPageCount(),3);assert.equal(pdf.getForm().getTextField("firstName").getText(),"Synthetic");assert.ok(!pdf.getForm().getTextField("employer_ein").getText());
+ assert.equal(pdf.getForm().getTextField("Employee electronic confirmation").getText(),"Synthetic Applicant");
  for(const [key,value] of Object.entries(record.newHireEmployer!))assert.equal(pdf.getForm().getTextField("employer_"+key).getText(),value.toUpperCase());
- const legacy={...record};delete legacy.newHireEmployer;
+ const legacy={...record};delete legacy.newHireEmployer;delete legacy.employeeConfirmationPage;
  const earlier=await PDFDocument.load(await renderOfficialForm(legacy,{ein:"00-0000000"}));
+ assert.equal(earlier.getPageCount(),2);
  assert.equal(earlier.getForm().getTextField("employer_ein").getText(),"00-0000000");
  assert.ok(!pdf.getForm().getTextField("employer_firstDay").getText());
  for(const f of schema.employerFields||[])assert.equal(pdf.getForm().getField("employer_"+f.key).isReadOnly(),true);
@@ -83,4 +85,21 @@ test("DPS CCH captures the applicant name, signature and Houston date only", asy
  assert.equal(form.getTextField("Date").getText(), "11/09/2026");
  assert.equal(form.getTextField("employer_name").getText(), "PRIMETIME HOME HEALTH SERVICES, INC.");
  assert.ok(form.getFields().every(f => f.isReadOnly()));
+});
+test('drawn signatures survive a Firestore-compatible serialization and signed PDF render',async()=>{
+ const schema=await formSchema('cch'),name='Sample Applicant',appearance={style:'drawn',strokes:[[[.15,.8],[.25,.2],[.55,.6]]]};
+ const signed=formRecord('sample','office',schema,null,{revision:0,fields:{},submit:true,signature:{name,formRead:true,electronicConsent:true,appearance}},name,false,now);
+ const stored=storeFormRecord(signed);
+ assert.equal(typeof stored.signature?.drawingJson,'string');
+ assert.equal(stored.signature?.appearance,undefined);
+ assert.deepEqual(readFormRecord(stored),signed);
+ const printed=await PDFDocument.load(await renderOfficialForm(stored));
+ assert.equal(printed.getForm().getTextField('Applicant Signature').getText(),name);
+ const changed={...stored,signature:{...stored.signature!,drawingJson:JSON.stringify({style:'drawn',strokes:[[[.2,.1],[.6,.5]]]})}};
+ assert.throws(()=>readFormRecord(changed),/stored_signature_unavailable/);
+});
+test('field rejection identifies the input without returning its contents',async()=>{
+ const schema=await formSchema('w4'),field=schema.fields[4]!;
+ assert.throws(()=>formRecord('sample','office',schema,null,{revision:0,fields:{[field.id]:'x'.repeat(field.maxLength+1)}},'Sample Applicant',false,now),
+  error=>error instanceof FormValidationError && error.code==='invalid_form_fields' && error.fieldIds[0]===field.id);
 });

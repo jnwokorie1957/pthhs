@@ -70,15 +70,21 @@
 #caregiver-summary .policy-title-button { min-height: 44px; text-align: left; line-height: 1.35; }
 #caregiver-summary #private-document-form { display: block; }
 #caregiver-summary .identity-upload-card:not([hidden]) {
-  display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title actions" "status view";
-  align-items: center; gap: .35rem 1rem; margin: 0; padding: 1rem 0;
+  display: flex; flex-direction: column; align-items: flex-start;
+  min-width: 0; gap: .5rem; margin: 0; padding: 1rem 0;
   box-shadow: none; border: 0; border-top: 1px solid var(--application-rule); border-radius: 0; background: transparent;
 }
-#caregiver-summary .identity-upload-card h3 { grid-area: title; margin: 0; font-size: 1.1rem; }
-#caregiver-summary .identity-upload-card .document-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+#caregiver-summary .identity-upload-card h3 { margin: 0; font-size: 1.1rem; }
+#caregiver-summary .identity-upload-card > p { max-width: 72ch; margin: 0; line-height: 1.45; }
+#caregiver-summary .identity-upload-card .document-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; max-width: 100%; }
 #caregiver-summary .document-actions[hidden] { display: none; }
-#caregiver-summary .identity-upload-card [role=status] { grid-area: status; margin: 0; line-height: 1.45; }
-#caregiver-summary .identity-upload-card > button { grid-area: view; justify-self: end; }
+#caregiver-summary .identity-upload-card > :is(h3,p,button) { min-width: 0; max-width: 100%; }
+#caregiver-summary .identity-upload-card > :is(h3,p) { align-self: stretch; }
+#caregiver-summary #application-action-error {
+  display: block; box-sizing: border-box; max-width: 65ch; padding: .55rem .75rem; margin: .5rem 0;
+  border-inline-start: 3px solid #ad281f; background: #fff2ee; color: #852419;
+  font-size: 1rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; order: 3;
+}
 #caregiver-summary :is(#private-documents,#official-forms) { padding: 0; box-shadow: none; border: 0; background: transparent; }
 #caregiver-summary #official-forms .workforce-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
 #caregiver-summary #official-forms .workforce-actions button { margin: 0; text-align: left; }
@@ -115,8 +121,6 @@
 @media (max-width: 600px) {
   #caregiver-summary .application-grid, #caregiver-summary #official-forms .workforce-actions { grid-template-columns: minmax(0,1fr); }
   #caregiver-summary .application-grid { row-gap: 1.2rem; }
-  #caregiver-summary .identity-upload-card:not([hidden]) { grid-template-columns: minmax(0,1fr); grid-template-areas: "title" "status" "actions" "view"; }
-  #caregiver-summary .identity-upload-card > button { justify-self: start; }
   #caregiver-summary #application-navigation .workforce-actions { display: grid; grid-template-columns: auto minmax(0,1fr); }
   #caregiver-summary #application-next { grid-column: 1/-1; width: 100%; }
 }

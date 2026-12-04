@@ -17,7 +17,7 @@
   const uploadKinds = {identity: 'Photo ID', social_security: 'Social Security card', insurance_card: 'Health insurance card', direct_deposit: 'Direct deposit form'};
   let uploading = false, navigating = false;
   function scrollStep(){const top=panel.querySelector('.application-heading');top?.scrollIntoView({block:'start',behavior:'instant'});const heading=top?.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
-  async function move(task){if(navigating)return;navigating=true;const seq=generation;panel.setAttribute('aria-busy','true');try{await task(seq);}catch(error){if(seq===generation)showError(error);}finally{navigating=false;panel.removeAttribute('aria-busy');}}
+  async function move(task){if(navigating)return;navigating=true;const seq=generation;panel.setAttribute('aria-busy','true');try{await task(seq);}catch(error){if(seq===generation)showError(error,true);}finally{navigating=false;panel.removeAttribute('aria-busy');}}
   let reviewNavigation = false;
   const completionSummary = document.createElement('section'), reviewNote = document.createElement('p'), marked = new WeakMap();
   completionSummary.id = 'application-completion-summary'; completionSummary.className = 'completion-summary';
@@ -47,16 +47,6 @@
   }
   window.WorkforceReview = { freeNavigation: () => reviewNavigation, paintMissing, flush: saveNavigation, formReturned: (label,signed) => {step=sections.indexOf("Tax & employment forms");render();message.textContent=label+(signed?" submitted. Continue your application below.":" saved. Continue your application below.");document.getElementById("portal-form-status").textContent=message.textContent;scrollStep();} };
   const fieldControl = source => {if (source.startsWith('orientation_') && !document.getElementById('application-'+source)) return 'policy-title-19';const id=source.replace('page_21','page_20');return id === 'jobDescriptionRead' ? 'job-description-read' : id === 'terms_page_17' ? 'application-terms_page_17' : 'application-' + id.replace('terms_page_', 'read_page_');};
-  function focusMissing(id) {
-    const control = document.getElementById(id);
-    if (id === 'application-terms_page_17' && !control) {
-      const title = document.querySelector('[aria-controls="policy-document-17"]');
-      title?.scrollIntoView({block:'center',behavior:'smooth'}); title?.focus({preventScroll:true});
-    } else if (control?.disabled || control?.closest('[hidden]')) {
-      const title = control.closest('.packet-reading-card')?.querySelector('button');
-      title?.scrollIntoView({block:'center',behavior:'smooth'}); title?.focus({preventScroll:true});
-    } else { control?.scrollIntoView({block:'center',behavior:'smooth'}); control?.focus({preventScroll:true}); }
-  }
   function refreshCompleteness() {
     const issues = [];
     const current = sections[step];
@@ -82,14 +72,15 @@
       }
     }
     paintMissing(completionSummary,issues);
+    if (errorFieldId && attemptedStep === step && !issues.some(issue => issue.controlId === errorFieldId)) clearActionError();
     return issues;
   }
   function checkCurrentSection() {
     attemptedStep = step;
     const first = refreshCompleteness()[0];
     if (first) {
-      focusMissing(first.controlId);
-      throw Error('Complete ' + first.label + ' before continuing.');
+      const upload = /^(identity|social_security)-choose$/.test(first.controlId);
+      throw fieldProblem(first.controlId, upload ? 'Upload your ' + first.label + ' before continuing.' : 'Complete ' + first.label + ' before continuing.');
     }
   }
   async function saveNavigation() {
@@ -130,14 +121,14 @@
 
     }
   }
-  let documentRead=0;
+  let documentRead=0, documentLookupFailed=false;
   function showReceipts(){
     renderDocumentChecklist();
     refreshCompleteness();
     const missing=requiredDocuments();
     const stepState=document.querySelector('#application-steps button[data-section="Documents"] .application-step-state');
     if(stepState)stepState.textContent=missing.length?'Uploads needed':'Received';
-    if(/^Complete (Photo ID|Social Security card) before continuing\./.test(message.textContent))message.textContent=missing.length?'':'Required documents received.';
+    if(/^Upload your (Photo ID|Social Security card) before continuing\./.test(message.textContent))message.textContent=missing.length?'':'Required documents received.';
     document.getElementById('private-document-list').replaceChildren();
     for(const k of Object.keys(uploadKinds)){
       const matches=documentItems.filter(item=>item.kind===k).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
@@ -163,9 +154,10 @@
     try{
       const data=await workforceApi('/application/documents');
       if(seq!==generation||read!==documentRead)return;
+      documentLookupFailed=false;
       documentItems=[...(data.items||[]),...(data.receivedKinds||[]).filter(k=>!data.items?.some(item=>item.kind===k&&['pending_review','pending_security_review'].includes(item.state))).map(kind=>({kind,state:'pending_review'}))];
       showReceipts();
-    }catch(error){if(seq===generation&&read===documentRead)documentMessage.textContent=error.message;}
+    }catch(error){if(seq===generation&&read===documentRead){documentLookupFailed=true;documentMessage.textContent=error.message;}}
   }
   function save() {
     const sequence = generation;
@@ -181,12 +173,73 @@
     });
     return saveQueue;
   }
-  function showError(error) { message.textContent = error.code==='minimum_age_required'?'You must be at least 18 years old to submit a caregiver application. Check your date of birth.':error.message; if(attemptedStep!==step)message.scrollIntoView?.({block:'nearest',behavior:'instant'}); }
-  function validateAge(){if(!WorkforceContract.isAdult(answers.birthDate||'')){focusMissing('application-birthDate');throw Error('You must be at least 18 years old to submit a caregiver application. Check your date of birth. You can save a draft.');}}
-  function validateStep() {
+  const actionError = document.createElement('span');
+  actionError.id = 'application-action-error';
+  actionError.tabIndex = -1;
+  actionError.setAttribute('role','alert');
+  let errorOwner = null, errorFieldId = null;
+  function clearActionError() {
+    if (errorOwner) {
+      const ids = (errorOwner.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== actionError.id);
+      if (ids.length) errorOwner.setAttribute('aria-describedby',ids.join(' '));
+      else errorOwner.removeAttribute('aria-describedby');
+    }
+    errorOwner = null; errorFieldId = null; actionError.remove();
+  }
+  function fieldProblem(controlId,message) {
+    return Object.assign(new Error(message), {controlId});
+  }
+  function correctionControl(id) {
+    const control = document.getElementById(id);
+    if (!control && id === 'application-terms_page_17') return document.querySelector('[aria-controls="policy-document-17"]');
+    if (control?.disabled || control?.closest('[hidden]')) return control.closest('.packet-reading-card')?.querySelector('.policy-title-button');
+    return control;
+  }
+  function showError(error, userAction = false) {
+    clearActionError();
+    const explanation = error.message || 'Your changes could not be saved. Try again.';
+    document.getElementById('application-message').textContent = explanation;
+    const control = error.controlId ? correctionControl(error.controlId) : null;
+    actionError.textContent = explanation;
+    if (control) {
+      errorOwner = control; errorFieldId = error.controlId;
+      const ids = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      control.setAttribute('aria-describedby',[...ids,actionError.id].join(' '));
+      const card = control.closest('.identity-upload-card');
+      const label = control.closest('label');
+      if (card) card.append(actionError);
+      else if (label?.classList.contains('application-label')) label.append(actionError);
+      else (label || control.closest('h3') || control).after(actionError);
+      control.scrollIntoView({block:'center',behavior:'instant'});
+      control.focus({preventScroll:true});
+      return;
+    }
+    const submit = document.getElementById('application-submit');
+    const navigation = document.getElementById('application-navigation');
+    if (userAction === submit && !submit.closest('[hidden]')) submit.before(actionError);
+    else if (!navigation.closest('[hidden]')) navigation.prepend(actionError);
+    else document.getElementById('application-message').after(actionError);
+    if (userAction) {
+      actionError.scrollIntoView({block:'center',behavior:'instant'});
+      actionError.focus({preventScroll:true});
+    }
+  }
+  function validateAge(){
+    if (WorkforceContract.isAdult(answers.birthDate||'')) return;
+    step=sections.indexOf('Contact information');render();attemptedStep=step;refreshCompleteness();
+    throw fieldProblem('application-birthDate','You must be at least 18 years old to submit a caregiver application. Check your date of birth. You can save a draft.');
+  }
+  async function validateStep() {
     if (reviewNavigation) return;
+    if (sections[step] === 'Documents') {
+      if (!documentsEnabled) throw Error('Document uploads are closed for this application. Contact the office for help continuing.');
+      if (activeUpload) await activeUpload;
+      if (documentLookupFailed) {
+        await loadDocuments();
+        if (documentLookupFailed) throw Error('Your uploaded documents could not be verified. Press Continue to try again.');
+      }
+    }
     checkCurrentSection();
-    if (sections[step] === 'Documents' && uploading) throw Error('Wait for the upload to finish before continuing.');
   }
   function renderRoleDescription() {
     const target = document.getElementById('job-description-text'), source = packet.jobDescription; target.replaceChildren();
@@ -232,7 +285,7 @@
     const forms=text('button','View signed forms / finish remaining forms');forms.type='button';forms.onclick=()=>window.WorkforceNavigation.navigate('documents');fields.append(forms);
     fields.append(text('p','Uploaded identity, insurance and banking files are available to authorized office staff only.'));
   }
-  function render(pushHistory=false) {if(attemptedStep !== step) attemptedStep = null;
+  function render(pushHistory=false) {clearActionError();if(attemptedStep !== step) attemptedStep = null;
     if(record?.state==='submitted'){submittedView();if(sections[step]==='Documents'){form.hidden=true;documentsPanel.hidden=false;}return;}document.querySelector('#caregiver-summary .application-heading h2').textContent='Join the Primetime team';document.querySelector('#caregiver-summary > p').textContent='Complete your application in short steps. Save it securely and return when you are ready.';document.getElementById('application-steps').hidden=false;document.getElementById('packet-checklist').hidden=false;
     queueMicrotask(refreshCompleteness); if(pushHistory)queueMicrotask(scrollStep);
     detachAddress(); window.WorkforceCamera.clear(); window.WorkforceReadings.clear();
@@ -250,7 +303,7 @@
       const required=packet.fields.filter(f=>f.section===label&&f.required);
       const state=text('span',submitted?'Submitted':i===step?'In progress':label==='Documents'?(requiredDocuments().length?'Uploads needed':'Received'):label==='Tax & employment forms'?'Open forms':label==='Review & submit'?'Review when ready':!required.length?'Optional':required.every(f=>answers[f.id]?.trim())?'Complete':'Not complete');state.className='application-step-state';button.dataset.section=label;button.append(state);
       if (step === i) button.setAttribute('aria-current', 'step');
-      button.onclick = () => move(async seq => { if (i > step) validateStep(); await saveNavigation(); if(seq!==generation)return;window.WorkforceForms.clear();step = i; render(true); nav.classList.remove('is-expanded');document.getElementById('application-progress').setAttribute('aria-expanded','false'); });
+      button.onclick = () => move(async seq => { if (i > step) await validateStep(); await saveNavigation(); if(seq!==generation)return;window.WorkforceForms.clear();step = i; render(true); nav.classList.remove('is-expanded');document.getElementById('application-progress').setAttribute('aria-expanded','false'); });
       nav.append(button);
     });
     fields.replaceChildren();
@@ -364,16 +417,16 @@ clearTimeout(timer);packet=null;record=null;answers={};
     } catch (error) { if (sequence === generation) { showError(error); fields.replaceChildren(); form.hidden = true; signaturePanel.hidden = true; } }
   });
   document.getElementById('application-progress').onclick=()=>{const nav=document.getElementById('application-steps');const open=nav.classList.toggle('is-expanded');document.getElementById('application-progress').setAttribute('aria-expanded',String(open));};
-  document.getElementById('application-save').onclick = async () => {try{await saveNavigation();await window.WorkforceNavigation.navigate('home');}catch(error){showError(error);}};
+  document.getElementById('application-save').onclick = async () => {try{await saveNavigation();await window.WorkforceNavigation.navigate('home');}catch(error){showError(error,true);}};
   for (const [id, direction] of [['application-back', -1], ['application-next', 1]]) document.getElementById(id).onclick = async () => {
-    await move(async seq=>{if(direction>0)validateStep();await saveNavigation();if(seq!==generation)return;window.WorkforceForms.clear();step=Math.max(0,Math.min(sections.length,step+direction));render(true);});
+    await move(async seq=>{if(direction>0)await validateStep();await saveNavigation();if(seq!==generation)return;window.WorkforceForms.clear();step=Math.max(0,Math.min(sections.length,step+direction));render(true);});
   };
   form.addEventListener('submit', e => { e.preventDefault(); save().catch(showError); });
   document.getElementById('application-submit').onclick = async () => {
     const sequence = generation, button = document.getElementById('application-submit'); if(button.disabled)return;button.disabled = true;
     try {
       const missing = packet.fields.find(f => f.required && !answers[f.id]?.trim());
-      if (missing) { step = sections.indexOf(missing.section); render(); attemptedStep=step; refreshCompleteness(); focusMissing(fieldControl(missing.id)); throw Error('Complete ' + missing.label + ' before submitting.'); }
+      if (missing) { step = sections.indexOf(missing.section); render(); attemptedStep=step; refreshCompleteness(); throw fieldProblem(fieldControl(missing.id),'Complete ' + missing.label + ' before submitting.'); }
       checkCurrentSection();validateAge();await save();
       await loadDocuments();
       // The server checks required receipts and trusted office exceptions together.
@@ -388,9 +441,14 @@ clearTimeout(timer);packet=null;record=null;answers={};
         if (error.code === 'cch_signature_required') {
           step = sections.indexOf('Tax & employment forms');
           render();
-          document.getElementById('complete-cch').focus();
+          error=fieldProblem('complete-cch','Open the DPS CCH form, sign it and submit it before submitting the application.');
         }
-        showError(error);
+        if(error.code==='required_documents_missing'){
+          step=sections.indexOf('Documents');render();attemptedStep=step;
+          const missing=refreshCompleteness()[0];
+          if(missing)error=fieldProblem(missing.controlId,'Upload your '+missing.label+' before submitting your application.');
+        }
+        showError(error,button);
       }
     } finally { button.disabled = false; }
   };

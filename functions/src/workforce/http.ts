@@ -46,7 +46,7 @@ import { GoogleAddressLookup } from "./addresses.js";
 import { readFile } from "node:fs/promises";
 import { readings, referencePages } from "./readings.js";
 import { policyDocument } from "./policyDocuments.js";
-import { renderOfficialForm, FORM_TITLES, type FormKind } from "./eforms.js";
+import { renderOfficialForm, FormValidationError, FORM_TITLES, type FormKind } from "./eforms.js";
 import { renderApplication, renderDocumentPrint, renderPersonnelPacket, type PacketPart } from "./applicationPdf.js";
 // Default closed. These do not authorize applicant collection or vendor writes.
 const portalPreviewUntil = defineString("WORKFORCE_PORTAL_PREVIEW_UNTIL", { default: "" });
@@ -300,7 +300,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
           if (!officialForm[2]) { res.json({ form:record, employer }); return; }
           if (!record) throw new WorkforceError(404, "form_not_found");
           res.set("Content-Type", "application/pdf"); res.set("Content-Disposition", `attachment; filename="private-${kind}.pdf"`);
-          const bytes = await renderOfficialForm(record,employer); await release?.(); await release?.(); res.send(bytes); return;
+          const bytes = await renderOfficialForm(record,employer); await release?.(); res.send(bytes); return;
         }
         if (req.method !== "POST" || officialForm[2] || !req.is("application/json") || req.rawBody.length > 64000) throw new WorkforceError(400,"invalid_request");
         res.json({ form: await store.saveForm(uid,kind,req.body) }); return;
@@ -602,7 +602,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     throw new WorkforceError(404, "route_not_found");
   } catch (error) {
     // No request payloads, Firebase tokens, patient references or document data in logs.
-    res.status(error instanceof WorkforceError ? error.status : 503).json({ error: error instanceof WorkforceError ? error.code : "workforce_unavailable" });
+    res.status(error instanceof WorkforceError ? error.status : 503).json({ error: error instanceof WorkforceError ? error.code : "workforce_unavailable", ...(error instanceof FormValidationError ? {fieldIds:error.fieldIds} : {}) });
   }
 });
 
