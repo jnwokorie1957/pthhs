@@ -20,21 +20,32 @@ function setup({enabled=true,configOverride,portalClosed=false,earlyAccess=false
  return {node,auth,calls,events,timers,start:()=>context.window.WorkforceAccount.start({createAuth:()=>auth,api,loadWorkspace}),session:user=>{auth.currentUser=user;return onAuth(user);},submit:()=>node('workforce-login').listeners.submit({preventDefault(){}})};
 }
 const verified={email:'test@example.invalid',emailVerified:true,getIdToken:async()=>''};
-test('the caregiver sign-in screen is revealed only after initial session configuration settles',async()=>{
- let finish;
- let calls=0;
- const s=setup({configOverride:()=>{
-   if(++calls===1)return {accountsEnabled:true};
-   return new Promise(resolve=>{finish=resolve;});
+test('the first signed-out state reuses startup configuration and later sign-out checks access again',async()=>{
+ const requests=[];
+ const s=setup({configOverride:options=>{
+   requests.push(options);
+   return {accountsEnabled:requests.length===1,portalClosed:requests.length>1};
  }});
  await s.start();
- const pending=s.session(null);
- while(!finish)await new Promise(resolve=>setImmediate(resolve));
  assert.equal(s.node('account-gateway').attrs['aria-busy'],undefined);
- finish({accountsEnabled:true});
- await pending;
+ await s.session(null);
+ assert.equal(requests.length,1);
  assert.equal(s.node('account-gateway').attrs['aria-busy'],'false');
  assert.equal(s.node('workforce-login-button').disabled,false);
+ await s.session(null);
+ assert.equal(requests.length,2);
+ assert.equal(s.node('workforce-login').hidden,true);
+});
+test('workspace access checks authenticated configuration even when public configuration is already loaded',async()=>{
+ const requests=[];
+ const s=setup({configOverride:options=>{
+   requests.push(options.headers.Authorization);
+   return options.headers.Authorization?{accountsEnabled:false,portalClosed:true}:{accountsEnabled:true};
+ }});
+ await s.start();
+ await s.session({...verified,getIdToken:async()=> 'synthetic-token'});
+ assert.deepEqual(requests,[undefined,'Bearer synthetic-token']);
+ assert.ok(!s.calls.includes('portal'));
 });
 test('email links are the default and use persistent Firebase auth without putting email in a URL',async()=>{
  const s=setup();await s.start();assert.equal(s.node('password-row').hidden,true);assert.equal(s.node('workforce-password').required,false);

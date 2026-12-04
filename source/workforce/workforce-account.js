@@ -32,6 +32,13 @@
     function isolate(){++generation;clearHha();window.WorkforceBoard?.clear();byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;dashboard.hidden=true;byId('workforce-signout').hidden=true;byId('portal-release-notice').hidden=true;document.dispatchEvent(new CustomEvent('workforce-session-cleared'));}
     const canSignIn=()=>accountsEnabled||earlySignIn;
     async function configuration(user){const token=user?await user.getIdToken():'';const response=await fetch('/caregiver/workforce-api/configuration',{cache:'no-store',headers:token?{Authorization:'Bearer '+token}:{}});if(!response.ok)throw Error('Unable to check portal access.');return response.json();}
+    function crossedReleaseTime(config,since){
+      const now=Date.now();
+      return [config.portalPreviewEndsAt,config.portalLaunchAt].some(value=>{
+        const boundary=Date.parse(value);
+        return since<=boundary&&boundary<=now;
+      });
+    }
     function configure(config){accountsEnabled=config.accountsEnabled===true;providerOnly=config.providerOnly===true;existingEnabled=config.existingAccessEnabled===true;existingReady=config.existingCaregiverEnrollmentReady!==false;earlyAvailable=config.earlyAccessSignInEnabled===true;ownerPhone=config.personalEarlyAccess?config.earlyAccessPhone||'':'';}
     function closePortal(note='The portal opens January 1, 2027. Authorized early access is limited to approved accounts.'){
       ++generation;clear();accountsEnabled=false;earlySignIn=false;emailLink='';phoneConfirmation=null;if(recaptcha){recaptcha.clear();recaptcha=null;}gateway.hidden=false;form.hidden=true;
@@ -72,9 +79,9 @@
       document.title=byId('account-title').textContent+' | Primetime Caregiver Portal';byId('account-title').focus({preventScroll:true});
     }
     function clear(){clearHha();byId('account-retry').hidden=true;actor=null;dashboard.hidden=true;byId('job-board').hidden=true;byId('caregiver-summary').hidden=true;window.WorkforceBoard?.clear();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));byId('portal-release-notice').hidden=true;}
-    async function session(user){
+    async function session(user,startupConfig){
       const sequence=++generation;clear();byId('workforce-signout').hidden=!user;
-      if(!user){try{const config=await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
+      if(!user){try{const config=startupConfig??await configuration();if(sequence!==generation)return;configure(config);}catch{closePortal('Unable to verify portal access. Please try again.');return;}if(!accountsEnabled&&!earlySignIn){closePortal();return;}screen(initialMode());message('');return;}
       try {const config=await configuration(user);if(sequence!==generation)return;configure(config);if(!accountsEnabled||config.portalClosed){closePortal('This account does not have early access. The caregiver portal opens January 1, 2027.');return;}earlySignIn=false;}catch{closePortal('Unable to verify portal access. Please try again.');return;}
       gateway.hidden=false;form.hidden=true;byId('account-verification').hidden=true;
       byId('account-tabs').hidden=true;byId('account-back').hidden=true;
@@ -154,7 +161,14 @@
     byId('dashboard-jobs').onclick=async()=>{try{await window.WorkforceReview?.flush();document.dispatchEvent(new CustomEvent('workforce-session-cleared'));history.replaceState(null,'',location.pathname);if(actor)window.WorkforceNavigation.mount({actor,api,application:openApplication,jobs:()=>window.WorkforceBoard.open(actor,api,openApplication)});}catch(error){message(error.message);}};
     byId('dashboard-password').onclick=async()=>{if(!auth?.currentUser)return;try{await window.WorkforceReview?.flush();if(!auth.currentUser)return;screen('reset');byId('workforce-email').value=auth.currentUser.email;message('');const methods=auth.currentUser.providerData;if(methods?.length&&!methods.some(p=>p.providerId==='password')){form.hidden=true;byId('account-title').textContent='Sign-in help';byId('account-description').textContent='Your password is managed by '+methods.map(p=>({'google.com':'Google','apple.com':'Apple','microsoft.com':'Microsoft','yahoo.com':'Yahoo'})[p.providerId]||p.providerId).join(', ')+'. Use that provider’s account recovery, then return here to sign in.';}}catch{message('Unable to open password reset. Please try again.');}};
     try{
-      const config=await configuration();configure(config);
+      // The browser can start the public request before this script executes.
+      let requestedAt=window.performance?.timeOrigin??Date.now();
+      let config=await configuration();
+      if(crossedReleaseTime(config,requestedAt)){
+        requestedAt=Date.now();
+        config=await configuration();
+      }
+      configure(config);
       const remaining=Date.parse(config.portalPreviewEndsAt)-Date.now();if(remaining>0&&remaining<=43200000)setTimeout(()=>session(auth?.currentUser||null),remaining);
       if(config.portalClosed)closePortal();else screen(initialMode());
       const providers=Array.isArray(config.enabledSignInProviders)?config.enabledSignInProviders:[];
@@ -167,8 +181,13 @@
       }
       if(!accountsEnabled&&!earlyAvailable){byId('workforce-login-button').disabled=true;message('Online accounts are being prepared. Call 713-977-7721 about applying.');finishStartup();return;}
       auth=createAuth();await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      const startupGeneration=generation;
       const callback=async user=>{
-        if(!['action','newpassword','emaillink','phonecode','linkphone'].includes(mode))await session(user);
+        if(!['action','newpassword','emaillink','phonecode','linkphone'].includes(mode)){
+          // Reuse the public response only for the first signed-out state.
+          const initialConfig=starting&&!user&&generation===startupGeneration&&!crossedReleaseTime(config,requestedAt)?config:undefined;
+          await session(user,initialConfig);
+        }
         finishStartup();
       };
       if(!providerOnly&&auth.isSignInWithEmailLink(location.href)){
