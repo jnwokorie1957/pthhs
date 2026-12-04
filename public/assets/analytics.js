@@ -51,15 +51,43 @@
   gtag('js', new Date());
   gtag('config', site[0], {page_location: page.href, page_referrer: referrer, page_title: document.title,
     allow_google_signals: false, allow_ad_personalization_signals: false, cookie_flags: 'SameSite=Lax;Secure'});
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + site[0];
-  document.head.append(script);
+  let tagStarted = false;
+  function loadTag() {
+    if (tagStarted) return;
+    tagStarted = true;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + site[0];
+    document.head.append(script);
+  }
   // Count contact intent, never the destination number, address, message or form data.
   document.addEventListener('click', event => {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     const href = link?.getAttribute('href') || '';
     const name = /^tel:/i.test(href) ? 'phone_click' : /^mailto:/i.test(href) ? 'email_click' : null;
-    if (name) gtag('event', name, {send_to: site[0], page_location: page.href, page_referrer: referrer});
+    if (!name) return;
+    gtag('event', name, {send_to: site[0], page_location: page.href, page_referrer: referrer});
+    loadTag();
+  }, {capture:true});
+  if (site[1] !== 'https://pthhs.net') {
+    loadTag();
+    return;
+  }
+  // Queue tracking immediately. Let rendering and early interactions use the main thread first.
+  function afterLoad() {
+    setTimeout(() => {
+      if (tagStarted) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(loadTag, {timeout:800});
+      } else {
+        loadTag();
+      }
+    }, 1200);
+  }
+  if (document.readyState === 'complete') afterLoad();
+  else window.addEventListener('load', afterLoad, {once:true});
+  // Give short visits an earlier chance to send the queued page view.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') loadTag();
   });
 })();
