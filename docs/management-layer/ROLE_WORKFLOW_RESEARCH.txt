@@ -2,6 +2,15 @@ PRIMETIME ROLE AND WORKFLOW RESEARCH
 Updated: December 4, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
 
+CURRENT PDF PREVIEW CONTEXT — DECEMBER 4, 2026 UTC (LOCAL)
+The existing private viewer now stops stale asynchronous preparation/rendering
+and callback output after caller/session invalidation. Ten new fictional cases
+reproduce10baseline failures; all28focused cases pass on editable/generated
+viewers, with864root/47files and assets/performance/audit/diff checks. Normal
+quality/merge/scope and production receipts remain pending. This is local viewer lifecycle software, not a patient/PT clinical or
+HHA document-family/visit bridge. See the appended evidence and
+docs/workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md.
+
 CURRENT AUTHORIZATION READ CONTEXT — DECEMBER 4, 2026 UTC (STAGED PR84)
 The office authorization view now retains only the current office/member/session
 read result or error, stops stale paging and owns its loading state. Unloaded/
@@ -6548,3 +6557,42 @@ docs/workforce/AUTHORIZATION_READ_CONTEXT_2026-12-04.md
 https://github.com/jnwokorie1957/pthhs/pull/84
 https://github.com/jnwokorie1957/pthhs/actions/runs/47251810083
 https://github.com/jnwokorie1957/pthhs/actions/runs/47252139543
+
+IMPLEMENTED PRIVATE PDF PREVIEW CONTEXT — DECEMBER 4, 2026 UTC
+Source basisfa6d47b33cc96b42a54ab90eccb2e7270f47ec6a preserves PR81/83/84, document-
+family research and the public39-versus-main38 article provenance task. Existing
+local forms, completed packets and authorization document review call the shared
+private PDF renderer with caller-context checks. No new endpoint or role access.
+
+source/workforce/workforce-private-pdf.js checked context around the whole page
+loop but could continue after delayed import/blob/page/render/image operations.
+A fictional session-clear case repopulates a cleared preview after rendering;
+obsolete errors reach the caller, and callbacks that invalidate context can still
+be followed by completion/export controls. New checks run before view mutation,
+after asynchronous boundaries and after ready/page callbacks. Obtained pages
+are cleaned in finally; loading tasks are disposed once, including session
+cleanup. Stale failures are discarded and current failures remain observable.
+
+Ten new fictional cases reproduce10failures in the28-case final baseline against
+preceding generated source. All28focused cases pass on editable/generated
+viewers, with all864root/47files, deterministic assets, unchanged performance,
+repository audit and diff checks passing. Normal release receipts remain pending. Existing18cases retain packet/form,
+page/signature review, export locks and completed large-packet behavior. New cases
+use no real PDF/API/source/action/print/download or message. Generated viewer
+version2d5f147321fa; workforce entry changes only this reference. Assets, unchanged
+performance and diff checks pass; no backend/dependency/runner/control/article edit.
+
+This local lifecycle correction does not establish clinical review, family sharing,
+effective PT assignment, HHA visit/document-family/version/reviewer/action links,
+EVV verification or payment readiness. It cannot recall an already exported copy.
+The proposed patient authorized schedule/released-document, PT caseload/note and
+independent office scheduling/authorization/EVV/billing connections retain their
+existing source/role contracts. No urgent new policy choice. After permitted
+publication/module approval and normal URL-verifiable authorized browser access,
+verify exact served bytes and approved fictional stale-close/context/session plus
+current paging/signature/export cases. Native/tenant acceptance stays separate;
+no real signature/document/print or source write is required. Existing browser
+URL-policy stop was not retried/bypassed. January1 2027 Central shared/module
+controls remain; originalOctober24 staysresolvedOctober31. No source time recovery,
+clinical/financial decision, broader grant, provider operation or communication.
+docs/workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md
