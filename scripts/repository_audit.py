@@ -164,7 +164,15 @@ class PublicReferenceParser(HTMLParser):
         values = {key.lower(): value or "" for key, value in attrs}
         for attribute in ("href", "src", "action", "poster"):
             if values.get(attribute):
-                self.references.append((attribute, values[attribute]))
+                reference_type = attribute
+                if (
+                    attribute == "href"
+                    and tag == "link"
+                    and values.get("rel") == "preload"
+                    and values.get("as") == "fetch"
+                ):
+                    reference_type = "fetch preload"
+                self.references.append((reference_type, values[attribute]))
         for attribute in ("srcset", "imagesrcset"):
             for candidate in values.get(attribute, "").split(","):
                 parts = candidate.strip().split(maxsplit=1)
@@ -245,6 +253,12 @@ def validate_public_html(text_by_path: dict[Path, str]) -> tuple[int, int, int]:
             continue
         rewrites.add(source.rstrip("/"))
     configured_routes = redirects | rewrites
+    caregiver_configuration_preload = any(
+        row.get("source") == "/caregiver/workforce-api/**"
+        and row.get("function", {}).get("functionId") == "workforceApi"
+        for row in hosting.get("rewrites", [])
+        if isinstance(row.get("function"), dict)
+    )
     checked = 0
     internal_pages = 0
     marketing_pages = marketing_html_files(PUBLIC)
@@ -256,6 +270,15 @@ def validate_public_html(text_by_path: dict[Path, str]) -> tuple[int, int, int]:
         parser = PublicReferenceParser()
         parser.feed(text)
         for attribute, value in parser.references:
+            # This public GET is served by Firebase Functions rather than a static file.
+            if (
+                caregiver_configuration_preload
+                and path == PUBLIC / "caregiver.html"
+                and attribute == "fetch preload"
+                and value == "/caregiver/workforce-api/configuration"
+            ):
+                checked += 1
+                continue
             checked += int(validate_public_reference(path, attribute, value, configured_routes))
     return len(marketing_pages), internal_pages, checked
 
