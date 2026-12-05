@@ -1,6 +1,16 @@
 PRIMETIME ROLE AND WORKFLOW RESEARCH
-Updated: December 4, 2026 UTC
+Updated: December 5, 2026 UTC
 Scope: PTHHS /primetime, repository jnwokorie1957/pthhs.
+
+CURRENT PORTAL NAVIGATION SAVE CONTEXT — DECEMBER 5, 2026 UTC (LOCAL)
+The existing caregiver portal now retains the latest requested destination while
+review/form flushes settle. Obsolete continuations/errors/history rollback and
+previous-session work cannot replace it or start the next flush. Current failed
+saves keep the current screen/read valid. Eight baseline failures; all22focused
+cases pass on editable/generated source, with875root/47files and original budget/
+assets/performance/audit/diff. Normal release receipts remain pending. This is local
+portal navigation, not a patient/PT clinical or HHA document/visit bridge.
+See docs/workforce/NAVIGATION_SAVE_CONTEXT_2026-12-05.md and appended evidence.
 
 CURRENT PDF PREVIEW CONTEXT — DECEMBER 4, 2026 UTC (STAGED PR85)
 The existing private viewer now stops stale asynchronous preparation/rendering
@@ -6611,3 +6621,48 @@ docs/workforce/PDF_PREVIEW_CONTEXT_2026-12-04.md
 https://github.com/jnwokorie1957/pthhs/pull/85
 https://github.com/jnwokorie1957/pthhs/actions/runs/47353089094
 https://github.com/jnwokorie1957/pthhs/actions/runs/47353290915
+
+IMPLEMENTED PORTAL NAVIGATION SAVE CONTEXT — DECEMBER 5, 2026 UTC
+Source basis0155581343e9d162d55657078c122552be0d2fc3 preserves PR81/83/84/85,
+current primary document-family research and the independent public article
+source/provenance task. The existing caregiver portal connects Home, application,
+profile, documents, opportunities and separately enabled own-schedule sections.
+This correction concerns that local navigation; no new source read/role/module.
+
+source/workforce/workforce-navigation.js previously awaited review/form flushes
+before recording navigation context. Earlier choices could outlast newer choices;
+old failures could replace current status or history, and previous-session work
+could continue in a replacement context. A review flush finished after sign-out
+could start the next form save. Each request now owns an intent counter before
+waiting, invalidated by a newer navigation or session clear. Accepted-view
+generation remains separate so current save failure keeps the current screen
+and pending read valid. Current failures still block navigation; valid delayed
+choices run the same sequential flushes. Already-issued saves may finish, with
+no cancellation, record rewrite or inferred completion of another workflow.
+
+Eleven new fictional cases give final22cases/14pass/8expected baselinefailures
+against preceding generated source. All22 pass on editable/generated controllers,
+including existing own-schedule cases. New checks call mocked flushes/reads only;
+no real record save, API/source write, document, print/export or message. Initial
+raw budget exceeded by82bytes; smaller intent bookkeeping and local references
+to the same window/document objects fit the unchanged budget with the existing
+generator. No budget/compression/runner/dependency or backend/control edit.
+Generated navigation version7d832de64d89; caregiver entry changes only this
+reference. All875root/47files, assets, unchanged performance, repository audit
+and diff pass; normal release receipts remain pending.
+
+Patient schedule/released-document, effective PT assignment/caseload/plan and
+clinical family/version/reviewer/action links remain proposed with independent
+source/role contracts. A local page change, saved application, document review,
+assignment response or signed form does not establish clinical, authorization,
+EVV or payment status. Office scheduling/authorization/EVV/billing queues retain
+separate source receipts and completion. No urgent new owner policy decision.
+After permitted publication/module approval and normal URL-verifiable authorized
+browser restoration, verify exact served navigation and approved fictional
+save-delay/newer-choice, current/obsolete error/history/session cases. No real
+save or communication is needed for this software check. Native/source/role
+acceptance remains separate. Existing browser-policy stop not retried/bypassed;
+January1 2027 Central shared/module/source/security/sending controls retained.
+OriginalOctober24 staysresolvedOctober31; no recovered source time or financial/
+clinical decision, broader grant, provider operation or communication.
+docs/workforce/NAVIGATION_SAVE_CONTEXT_2026-12-05.md
