@@ -10,9 +10,26 @@ test('Phase 1 releases applicant review and opportunities to permitted staff wit
  assert.equal(new Date(STAFF_PHASE_ONE_AT).toISOString(),'2027-01-01T06:00:00.000Z');
 });
 test('Phase 1 blocks direct later-module routes and unknown future routes, while authorized owner preview continues after launch',()=>{
- for(const role of ['office','office_manager','hr','supervisor'] as const){const a=actor(role);for(const path of ['/staff/field-visits/x/pdf','/staff/admission-templates','/staff/clients/search','/staff/authorizations','/staff/accounts/lookup','/staff/roster','/staff/applications/x/packet/pdf','/staff/matching/openings/x','/staff/activity','/staff/future-tool'])assert.equal(staffRouteReleased(a,path,STAFF_PHASE_ONE_AT,env),false,path);for(const path of ['/staff/applicants','/staff/opportunities','/staff/opportunities/x/publish','/staff/training','/staff/invitations/accept'])assert.equal(staffRouteReleased(a,path,STAFF_PHASE_ONE_AT,env),true,path);}
+ for(const role of ['office','office_manager','hr','supervisor'] as const){const a=actor(role);for(const path of ['/staff/field-visits/x/pdf','/staff/admission-templates','/staff/clients/100/coverage','/staff/authorizations','/staff/accounts/lookup','/staff/roster','/staff/applications/x/packet/pdf','/staff/matching/openings/x','/staff/activity','/staff/future-tool'])assert.equal(staffRouteReleased(a,path,STAFF_PHASE_ONE_AT,env),false,path);for(const path of ['/staff/applicants','/staff/opportunities','/staff/opportunities/x/publish','/staff/training','/staff/invitations/accept'])assert.equal(staffRouteReleased(a,path,STAFF_PHASE_ONE_AT,env),true,path);}
  for(const at of [STAFF_PHASE_ONE_AT-1,STAFF_PHASE_ONE_AT,Date.parse('2027-03-01')])assert.equal(staffRouteReleased(actor('owner'),'/staff/field-visits',at,env),true);
  assert.equal(staffRouteReleased(actor(),'/staff/field-visits',STAFF_PHASE_ONE_AT-1,env),false);
+});
+test('January 1 displays the read-only client directory only for staff with an existing client grant',()=>{
+ const approved=actor('office'),limited=actor('office'),revoked=actor('office');
+ approved.grant.permissions=['field_visits.manage'];
+ limited.grant.permissions=['opportunities.read'];
+ revoked.grant.active=false;
+ for(const path of ['/staff/clients','/staff/clients/search','/staff/clients/123']){
+  assert.equal(staffRouteReleased(approved,path,STAFF_PHASE_ONE_AT-1,env),false);
+  assert.equal(staffRouteReleased(approved,path,STAFF_PHASE_ONE_AT,env),true);
+  assert.equal(staffRouteReleased(limited,path,STAFF_PHASE_ONE_AT,env),false);
+  assert.equal(staffRouteReleased(revoked,path,STAFF_PHASE_ONE_AT,env),false);
+ }
+ assert.equal(staffRelease(approved,STAFF_PHASE_ONE_AT,env).clientDirectory,true);
+ assert.equal(releasedStaffActor(approved,STAFF_PHASE_ONE_AT,env).grant.permissions.includes('field_visits.manage'),false);
+ approved.grant.permissions=['authorizations.manage'];
+ assert.equal(staffRouteReleased(approved,'/staff/clients/123',STAFF_PHASE_ONE_AT,env),true);
+ assert.equal(staffRouteReleased(approved,'/staff/clients/123/coverage',STAFF_PHASE_ONE_AT,env),false);
 });
 test('assignment schedules require Phase 2 approval in all release modes',()=>{
  const path='/staff/assignment-schedules/opening/application';

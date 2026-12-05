@@ -3,7 +3,7 @@ const s = view => {
   const role = r?.grant.role;
   switch (view) {
     case 'communications': return i('communications.read');
-    case 'clients': return i('field_visits.manage')||i('authorizations.manage');
+    case 'clients': return r?.release?.clientDirectory===true||i('field_visits.manage')||i('authorizations.manage');
     case 'activity': return r?.grant.active === true && (!r.release || r.release.modules.includes('activity'));
     case 'overview': return r?.grant.active !== false;
     case 'fieldvisits': return i('field_visits.manage');
