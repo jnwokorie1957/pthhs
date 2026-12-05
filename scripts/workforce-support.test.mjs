@@ -28,6 +28,22 @@ test('explicit active roster browsing uses the existing office route and appends
  await s.node('caregiver-roster-more').onclick();
  assert.deepEqual(requests,['/staff/roster','/staff/roster?after=105']);assert.equal(s.node('caregiver-account-results').children.length,2);assert.equal(s.node('caregiver-roster-more').hidden,true);
 });
+test('owner sync resumes a paused job and clears its checkpoint on sign-out',async()=>{
+ const jobs=[],s=setup(async (path,body)=>{
+   assert.equal(path,'/staff/roster/sync');
+   jobs.push(body.jobId??null);
+   return {jobId:'test-checkpoint',processed:1,total:2,complete:false,deferred:true,busy:true};
+ });
+ const owner={grant:{role:'owner',permissions:['accounts.support','staff.manage']}};
+ s.emit('workforce-session',owner);
+ await s.node('hha-roster-sync').onclick();
+ assert.match(s.node('hha-roster-sync-message').textContent,/Wait a minute/);
+ await s.node('hha-roster-sync').onclick();
+ s.emit('workforce-session-cleared');
+ s.emit('workforce-session',owner);
+ await s.node('hha-roster-sync').onclick();
+ assert.deepEqual(jobs,[null,'test-checkpoint',null]);
+});
 test('clearing a name prevents an older lookup from restoring results',async()=>{
  let finish;const s=setup(()=>new Promise(resolve=>finish=resolve));const pending=s.search();
  s.node('caregiver-account-name').value='';s.node('caregiver-account-name').oninput({});await s.flush();

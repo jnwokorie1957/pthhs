@@ -55,7 +55,7 @@ export function readHealthCells(row: Omit<ReturnType<typeof readHealthView>, "ou
 }
 export function readFailureOutcome(error: unknown): ReadOutcome {
   if (!(error instanceof WorkflowError)) return "failed";
-  if (error.code === "read_budget_exhausted_retry_next_minute" && error.status === 429) return "local_wait";
+  if (["read_budget_exhausted_retry_next_minute","background_read_budget_reserved"].includes(error.code) && error.status === 429) return "local_wait";
   if (error.code === "vendor_backoff_active" && error.status === 429) return "vendor_wait";
   if (error.code === "office_policy_changed_restart") return "scope_changed";
   if (error.status === 403) return "scope_refused";

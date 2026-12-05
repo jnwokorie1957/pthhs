@@ -1,6 +1,6 @@
 import type {OperationsWorkspace} from "../operations/workspace.js";
 import {FieldPath, type Firestore} from "firebase-admin/firestore";
-import {ACTIVE_HHA_CAREGIVER_STATUS, HHA_ROSTER_FRESHNESS_MS, cachedHhaName} from "./hhaCachedNames.js";
+import {ACTIVE_HHA_CAREGIVER_STATUS, HHA_ROSTER_FRESHNESS_MS, cachedHhaName, cachedHhaNames} from "./hhaCachedNames.js";
 import {identifier} from "../operations/reads.js";
 import {nameQuery,normalizeName} from "./directory.js";
 import {requirePermission,WorkforceError,type Actor} from "./policy.js";
@@ -46,6 +46,14 @@ export class HhaDirectory {
   return {items,hasMore,source:"hhaexchange" as const};
  }
  async profile(id:string){const context=await this.scope(),record=await this.record(identifier(id),context);if(!record)throw new WorkforceError(404,"caregiver_account_unavailable");const current=await this.scope();if(current.office!==context.office||current.revision!==context.revision)throw new WorkforceError(409,"revision_conflict");return record;}
+ async searchSaved(db: Firestore, input: unknown) {
+  const {office,revision}=await this.scope();
+  const rows=await db.collection("workforceHhaProfiles").where("office","==",office)
+   .select("id","office","firstName","lastName","status","code","fetchedAt","fields.EmployeeType").limit(5001).get();
+  const current=await this.scope();
+  if(current.office!==office||current.revision!==revision)throw new WorkforceError(409,"revision_conflict");
+  return cachedHhaNames(current.actor,office,input,rows.docs.map(doc=>doc.data()));
+ }
  async savedProfile(db: Firestore, id: string): Promise<HhaProfile | null> {
   const {office, revision} = await this.scope();
   const row = (await db.collection("workforceHhaProfiles").doc(identifier(id)).get()).data();

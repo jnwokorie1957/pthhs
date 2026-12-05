@@ -2,6 +2,7 @@ import {createHash,randomUUID} from "node:crypto";
 import {getAuth,type Auth} from "firebase-admin/auth";
 import {getFirestore} from "firebase-admin/firestore";
 import {parseGrant,requirePermission,WorkforceError,type Actor} from "./policy.js";
+import {WorkflowError} from "../operations/reads.js";
 import type {HhaProfile,HhaProfileSource} from "./hhaSource.js";
 
 const hash=(value:string)=>createHash("sha256").update(value).digest("hex");
@@ -23,12 +24,12 @@ export class HhaEnrollment {
   if(!jobId){const found=await this.source(this.office,actor.uid).discover();jobId=randomUUID();await this.db.collection("workforceHhaImports").doc(jobId).create({office:this.office,ids:found.ids,offset:0,revision:found.revision,createdAt:new Date().toISOString()});}
   if(!/^[a-zA-Z0-9_-]{1,128}$/.test(jobId))throw new WorkforceError(400,"invalid_request");
   const ref=this.db.collection("workforceHhaImports").doc(jobId),lease=randomUUID(),job=await this.db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!doc.exists||doc.data()!.office!==this.office)throw new WorkforceError(404,"import_not_found");const data=doc.data()!;if(data.leaseUntil>Date.now())throw new WorkforceError(409,"import_in_progress");tx.update(ref,{leaseUntil:Date.now()+90000,lease});return data;});
-  let offset=Number(job.offset),deferred=false;
+  let offset=Number(job.offset),deferred=false,busy=false;
   try{for(let count=0;count<3&&offset<job.ids.length;count++){
    const id=job.ids[offset];try{await this.stage(actor,id);}catch(error){if(error instanceof WorkforceError&&error.code==="hha_office_mismatch"){offset++;continue;}throw error;}offset++;
-  }}catch{deferred=true;}
+  }}catch(error){if(error instanceof WorkforceError&&error.code==="workforce_forbidden")throw error;deferred=true;busy=error instanceof WorkflowError&&error.status===429;}
   finally{await this.db.runTransaction(async tx=>{const doc=await tx.get(ref);if(doc.data()?.lease!==lease)throw new WorkforceError(409,"revision_conflict");tx.update(ref,{offset,leaseUntil:0});});}
-  await this.staff(actor);if(offset===job.ids.length)await this.db.collection("workforceHhaRosterReady").doc(this.office).set({office:this.office,completedAt:new Date().toISOString(),total:job.ids.length});return {jobId,processed:offset,total:job.ids.length,complete:offset===job.ids.length,deferred};
+  requirePermission(await this.staff(actor),"staff.manage",this.office);if(offset===job.ids.length)await this.db.collection("workforceHhaRosterReady").doc(this.office).set({office:this.office,completedAt:new Date().toISOString(),total:job.ids.length});return {jobId,processed:offset,total:job.ids.length,complete:offset===job.ids.length,deferred,busy};
  }
  private async match(email:string){const ready=await this.db.collection("workforceHhaRosterReady").doc(this.office).get();if(!ready.exists||ready.data()?.office!==this.office||typeof ready.data()?.completedAt!=="string")return null;const query=await this.db.collection("workforceHhaProfiles").where("emailKey","==",hash(email)).limit(2).get();if(query.docs.length!==1)return null;const profile=query.docs[0]!.data() as HhaProfile;if(profile.office!==this.office)return null;return profile;}
  async requestAccess(input:unknown,network:string,staffActor?:Actor){
