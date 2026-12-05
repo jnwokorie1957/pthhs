@@ -52,3 +52,13 @@ test('phase-one navigation exposes applicant review and opportunities without la
  const s=setup();s.emit('workforce-session',{grant:{active:true,role:'office',offices:['office-a'],permissions:['applicants.review','opportunities.read','opportunities.edit']},release:{phase:'phase_one',modules:[]}});
  assert.deepEqual(s.links.filter(link=>!link.hidden).map(link=>link.dataset.managerGo),['overview','opportunities','applicants']);for(const view of ['accounts','applications','fieldvisits','clients','authorizations','activity','access'])assert.equal(s.show(view),false,view);assert.equal(s.show('applicants'),true);
 });
+test('January client directory appears without exposing forms or authorization management',()=>{
+ const s=setup();
+ s.emit('workforce-session',{grant:{active:true,role:'office',offices:['office-a'],permissions:['applicants.review','opportunities.read']},release:{phase:'phase_one',modules:[],clientDirectory:true}});
+ assert.equal(s.links.find(link=>link.dataset.managerGo==='clients').hidden,false);
+ assert.equal(s.show('clients'),true);
+ assert.equal(s.show('fieldvisits'),false);
+ assert.equal(s.show('authorizations'),false);
+ s.emit('workforce-session-cleared');
+ assert.equal(s.show('clients'),false);
+});

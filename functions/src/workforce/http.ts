@@ -354,7 +354,7 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     const store = new WorkforceStore();
     const credentials = new StaffCredentials(store);
     const staffSession = async (actor: Awaited<ReturnType<typeof store.actor>>) => ({
-      ...releasedStaffActor(actor), release:{phase:staffRelease(actor).phase,launchAt:staffRelease(actor).launchAt,modules:laterModules.filter(module=>staffRelease(actor).has(module))}, trainingRequired: await store.trainingRequired(actor),
+      ...releasedStaffActor(actor), release:{phase:staffRelease(actor).phase,launchAt:staffRelease(actor).launchAt,modules:laterModules.filter(module=>staffRelease(actor).has(module)),clientDirectory:staffRelease(actor).clientDirectory}, trainingRequired: await store.trainingRequired(actor),
       passwordSetupRequired: await credentials.setupRequired(actor.uid),
     });
     if (path === "/session" && req.method === "GET") {

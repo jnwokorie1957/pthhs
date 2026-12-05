@@ -1,8 +1,13 @@
 import {createHash} from 'node:crypto';
 import type {OperationsWorkspace} from '../operations/workspace.js';
-import {requirePermission,WorkforceError,type Actor} from './policy.js';
+import {WorkforceError,type Actor} from './policy.js';
+import {staffRelease} from './staffRelease.js';
 type Workspace=Pick<OperationsWorkspace,'settings'|'query'>;
-export function clientAccess(actor:Actor,office?:string){requirePermission(actor,actor.grant.permissions.includes('field_visits.manage')?'field_visits.manage':'authorizations.manage',office);}
+export function clientAccess(actor:Actor,office?:string){
+ if(!staffRelease(actor).clientDirectory||office!==undefined&&!actor.grant.offices.includes(office)){
+  throw new WorkforceError(403,'workforce_forbidden');
+ }
+}
 const identifier=(id:unknown)=>{if(typeof id!=='string'||!/^\d{1,10}$/.test(id))throw new WorkforceError(400,'invalid_request');return id;};
 export class ClientDirectory {
  constructor(private workspace:Workspace,private actor:()=>Promise<Actor>){}
