@@ -20,6 +20,31 @@
   }
 
   function setupMobileNavigation() {
+    const menu = document.querySelector('.site-header .mobile-site-menu');
+    if (menu) {
+      const toggle = menu.querySelector('summary');
+      menu.addEventListener('click', event => {
+        if (event.target instanceof Element && event.target.closest('.mobile-nav-links a[href]')) menu.open = false;
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+          menu.open = false;
+          toggle.focus();
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      }, {passive: true});
+      const mobileQuery = window.matchMedia('(max-width: 900px)');
+      const closeOnDesktop = event => {
+        if (!event.matches) menu.open = false;
+      };
+      if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', closeOnDesktop);
+      else mobileQuery.addListener(closeOnDesktop);
+      return;
+    }
+
+    // Older cached HTML uses the button-based menu until it receives the new header.
     document.querySelectorAll('.site-header .nav-wrap').forEach((navWrap, index) => {
       const nav = navWrap.querySelector(':scope > .site-nav');
       if (!nav || nav.dataset.mobileEnhanced === 'true') return;

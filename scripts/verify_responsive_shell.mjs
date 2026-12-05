@@ -15,13 +15,13 @@ const routes = [
   '/locations/houston',
   '/home-care-insurance',
   '/home-care-resources',
-  '/home-care-careers',
+  '/articles',
   '/home-care-contact-us',
   '/home-care-client-reviews',
   '/privacy-policy'
 ];
 
-const browser = await chromium.launch({ headless: true, executablePath: chromium.executablePath() });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || chromium.executablePath() });
 const errors = [];
 let checks = 0;
 
@@ -70,11 +70,15 @@ try {
       if (width <= 900) {
         if (!layout.toggle || !layout.bar) errors.push(`${width}px ${route}: mobile controls not visible`);
         if (layout.footerBottomPadding < layout.barHeight) errors.push(`${width}px ${route}: mobile bar may cover footer content`);
-        const toggle = page.locator('.menu-toggle');
+        const menu = page.locator('.mobile-site-menu');
+        const toggle = menu.locator('summary');
+        const top = await page.locator('#main-content').evaluate(node => node.getBoundingClientRect().top);
         await toggle.click();
-        if (await toggle.getAttribute('aria-expanded') !== 'true') errors.push(`${width}px ${route}: menu did not open`);
+        if (!await menu.evaluate(node => node.open)) errors.push(`${width}px ${route}: menu did not open`);
+        const openTop = await page.locator('#main-content').evaluate(node => node.getBoundingClientRect().top);
+        if (Math.abs(top - openTop) > 1) errors.push(`${width}px ${route}: menu moved the page by ${openTop - top}px`);
         await page.keyboard.press('Escape');
-        if (await toggle.getAttribute('aria-expanded') !== 'false') errors.push(`${width}px ${route}: Escape did not close menu`);
+        if (await menu.evaluate(node => node.open)) errors.push(`${width}px ${route}: Escape did not close menu`);
         const focused = await toggle.evaluate((node) => node === document.activeElement);
         if (!focused) errors.push(`${width}px ${route}: menu focus did not return`);
       } else {

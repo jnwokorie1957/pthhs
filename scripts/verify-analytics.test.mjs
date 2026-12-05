@@ -4,15 +4,40 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 const source=fs.readFileSync(new URL('../public/assets/analytics.js',import.meta.url),'utf8');
 function run(overrides={}){
- const listeners={},scripts=[],requests=[];
- const context={URL,Date,Element:class{},location:{hostname:'pthhs.net',origin:'https://pthhs.net',pathname:'/home-care-services',href:'https://pthhs.net/home-care-services?email=private@example.test#patient'},navigator:{},window:{},document:{title:'Public services',referrer:'https://search.example.test/?q=private@example.test',querySelector:q=>q.includes('canonical')?{href:'https://pthhs.net/home-care-services'}:null,createElement:()=>({}),head:{append:s=>scripts.push(s)},addEventListener:(name,fn)=>listeners[name]=fn},...overrides};
+ const listeners={},loadListeners={},scripts=[],requests=[],timers=[],idleCallbacks=[];
+ const window={
+   addEventListener:(name,fn)=>loadListeners[name]=fn,
+   setTimeout:(fn,ms)=>timers.push({fn,ms}),
+   requestIdleCallback:(fn,options)=>idleCallbacks.push({fn,options}),
+   ...overrides.window,
+ };
+ const context={URL,Date,Element:class{},location:{hostname:'pthhs.net',origin:'https://pthhs.net',pathname:'/home-care-services',href:'https://pthhs.net/home-care-services?email=private@example.test#patient'},navigator:{},document:{title:'Public services',referrer:'https://search.example.test/?q=private@example.test',querySelector:q=>q.includes('canonical')?{href:'https://pthhs.net/home-care-services'}:null,createElement:()=>({}),head:{append:s=>scripts.push(s)},addEventListener:(name,fn)=>listeners[name]=fn},...overrides,window};
  context.fetch=(...args)=>{requests.push(args);return Promise.resolve({ok:true});};
- vm.runInNewContext(source,context);return{...context,scripts,listeners,requests};
+ vm.runInNewContext(source,context);return{...context,scripts,listeners,loadListeners,requests,timers,idleCallbacks};
 }
 test('public tracking strips URL query, fragment and referrer search and disables advertising',()=>{
- const c=run();assert.equal(c.scripts.length,1);const commands=c.window.dataLayer.map(x=>Array.from(x));
+ const c=run();const commands=c.window.dataLayer.map(x=>Array.from(x));
  const config=commands.find(x=>x[0]==='config')[2];assert.equal(config.page_location,'https://pthhs.net/home-care-services');assert.equal(config.page_referrer,'https://search.example.test/');assert.equal(config.allow_google_signals,false);assert.equal(config.allow_ad_personalization_signals,false);
  assert.equal(JSON.stringify(commands).includes('private@example.test'),false);assert.equal(commands[0][2].ad_storage,'denied');
+});
+
+test('the Google tag waits until page load and an idle callback, with a timer fallback',()=>{
+  const c=run();
+  assert.equal(c.scripts.length,0);
+  assert.equal(c.timers.length,0);
+  c.loadListeners.load();
+  assert.equal(c.scripts.length,0);
+  assert.equal(c.timers[0].ms,1500);
+  c.timers[0].fn();
+  assert.equal(c.scripts.length,0);
+  assert.equal(c.idleCallbacks[0].options.timeout,2000);
+  c.idleCallbacks[0].fn();
+  assert.equal(c.scripts.length,1);
+  assert.equal(c.scripts[0].fetchPriority,'low');
+  const fallback=run({window:{requestIdleCallback:undefined}});
+  fallback.loadListeners.load();
+  fallback.timers[0].fn();
+  assert.equal(fallback.scripts.length,1);
 });
 test('internal operations, unknown hosts, privacy signals and noindex pages never load a tag',()=>{
  for(const overrides of [{location:{hostname:'pthhs.net',pathname:'/primetime'}},{location:{hostname:'preview.web.app',pathname:'/'}},{navigator:{globalPrivacyControl:true}},{navigator:{doNotTrack:'1'}},{document:{querySelector:()=>({content:'noindex,nofollow'})}}]){const c=run(overrides);assert.equal(c.scripts.length,0);assert.equal(c.requests.length,0);}
@@ -24,9 +49,20 @@ test('first-party counter sends exactly one fixed payload per document without r
   assert.equal(options.credentials,'omit');assert.equal(options.referrerPolicy,'no-referrer');assert.equal(options.keepalive,true);
   assert.doesNotMatch(JSON.stringify(options),/private|email|phone|patient|location|clientId/);
 });
-test('contact tracking sends intent without destination or link text',()=>{
- const c=run();const target=new c.Element();target.closest=()=>({getAttribute:()=> 'mailto:private@example.test?body=private-health-details'});
- c.listeners.click({target});const last=c.window.dataLayer.at(-1);assert.equal(last[1],'email_click');assert.equal(JSON.stringify(Array.from(last)).includes('private'),false);
+test('early phone and email clicks queue intent and start exactly one tag without delaying either link',()=>{
+ const c=run();
+ c.loadListeners.load();
+ c.timers[0].fn();
+ for(const [href,name] of [['tel:5550100','phone_click'],['mailto:private@example.test?body=private-health-details','email_click']]){
+   const target=new c.Element();target.closest=()=>({getAttribute:()=>href});
+   c.listeners.click({target,preventDefault:()=>assert.fail('Contact navigation must remain immediate')});
+   const last=c.window.dataLayer.at(-1);
+   assert.equal(last[1],name);
+   assert.doesNotMatch(JSON.stringify(Array.from(last)),/private|5550100/);
+ }
+ c.idleCallbacks[0].fn();
+ assert.equal(c.scripts.length,1);
+ assert.equal(c.scripts[0].fetchPriority,'auto');
 });
 
 test('presence shares a temporary browser token across tabs, stops hidden heartbeats and never inflates page views',()=>{

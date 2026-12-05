@@ -51,15 +51,40 @@
   gtag('js', new Date());
   gtag('config', site[0], {page_location: page.href, page_referrer: referrer, page_title: document.title,
     allow_google_signals: false, allow_ad_personalization_signals: false, cookie_flags: 'SameSite=Lax;Secure'});
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + site[0];
-  document.head.append(script);
+  let tagRequested = false;
+  function loadTag(priority) {
+    if (tagRequested) return;
+    tagRequested = true;
+    const script = document.createElement('script');
+    script.async = true;
+    script.fetchPriority = priority;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + site[0];
+    document.head.append(script);
+  }
+
+  function scheduleTag() {
+    // Give the page time to handle its first interactions before loading Google.
+    window.setTimeout(() => {
+      if (tagRequested) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => loadTag('low'), {timeout: 2000});
+      } else {
+        loadTag('low');
+      }
+    }, 1500);
+  }
+
+  if (document.readyState === 'complete') scheduleTag();
+  else window.addEventListener('load', scheduleTag, {once: true});
+
   // Count contact intent, never the destination number, address, message or form data.
   document.addEventListener('click', event => {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     const href = link?.getAttribute('href') || '';
     const name = /^tel:/i.test(href) ? 'phone_click' : /^mailto:/i.test(href) ? 'email_click' : null;
-    if (name) gtag('event', name, {send_to: site[0], page_location: page.href, page_referrer: referrer});
-  });
+    if (!name) return;
+    gtag('event', name, {send_to: site[0], page_location: page.href, page_referrer: referrer});
+    // Transport can start immediately on contact intent without delaying the link.
+    loadTag('auto');
+  }, {capture: true, passive: true});
 })();

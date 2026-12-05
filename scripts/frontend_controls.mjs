@@ -5,6 +5,7 @@ import { promises as fs, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { marketingHtmlFiles, stripLayoutIndentation } from "./site-scope.mjs";
+import { withStaticMobileHeader } from "./mobile-site-header.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = path.join(root, "public");
@@ -21,7 +22,7 @@ let references = 0;
 for (const file of htmlFiles) {
   const original = await fs.readFile(file, "utf8");
   const withAnalytics = /<meta[^>]+content=["'][^"']*noindex/i.test(original) || !original.includes('rel="canonical"') || original.includes('/assets/analytics.js') ? original : original.replace('</head>', '<script src="/assets/analytics.js" defer></script></head>');
-  const normalized = withAnalytics
+  const normalized = withStaticMobileHeader(withAnalytics)
     .replace(/<p style=["']margin-top:26px["']>/g, '<p class="action-row-spaced">')
     .replace(/<div class=["']hero-actions["'] style=["']margin-top:26px["']>/g, '<div class="hero-actions hero-actions-spaced">')
     .replace(/<h2 class=["']section-title["'] style=["']margin-top:40px["']>/g, '<h2 class="section-title section-title-spaced">');

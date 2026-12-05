@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { marketingHtmlFiles } from './site-scope.mjs';
+import { withStaticMobileHeader } from './mobile-site-header.mjs';
 
 const publicDir = path.join(process.cwd(), 'public');
 
@@ -19,18 +20,23 @@ for (const file of await marketingHtmlFiles(publicDir)) {
       rel === 'index.html') {
     failures.push(`${rel}: homepage address link was not generated correctly`);
   }
-  if (/<header\b[^>]*class=["'][^"']*site-header/i.test(html) && !html.includes('/assets/site-enhancements.js')) {
-    failures.push(`${rel}: site header is missing the shared enhancement script`);
+  if (/<header\b[^>]*class=["'][^"']*site-header/i.test(html)) {
+    if (!html.includes('/assets/site-enhancements.js')) {
+      failures.push(`${rel}: site header is missing the shared enhancement script`);
+    }
+    if (!html.includes('<details class="mobile-site-menu">') || withStaticMobileHeader(html) !== html) {
+      failures.push(`${rel}: native mobile menu is missing or differs from the primary links`);
+    }
   }
 }
 
 const enhancementJs = await fs.readFile(path.join(publicDir, 'assets', 'site-enhancements.js'), 'utf8');
-const polishCss = await fs.readFile(path.join(publicDir, 'assets', 'polish.css'), 'utf8');
-if (!enhancementJs.includes('setupMobileNavigation') || !enhancementJs.includes('menu-toggle')) {
+const headerCss = await fs.readFile(path.join(publicDir, 'assets', 'mobile-site-header.css'), 'utf8');
+if (!enhancementJs.includes('setupMobileNavigation') || !enhancementJs.includes('mobile-site-menu')) {
   failures.push('site-enhancements.js: mobile hamburger navigation logic is missing');
 }
-if (!polishCss.includes('.menu-toggle') || !polishCss.includes('site-nav[data-mobile-enhanced')) {
-  failures.push('polish.css: mobile hamburger navigation styles are missing');
+if (!headerCss.includes('.menu-toggle') || !headerCss.includes('.mobile-site-menu[open] > .mobile-nav-links')) {
+  failures.push('mobile-site-header.css: mobile hamburger navigation styles are missing');
 }
 
 if (failures.length) {

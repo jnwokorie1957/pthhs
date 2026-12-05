@@ -34,8 +34,8 @@ class PageAudit(HTMLParser):
         self.footers = 0
         self.mobile_bars = 0
         self.skip_links = 0
-        self.in_primary_nav = False
-        self.nav_hrefs: list[str] = []
+        self.primary_nav: str | None = None
+        self.nav_hrefs: dict[str, list[str]] = {}
         self.primary_actions: list[tuple[str, str]] = []
         self.current_anchor: tuple[str, str] | None = None
 
@@ -48,14 +48,16 @@ class PageAudit(HTMLParser):
         if "mobile-care-bar" in classes: self.mobile_bars += 1
         if "skip-link" in classes: self.skip_links += 1
         if tag == "nav" and attr.get("aria-label", "").lower() == "primary navigation":
-            self.in_primary_nav = True
+            self.primary_nav = attr.get("class", "")
+            self.nav_hrefs.setdefault(self.primary_nav, [])
         if tag == "a":
-            if self.in_primary_nav: self.nav_hrefs.append(attr.get("href", ""))
+            if self.primary_nav is not None:
+                self.nav_hrefs[self.primary_nav].append(attr.get("href", ""))
             if "btn-primary" in classes:
                 self.current_anchor = (attr.get("href", ""), "")
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "nav" and self.in_primary_nav: self.in_primary_nav = False
+        if tag == "nav": self.primary_nav = None
         if tag == "a" and self.current_anchor:
             self.primary_actions.append(self.current_anchor)
             self.current_anchor = None
@@ -79,7 +81,7 @@ for path in marketing_pages:
         errors.append(f"shared mobile bar or skip link missing: {relative}")
     if '<main id="main-content" tabindex="-1">' not in text:
         errors.append(f"canonical main target missing: {relative}")
-    expected_nav = NAV_HREFS.copy()
+    expected_nav = {"site-nav": NAV_HREFS, "mobile-nav-links": NAV_HREFS}
     if parser.nav_hrefs != expected_nav:
         errors.append(f"information architecture differs: {relative}")
     if "/assets/components.css" not in text:

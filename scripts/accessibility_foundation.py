@@ -17,6 +17,7 @@ RUNTIME_ASSETS = {
     "assets/components.css",
     "assets/home.css",
     "assets/modern.css",
+    "assets/mobile-site-header.css",
     "assets/polish.css",
     "assets/section-pages.css",
     "assets/site-enhancements.js",
