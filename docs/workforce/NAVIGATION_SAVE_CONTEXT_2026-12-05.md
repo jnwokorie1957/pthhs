@@ -37,8 +37,30 @@ deterministic generator; no budget, compression setting or runner changed.
 Navigation asset version is `7d832de64d89`. The caregiver entry changes only that
 reference. Deterministic workforce/Primetime assets, unchanged performance and
 diff checks, all875 root tests across47files and repository audit pass. Normal
-quality/merge/scope/after-push production receipts remain pending. No backend, dependency, public article or release
+quality jobs and exact main-push scope pass; all deployments skip. The fix is
+merged and staged, with production/native acceptance pending. No backend, dependency, public article or release
 control changes are included; the independent article-provenance task remains.
+
+## Release and production evidence
+
+[PR90](https://github.com/jnwokorie1957/pthhs/pull/90) reviewed head
+`190837019fae2554ea96754ada99e7fb323df2a4` merged as
+`8e96f4c510e089e5d78913dcd120059d62c41782`; reviewed and merged trees agree.
+[Quality run47550627254](https://github.com/jnwokorie1957/pthhs/actions/runs/47550627254)
+passed static/repository job145769251852 and backend job145769252448.
+[Normal main push47550828663](https://github.com/jnwokorie1957/pthhs/actions/runs/47550828663)
+scope job145769900230 verified full scope and that exact merged source.
+Backend145769970233, Hosting145769970902 and analytics145769971046 all skipped.
+Before runtime edits, isolated control proof02015a7/run46225743350 was rechecked:
+exact none and all three deployments skipped. No control, date, blind workflow
+retry or manual dispatch was changed/used.
+
+At17:58:10UTC December5 after the main push, anonymous Primetime200/no-cache,
+caregiver200/no-store and session401/no-store pass. Private pages retain page/
+header noindex, and the denied session retains header noindex. The referenced
+navigation asset returned200 and matched neither source basis nor this fix.
+This verifies the checked public boundary, not delivery or native acceptance of
+PR90. No authenticated source, real record values or response bodies were saved.
 
 ## Publication and remaining acceptance
 
