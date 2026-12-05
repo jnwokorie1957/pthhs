@@ -1,10 +1,11 @@
 /* Navigation only: all records and actions still use the existing authorized API. */
 (() => {
-  const el = id => document.getElementById(id);
+  const page=document,portal=window;
+  const el = id => page.getElementById(id);
   if (!el('caregiver-dashboard')) return;
-  let context = null, generation = 0, route = 'home';
+  let context = null, generation = 0, intent = 0, route = 'home';
   const titles = {home:'Home',schedule:'My schedule',application:'My application',profile:'My profile',documents:'Documents & forms',opportunities:'Opportunities'};
-  const node = (tag, label, cls) => { const n=document.createElement(tag); n.textContent=label; if(cls)n.className=cls; return n; };
+  const node = (tag, label, cls) => { const n=page.createElement(tag); n.textContent=label; if(cls)n.className=cls; return n; };
   const read = () => {const [view, query='']=location.hash.slice(1).split('?');return {view:titles[view]?view:'home',params:new URLSearchParams(query)};};
   function set(view, params={}, replace=false) {
     const query=new URLSearchParams(params).toString(), hash='#'+view+(query?'?'+query:'');
@@ -82,7 +83,7 @@
     if(context.actor.existingCaregiver) {
       if (context.actor.existingOpportunityInterestEnabled) void selectionNotices(target, seq, context.api);
       card(target,'Your caregiver profile','Review the information held by the office.',link('View my profile','profile',{},true));
-      void window.WorkforceMatching?.notices(target,{api:context.api,current:()=>seq===generation});
+      void portal.WorkforceMatching?.notices(target,{api:context.api,current:()=>seq===generation});
       card(target,'Your documents','Access your existing personnel files. No duplicate ID upload is needed.',link('View documents','documents'));return;
     }
     if(context.actor.applicationsEnabled===false) {card(target,'Applications are not open yet','Contact the office for help with the current application process.');target.append(link('Browse opportunities','opportunities'));return;}
@@ -96,11 +97,11 @@
     if(context.actor.existingCaregiver){
       const data=await context.api('/application/hha-profile');if(seq!==generation)return;
       heading(target,filesOnly?'Documents & forms':'My profile','Information from HHAeXchange. Contact the office to request a correction.');
-      const body=node('div','');target.append(body);window.WorkforceHha.render(body,data,context.api,'/application/hha-files/',()=>seq===generation);
+      const body=node('div','');target.append(body);portal.WorkforceHha.render(body,data,context.api,'/application/hha-files/',()=>seq===generation);
       // Keep one source of truth; show the requested slice of the existing renderer.
       let inFiles=false;for(const child of [...body.children]){if(child.tagName==='H3'&&child.textContent==='Files from HHAeXchange')inFiles=true;child.hidden=filesOnly?!inFiles:inFiles;}
-      if(!filesOnly)void window.WorkforceMatching?.preferences(target,{api:context.api,current:()=>seq===generation});
-      if(!filesOnly)window.WorkforceHhaRecords?.mount(target,{api:context.api,current:()=>seq===generation});
+      if(!filesOnly)void portal.WorkforceMatching?.preferences(target,{api:context.api,current:()=>seq===generation});
+      if(!filesOnly)portal.WorkforceHhaRecords?.mount(target,{api:context.api,current:()=>seq===generation});
       if(data.profile.fetchedAt)target.append(node('p','Last synchronized: '+new Date(data.profile.fetchedAt).toLocaleString(),'small-note'));return;
     }
     const result=await context.api('/application');if(seq!==generation)return;
@@ -124,38 +125,38 @@
       card(target,labels[kind],status+' · '+(kind==='cch'?'Required before application submission.':kind==='i9'?'Sign after accepting an offer; employer verification is separate.':'Complete during onboarding as directed by the office.'),link(record?.state==='submitted'?'View form':'Open form','application',{section:'Tax & employment forms',form:kind}));
     });
   }
-  async function navigate(view,params={},fromHistory=false) {
-    if(!context)return;
-    try {await window.WorkforceReview?.flush();await window.WorkforceForms?.flush();}
-    catch(error){el('session-status').textContent='Your changes could not be saved. '+error.message;if(fromHistory)history.replaceState(null,'',location.pathname+location.search+'#'+route);return;}
-    if(!context)return;const seq=++generation;route=titles[view]?view:'home';
+  async function navigate(view,params={},restoring=false) {
+    if(!context)return;const turn=++intent,valid=()=>turn===intent;
+    try {await portal.WorkforceReview?.flush();if(!valid())return;await portal.WorkforceForms?.flush();}
+    catch(error){if(!valid())return;el('session-status').textContent='Your changes could not be saved. '+error.message;if(restoring)history.replaceState(null,'',location.pathname+location.search+'#'+route);return;}
+    if(!valid())return;const seq=++generation;route=titles[view]?view:'home';
     if((route==='application')&&(context.actor.existingCaregiver||context.actor.applicationsEnabled===false))route='home';
     if(route==='schedule'&&!context.actor.scheduleEnabled)route='home';
-    window.WorkforceForms?.clear();window.WorkforceHha?.clear();hide();
-    if(!fromHistory)set(route,params);document.title=titles[route]+' | Primetime';
-    for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');
+    portal.WorkforceForms?.clear();portal.WorkforceHha?.clear();hide();
+    if(!restoring)set(route,params);page.title=titles[route]+' | Primetime';
+    for(const a of page.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');
     el('portal-account-menu').open=false;el('session-status').textContent='';
     try {
       if(route==='application'){context.application(undefined,params);return;}
-      if(route==='opportunities'){if(!fromHistory){const url=new URL(location.href);url.searchParams.delete('opportunity');history.replaceState(null,'',url.pathname+url.search+url.hash);}await context.jobs();return;}
+      if(route==='opportunities'){if(!restoring){const url=new URL(location.href);url.searchParams.delete('opportunity');history.replaceState(null,'',url.pathname+url.search+url.hash);}await context.jobs();return;}
       const target=el('portal-'+route);target.hidden=false;heading(target,titles[route],'Loading…');
       if (route==='schedule') {
         heading(target,'My schedule','Office-confirmed assignment shifts · Central time');
-        await import(document.body.dataset.scheduleSrc);
+        await import(page.body.dataset.scheduleSrc);
         if (seq !== generation) return;
-        await window.WorkforceSchedule.caregiver(target,context.api,()=>seq===generation);
+        await portal.WorkforceSchedule.caregiver(target,context.api,()=>seq===generation);
       } else await (route==='home'?home(target,seq):route==='profile'?profile(target,seq):documents(target,seq));
       if(seq===generation)target.querySelector('h1')?.focus({preventScroll:true});
     }catch(error){if(seq===generation)el('session-status').textContent='Unable to load this section. '+error.message;}
   }
-  window.WorkforceNavigation={set,navigate,mount(next){context=next;el('portal-schedule-link').hidden=!next.actor.scheduleEnabled;el('portal-home-link').hidden=false;el('portal-application-link').hidden=next.actor.existingCaregiver||next.actor.applicationsEnabled===false;const current=read();if(!location.hash&&new URLSearchParams(location.search).has('opportunity'))current.view='opportunities';if(!location.hash)set(current.view,{},true);if(new URLSearchParams(location.search).get('intent')==='apply'&&['#home','#application'].includes(location.hash)){current.view='application';const url=new URL(location.href);url.searchParams.delete('intent');history.replaceState(null,'',url.pathname+url.search+url.hash);}navigate(current.view,Object.fromEntries(current.params),true);},
+  portal.WorkforceNavigation={set,navigate,mount(next){context=next;el('portal-schedule-link').hidden=!next.actor.scheduleEnabled;el('portal-home-link').hidden=false;el('portal-application-link').hidden=next.actor.existingCaregiver||next.actor.applicationsEnabled===false;const current=read();if(!location.hash&&new URLSearchParams(location.search).has('opportunity'))current.view='opportunities';if(!location.hash)set(current.view,{},true);if(new URLSearchParams(location.search).get('intent')==='apply'&&['#home','#application'].includes(location.hash)){current.view='application';const url=new URL(location.href);url.searchParams.delete('intent');history.replaceState(null,'',url.pathname+url.search+url.hash);}navigate(current.view,Object.fromEntries(current.params),true);},
     step(label,push=false){if(!context||route!=='application')return;const current=read();const params=Object.fromEntries(current.params);params.section=label;delete params.form;set('application',params,!push);try{sessionStorage.setItem('primetime-step-'+context.actor.uid,label);}catch{};},
     resume(){try{return context?sessionStorage.getItem('primetime-step-'+context.actor.uid):null;}catch{return null;}},
-    form(kind){const params=Object.fromEntries(read().params);params.form=kind;set('application',params);document.body.classList.add('portal-form-focus');},
-    formClosed(){document.body.classList.remove('portal-form-focus');},
-    applicationOpened(){if(route!=='application')set('application');route='application';hide();el('caregiver-summary').hidden=false;for(const a of document.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');}
+    form(kind){const params=Object.fromEntries(read().params);params.form=kind;set('application',params);page.body.classList.add('portal-form-focus');},
+    formClosed(){page.body.classList.remove('portal-form-focus');},
+    applicationOpened(){if(route!=='application')set('application');route='application';hide();el('caregiver-summary').hidden=false;for(const a of page.querySelectorAll('[data-portal-route]'))a.setAttribute('aria-current',a.dataset.portalRoute===route?'page':'false');}
   };
-  for(const a of document.querySelectorAll('[data-portal-route]'))a.onclick=e=>{e.preventDefault();navigate(a.dataset.portalRoute);};
-  window.addEventListener('popstate',()=>{const current=read();navigate(current.view,Object.fromEntries(current.params),true);});
-  document.addEventListener('workforce-session-cleared',()=>{generation++;context=null;hide();for(const id of ['portal-home','portal-schedule','portal-profile','portal-documents'])el(id).replaceChildren();document.body.classList.remove('portal-form-focus');});
+  for(const a of page.querySelectorAll('[data-portal-route]'))a.onclick=e=>{e.preventDefault();navigate(a.dataset.portalRoute);};
+  portal.addEventListener('popstate',()=>{const current=read();navigate(current.view,Object.fromEntries(current.params),true);});
+  page.addEventListener('workforce-session-cleared',()=>{generation++;intent++;context=null;hide();for(const id of ['portal-home','portal-schedule','portal-profile','portal-documents'])el(id).replaceChildren();page.body.classList.remove('portal-form-focus');});
 })();

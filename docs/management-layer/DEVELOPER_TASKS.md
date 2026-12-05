@@ -1,5 +1,18 @@
 # PTHHS Management Layer — Developer Checklist
 
+- [x] December5 portal navigation save-context guard implemented locally:
+  latest intent owns both save-flush continuations, errors and destination;
+  sign-out stops the next flush. Failed current saves retain the current screen
+  and its pending reads. Eight baseline failures; all22focused cases pass on
+  editable/generated source; all875root/47files, original transfer budget and
+  assets/performance/audit/diff pass. Normal release receipts remain pending.
+  [Implementation and acceptance](../workforce/NAVIGATION_SAVE_CONTEXT_2026-12-05.md).
+- [ ] After permitted publication/module approval and normal URL-verifiable
+  authorized browser access, verify exact served navigation script and fictional
+  delayed saves/newer destinations, current/old errors, history and replacement
+  sessions. Already-issued saves may finish; source/role/clinical acceptance stays
+  separate. No real record save or communication is needed for this check.
+
 - [x] December4 UTC private PDF context guard merged in staged PR85: stale import,
   blob/page/render/image operations and callbacks stop before further work or
   output; obtained pages/tasks are cleaned and current errors stay visible.
