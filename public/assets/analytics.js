@@ -52,9 +52,17 @@
   gtag('config', site[0], {page_location: page.href, page_referrer: referrer, page_title: document.title,
     allow_google_signals: false, allow_ad_personalization_signals: false, cookie_flags: 'SameSite=Lax;Secure'});
   let tagRequested = false;
+  let lastInteraction = -Infinity;
+  const activityEvents = ['pointerdown', 'keydown', 'scroll'];
+  const recordInteraction = () => { lastInteraction = performance.now(); };
+  for (const type of activityEvents) {
+    document.addEventListener(type, recordInteraction, {capture: true, passive: true});
+  }
+
   function loadTag(priority) {
     if (tagRequested) return;
     tagRequested = true;
+    for (const type of activityEvents) document.removeEventListener(type, recordInteraction, true);
     const script = document.createElement('script');
     script.async = true;
     script.fetchPriority = priority;
@@ -62,16 +70,25 @@
     document.head.append(script);
   }
 
+  function loadAfterQuiet() {
+    if (tagRequested) return;
+    const wait = 750 - (performance.now() - lastInteraction);
+    if (wait > 0) window.setTimeout(atIdle, wait);
+    else loadTag('low');
+  }
+
+  function atIdle() {
+    if (tagRequested) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(loadAfterQuiet, {timeout: 2000});
+    } else {
+      loadAfterQuiet();
+    }
+  }
+
   function scheduleTag() {
-    // Give the page time to handle its first interactions before loading Google.
-    window.setTimeout(() => {
-      if (tagRequested) return;
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => loadTag('low'), {timeout: 2000});
-      } else {
-        loadTag('low');
-      }
-    }, 1500);
+    // Give visitors several seconds to read and act before loading Google.
+    window.setTimeout(atIdle, 4000);
   }
 
   if (document.readyState === 'complete') scheduleTag();

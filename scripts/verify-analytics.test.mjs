@@ -5,15 +5,16 @@ import fs from 'node:fs';
 const source=fs.readFileSync(new URL('../public/assets/analytics.js',import.meta.url),'utf8');
 function run(overrides={}){
  const listeners={},loadListeners={},scripts=[],requests=[],timers=[],idleCallbacks=[];
+ let now=0;
  const window={
    addEventListener:(name,fn)=>loadListeners[name]=fn,
    setTimeout:(fn,ms)=>timers.push({fn,ms}),
    requestIdleCallback:(fn,options)=>idleCallbacks.push({fn,options}),
    ...overrides.window,
  };
- const context={URL,Date,Element:class{},location:{hostname:'pthhs.net',origin:'https://pthhs.net',pathname:'/home-care-services',href:'https://pthhs.net/home-care-services?email=private@example.test#patient'},navigator:{},document:{title:'Public services',referrer:'https://search.example.test/?q=private@example.test',querySelector:q=>q.includes('canonical')?{href:'https://pthhs.net/home-care-services'}:null,createElement:()=>({}),head:{append:s=>scripts.push(s)},addEventListener:(name,fn)=>listeners[name]=fn},...overrides,window};
+ const context={URL,Date,Element:class{},performance:{now:()=>now},location:{hostname:'pthhs.net',origin:'https://pthhs.net',pathname:'/home-care-services',href:'https://pthhs.net/home-care-services?email=private@example.test#patient'},navigator:{},document:{title:'Public services',referrer:'https://search.example.test/?q=private@example.test',querySelector:q=>q.includes('canonical')?{href:'https://pthhs.net/home-care-services'}:null,createElement:()=>({}),head:{append:s=>scripts.push(s)},addEventListener:(name,fn)=>listeners[name]=fn,removeEventListener:(name,fn)=>{if(listeners[name]===fn)delete listeners[name];}},...overrides,window};
  context.fetch=(...args)=>{requests.push(args);return Promise.resolve({ok:true});};
- vm.runInNewContext(source,context);return{...context,scripts,listeners,loadListeners,requests,timers,idleCallbacks};
+ vm.runInNewContext(source,context);return{...context,scripts,listeners,loadListeners,requests,timers,idleCallbacks,advance:ms=>{now+=ms;}};
 }
 test('public tracking strips URL query, fragment and referrer search and disables advertising',()=>{
  const c=run();const commands=c.window.dataLayer.map(x=>Array.from(x));
@@ -27,7 +28,7 @@ test('the Google tag waits until page load and an idle callback, with a timer fa
   assert.equal(c.timers.length,0);
   c.loadListeners.load();
   assert.equal(c.scripts.length,0);
-  assert.equal(c.timers[0].ms,1500);
+  assert.equal(c.timers[0].ms,4000);
   c.timers[0].fn();
   assert.equal(c.scripts.length,0);
   assert.equal(c.idleCallbacks[0].options.timeout,2000);
@@ -38,6 +39,23 @@ test('the Google tag waits until page load and an idle callback, with a timer fa
   fallback.loadListeners.load();
   fallback.timers[0].fn();
   assert.equal(fallback.scripts.length,1);
+});
+
+test('recent activity keeps the tag queued until the page is quiet',()=>{
+  const c=run();
+  c.loadListeners.load();
+  c.timers.shift().fn();
+  c.listeners.scroll();
+  c.advance(250);
+  c.idleCallbacks.shift().fn();
+  assert.equal(c.scripts.length,0);
+  const retry=c.timers.shift();
+  assert.equal(retry.ms,500);
+  c.advance(500);
+  retry.fn();
+  c.idleCallbacks.shift().fn();
+  assert.equal(c.scripts.length,1);
+  assert.equal(c.listeners.scroll,undefined);
 });
 test('internal operations, unknown hosts, privacy signals and noindex pages never load a tag',()=>{
  for(const overrides of [{location:{hostname:'pthhs.net',pathname:'/primetime'}},{location:{hostname:'preview.web.app',pathname:'/'}},{navigator:{globalPrivacyControl:true}},{navigator:{doNotTrack:'1'}},{document:{querySelector:()=>({content:'noindex,nofollow'})}}]){const c=run(overrides);assert.equal(c.scripts.length,0);assert.equal(c.requests.length,0);}
