@@ -1028,7 +1028,7 @@ export async function operationalRead(client: Pick<HhaSoapClient, "call">, input
     // Single-attempt reads still need the trusted admission cursor. Keep the
     // transport's not-submitted classification for writes and unknown causes.
     if (error instanceof HhaNotSubmittedError && error.cause instanceof WorkflowError && error.cause.status === 429
-      && ["read_budget_exhausted_retry_next_minute", "vendor_backoff_active"].includes(error.cause.code)) throw error.cause;
+      && ["read_budget_exhausted_retry_next_minute", "background_read_budget_reserved", "vendor_backoff_active"].includes(error.cause.code)) throw error.cause;
     throw error;
   }
   // A present but blank/comment-only SOAP result is not evidence of an empty

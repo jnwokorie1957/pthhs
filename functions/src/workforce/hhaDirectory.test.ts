@@ -35,6 +35,25 @@ test("live name search excludes HHA caregivers marked inactive", async () => {
  s.state.status = "Inactive";
  assert.deepEqual((await s.directory.search("Hannah Hart")).items, []);
 });
+test("saved name search avoids vendor calls and excludes applicants and other offices",async()=>{
+ const s=setup();
+ const active={id:"101",office:"12",status:"Active",firstName:"Sample",lastName:"Caregiver",fetchedAt:new Date().toISOString(),email:"private@example.invalid",fields:{EmployeeType:"Employee"}};
+ const docs=[active,{...active,id:"102",fields:{EmployeeType:"Applicant"}},{...active,id:"103",office:"99"}].map(row=>({data:()=>row}));
+ const db={collection:()=>({where:(...scope:unknown[])=>{
+   assert.deepEqual(scope,["office","==","12"]);
+   return {select:(...fields:string[])=>{
+     assert.ok(fields.includes("fields.EmployeeType"));
+     assert.ok(!fields.includes("email"));
+     return {limit:()=>({get:async()=>({docs})})};
+   }};
+ }})} as unknown as Parameters<HhaDirectory["searchSaved"]>[0];
+ const result=await s.directory.searchSaved(db,"Sam");
+ assert.deepEqual(result.items.map(item=>item.hhaId),["101"]);
+ assert.doesNotMatch(JSON.stringify(result),/private@example/);
+ assert.equal(s.queries.length,0);
+ s.actor.grant.permissions=[];
+ await assert.rejects(s.directory.searchSaved(db,"Sam"),/workforce_forbidden/);
+});
 test("saved details require a current active profile in the assigned office", async () => {
  const s = setup();
  const row = {id:"101", office:"12", firstName:"Sample", lastName:"Caregiver", status:"Active",

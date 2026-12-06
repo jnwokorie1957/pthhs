@@ -28,7 +28,7 @@ import {getAuth} from "firebase-admin/auth";
 import {DocumentAccess, sensitiveDocumentPath, type DocumentAccessCheck, type DocumentPrincipal} from "./documentAccess.js";
 import {DocumentVerificationMail, GraphVerificationTransport} from "./verificationMail.js";
 import {DocumentSample} from "./documentSample.js";
-import {cachedHhaNames} from "./hhaCachedNames.js";
+import {nameQuery} from "./directory.js";
 import { randomUUID } from "node:crypto";
 import { onRequest } from "firebase-functions/v2/https";
 import { defineString } from "firebase-functions/params";
@@ -40,7 +40,7 @@ import {HhaDirectory} from "./hhaDirectory.js";
 import {HhaProfileSource} from "./hhaSource.js";
 import {HhaEnrollment} from "./hhaEnrollment.js";
 import {FirestoreWorkspaceRepository,OperationsWorkspace} from "../operations/workspace.js";
-import {operationalRead} from "../operations/reads.js";
+import {operationalRead,WorkflowError} from "../operations/reads.js";
 import {HhaSoapClient} from "../integrations/hhaexchange/client.js";
 import {hhaCredentials,hhaBaseUrl,getHhaCredentials} from "../integrations/hhaexchange/config.js";
 import { WorkforceError,requirePermission } from "./policy.js";
@@ -91,6 +91,17 @@ function hhaWorkspace(lane:"interactive"|"background"="interactive"){
   return new OperationsWorkspace(repository,(input,scope)=>{client??=new HhaSoapClient(hhaBaseUrl.value(),getHhaCredentials(),{beforeRequest:()=>repository.reserveRead(lane),defer:seconds=>repository.deferReads(seconds)});return operationalRead(client,input,scope);},hhaDataApproved.value()==="true");
 }
 function hhaDirectory(actorId:string){return new HhaDirectory(hhaWorkspace(),()=>new WorkforceStore().actor(actorId));}
+function rosterSyncError(error:unknown) {
+  if(error instanceof WorkforceError)return error;
+  if(error instanceof WorkflowError){
+    if(error.status===429)return new WorkforceError(429,"hha_roster_busy");
+    if(error.code==="office_policy_changed_restart")return new WorkforceError(409,"revision_conflict");
+    if(["read_not_owner_enabled","operational_data_release_not_approved"].includes(error.code)){
+      return new WorkforceError(503,"hha_roster_not_configured");
+    }
+  }
+  return new WorkforceError(503,"hha_roster_source_unavailable");
+}
 function matching(){return new OpportunityMatching({
  own:async uid=>(await hhaEnrollment()).owned(uid),
  profile:async(id,uid)=>(await hhaEnrollment()).inspect(await new WorkforceStore().actor(uid),id),
@@ -446,8 +457,13 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
     }
     if(path==="/staff/roster/sync"&&req.method==="POST"){
       if(!existingAccessEnabled)throw new WorkforceError(503,"existing_access_pending");await recentWorkforceIdentity(req);
-      if(!req.is("application/json")||req.rawBody.length>300||!req.body||Object.keys(req.body).some(key=>key!=="jobId")||req.body.jobId!==undefined&&typeof req.body.jobId!=="string")throw new WorkforceError(400,"invalid_request");
-      res.json(await(await hhaEnrollment("background")).sync(await store.actor(uid),req.body.jobId));return;
+      if(!req.is("application/json")||req.rawBody.length>300||!req.body||Array.isArray(req.body)||typeof req.body!=="object"||Object.keys(req.body).some(key=>key!=="jobId")||req.body.jobId!==undefined&&(typeof req.body.jobId!=="string"||!/^[a-zA-Z0-9_-]{1,128}$/.test(req.body.jobId)))throw new WorkforceError(400,"invalid_request");
+      const actor=await store.actor(uid);
+      requirePermission(actor,"staff.manage");
+      requirePermission(actor,"accounts.support");
+      try {res.json(await(await hhaEnrollment("background")).sync(actor,req.body.jobId));}
+      catch(error){throw rosterSyncError(error);}
+      return;
     }
     const staffHhaRecord=path.match(/^\/staff\/roster\/([1-9]\d{0,9})\/records\/([a-z-]{1,40})$/);
     if(staffHhaRecord){
@@ -496,12 +512,26 @@ export const workforceApi = process.env.PRIMETIME_API_ONLY_DEPLOY === "true" ? u
       const actor=await store.actor(uid),support=new AccountSupport();
       if(path.endsWith("/lookup")){
         if(Object.keys(req.body).some(k=>k!=="name"))throw new WorkforceError(400,"invalid_request");
-        const portal=await support.search(actor,req.body.name);
-        let roster:Awaited<ReturnType<HhaDirectory["search"]>>|null=null;
-        let hhaCached=false;try{roster=await hhaDirectory(uid).search(req.body.name);}catch{if(existingAccessEnabled){try{const settings=await hhaWorkspace().settings(),office=settings.settings.officeId;if(office&&["SearchCaregivers","GetCaregiverDemographics"].every(operation=>settings.settings.enabledReads.includes(operation))){requirePermission(await store.actor(uid),"accounts.support",office);const snapshot=await getFirestore().collection("workforceHhaProfiles").where("office","==",office).select("id","office","firstName","lastName","status","code","fetchedAt").limit(5001).get();const cached=cachedHhaNames(await store.actor(uid),office,req.body.name,snapshot.docs.map(doc=>doc.data()));if((await hhaWorkspace().settings()).settings.revision!==settings.settings.revision)throw new WorkforceError(409,"revision_conflict");roster=cached;hhaCached=true;}}catch{/* No source names are fabricated. */}}}
+        nameQuery(req.body.name);
+        requirePermission(actor,"accounts.support");
+        const directory=hhaDirectory(uid);
+        const [portal,live]=await Promise.allSettled([
+          support.search(actor,req.body.name),
+          existingAccessEnabled?directory.search(req.body.name):Promise.resolve(null),
+        ]);
+        let roster=live.status==="fulfilled"?live.value:null;
+        let hhaCached=false;
+        if(existingAccessEnabled&&!roster?.items.length){
+          try{
+            const saved=await directory.searchSaved(getFirestore(),req.body.name);
+            if(saved.items.length){roster={...saved,hasMore:saved.hasMore||!!roster?.hasMore};hhaCached=true;}
+          }catch{/* Keep any verified live results and report unavailability when both reads fail. */}
+        }
+        if(portal.status==="rejected"&&!roster)throw portal.reason;
         const current=await store.actor(uid);requirePermission(current,"accounts.support");
-        const items=[...(roster?.items||[]),...portal.items.map(item=>({...item,source:"portal"}))].filter(item=>current.grant.offices.includes(item.office));
-        res.json({items,hasMore:!!roster?.hasMore||portal.hasMore,hhaUnavailable:!roster||hhaCached,hhaCached});
+        const portalMatches=portal.status==="fulfilled"?portal.value:null;
+        const items=[...(roster?.items||[]),...(portalMatches?.items||[]).map(item=>({...item,source:"portal"}))].filter(item=>current.grant.offices.includes(item.office));
+        res.json({items,hasMore:!!roster?.hasMore||!!portalMatches?.hasMore,hhaUnavailable:!roster,hhaCached,portalUnavailable:!portalMatches});
       }
       else{if(Object.keys(req.body).length)throw new WorkforceError(400,"invalid_request");res.json(await support.reset(actor,path.split("/")[3]!));}return;
     }

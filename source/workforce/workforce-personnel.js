@@ -173,8 +173,11 @@
       moreCaregivers.hidden = !nextCaregiverPage;
       if (query) {
         accountMessage.textContent = response.hasMore ? 'Enter more letters to narrow your search.'
-          : response.items.length ? 'Select a caregiver to open their profile.' : 'No matching caregivers found.';
-        if(response.hhaUnavailable)accountMessage.textContent+=response.hhaCached?' Live HHA lookup is busy. Showing synchronized HHA names and portal matches.':' HHAeXchange is unavailable; portal matches only.';
+          : response.items.length ? 'Select a caregiver to open their profile.'
+          : response.hhaUnavailable||response.portalUnavailable ? 'Search results are incomplete.' : 'No matching caregivers found.';
+        if(response.hhaCached)accountMessage.textContent+=' HHAeXchange matches are from the synchronized office directory.';
+        else if(response.hhaUnavailable)accountMessage.textContent+=' HHAeXchange search is unavailable.';
+        if(response.portalUnavailable)accountMessage.textContent+=' PTHHS account search is temporarily unavailable.';
       } else {
         accountMessage.textContent = response.activeCount.toLocaleString() + ' recently verified active HHA profiles. Showing office caregivers in alphabetical order. '
           + (response.syncedAt ? 'Last sync: ' + date(response.syncedAt) + ' CT.' : 'First sync pending.')
@@ -199,7 +202,35 @@
   el('caregiver-account-search').onsubmit = event => { event.preventDefault(); if(event.currentTarget.reportValidity())return search(); };
   el('caregiver-account-name').oninput = event => { clearTimeout(searchTimer); accountSelection++; results.replaceChildren(); accountDetail.replaceChildren(); moreCaregivers.hidden=true; accountMessage.textContent=''; if(!event.isComposing)searchTimer=setTimeout(search,300); };
 
-  let importJob=null;el('hha-roster-sync').onclick=async()=>{const session=generation,button=el('hha-roster-sync'),message=el('hha-roster-sync-message');button.disabled=true;try{for(;;){const result=await workforceApi('/staff/roster/sync',importJob?{jobId:importJob}:{});if(session!==generation)return;importJob=result.jobId;message.textContent='Checked '+result.processed+' of '+result.total+' HHA caregiver records.';if(result.complete){importJob=null;break;}if(result.deferred){message.textContent+=' Sync paused. Select Sync again to resume.';break;}}}catch(error){if(session===generation)message.textContent=error.message;}finally{if(session===generation)button.disabled=false;}};
+  let importJob=null;
+  el('hha-roster-sync').onclick=async()=>{
+    const session=generation,button=el('hha-roster-sync'),message=el('hha-roster-sync-message');
+    button.disabled=true;
+    message.textContent='Checking the HHAeXchange office roster…';
+    try{
+      for(;;){
+        const result=await workforceApi('/staff/roster/sync',importJob?{jobId:importJob}:{});
+        if(session!==generation)return;
+        importJob=result.jobId;
+        message.textContent='Checked '+result.processed+' of '+result.total+' HHA caregiver records.';
+        if(result.complete){importJob=null;message.textContent+=' Sync complete.';break;}
+        if(result.deferred){
+          message.textContent+=result.busy
+            ? ' HHAeXchange is busy. Wait a minute, then select Sync to resume.'
+            : ' The sync paused at the last completed record. Select Sync to resume.';
+          break;
+        }
+      }
+    }catch(error){
+      if(session!==generation)return;
+      if(error.code==='import_not_found')importJob=null;
+      message.textContent=error.message;
+    }finally{if(session===generation)button.disabled=false;}
+  };
+  document.addEventListener('workforce-session-cleared',()=>{
+    importJob=null;
+    el('hha-roster-sync').disabled=false;
+  });
 
   document.addEventListener('workforce-session-cleared', () => { el('hha-roster-sync').hidden=true;el('hha-roster-sync-message').textContent='';clearTimeout(searchTimer); generation++; applicationRead++; applicationSelection++; accountSelection++; actor = null; applicationData = null; release(); panel.hidden = true; support.hidden = true; list.replaceChildren(); detail.replaceChildren(); accountDetail.replaceChildren(); results.replaceChildren(); status.textContent = ''; accountMessage.textContent = ''; el('caregiver-account-name').value = ''; el('personnel-filter').value = ''; el('personnel-coverage').textContent = ''; });
   document.addEventListener('workforce-session', event => { el('hha-roster-sync').hidden=!(event.detail.grant.role==='owner'&&event.detail.grant.permissions.includes('staff.manage')&&event.detail.grant.permissions.includes('accounts.support'));generation++; actor = event.detail; panel.hidden = !can('applications.review'); support.hidden = !can('accounts.support'); refreshApplications();

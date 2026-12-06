@@ -231,7 +231,10 @@ export class OperationsWorkspace {
       await this.observeRead(input, settings, undefined, error);
       // Local admission already enforces its minute boundary. Do not turn that
       // refusal into a persisted vendor hold; retain every actual vendor delay.
-      if (error instanceof WorkflowError && error.retryAfterSeconds && error.code !== "read_budget_exhausted_retry_next_minute") await this.repository.deferReads(error.retryAfterSeconds);
+      if (error instanceof WorkflowError && error.retryAfterSeconds &&
+        !["read_budget_exhausted_retry_next_minute","background_read_budget_reserved"].includes(error.code)) {
+        await this.repository.deferReads(error.retryAfterSeconds);
+      }
       throw error;
     }
   }

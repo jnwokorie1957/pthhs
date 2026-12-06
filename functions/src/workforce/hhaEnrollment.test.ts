@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {HhaEnrollment} from "./hhaEnrollment.js";
 import type {HhaProfile} from "./hhaSource.js";
 import type {Actor} from "./policy.js";
+import {WorkflowError} from "../operations/reads.js";
 function setup(){
  const records=new Map<string,Record<string,unknown>>(),users=new Map<string,Record<string,unknown>>(),emails:string[]=[],created:Record<string,unknown>[]=[];
  const actor:Actor={uid:"owner",grant:{active:true,role:"owner",offices:["12"],permissions:["accounts.support","documents.review","staff.manage"]}};
@@ -14,7 +15,7 @@ function setup(){
  let onDownload=()=>{};const source={profile:async(id:string)=>{const value=profiles.get(id);if(!value)throw Error('missing');return structuredClone(value);},discover:async()=>({ids:[...profiles.keys()],revision:1}),documents:async()=>({items:[{id:"501",name:"Demo.pdf",attachmentAvailable:true,category:"Identification",createdAt:null,size:"4"}],truncated:false,source:"hhaexchange",fetchedAt:"2026-11-06"}),download:async()=>{onDownload();return {bytes:Buffer.from('demo'),filename:"Demo.pdf"};}};
  const auth={getUser:async(uid:string)=>{const user=users.get(uid);if(!user)throw {code:"auth/user-not-found"};return user;},getUserByEmail:async(email:string)=>{const user=[...users.values()].find(user=>user.email===email);if(!user)throw {code:"auth/user-not-found"};return user;},createUser:async(input:Record<string,unknown>)=>{created.push(input);const user={...input,uid:"legacy-user",disabled:false};users.set("legacy-user",user);return user;}};
  const service=new HhaEnrollment(()=>source,"12",async email=>{emails.push(email);},db as unknown as ConstructorParameters<typeof HhaEnrollment>[3],auth as unknown as ConstructorParameters<typeof HhaEnrollment>[4]);
- return {service,records,users,emails,created,actor,profiles,onDownload:(fn:()=>void)=>onDownload=fn};
+ return {service,records,users,emails,created,actor,profiles,source,onDownload:(fn:()=>void)=>onDownload=fn};
 }
 test("prepared HHA email recovery provisions no password, returns no identity and never marks email verified",async()=>{
  const s=setup();await s.service.stage(s.actor,"101");const unknown=await s.service.requestAccess("missing@example.invalid","network");const known=await s.service.requestAccess("LEGACY@example.invalid","network");assert.deepEqual(known,unknown);assert.deepEqual(known,{requested:true});assert.deepEqual(s.emails,["legacy@example.invalid"]);assert.equal(s.created[0]!.emailVerified,false);assert.ok(!("password"in s.created[0]!));assert.ok(!s.records.has("workforceHhaLinks/legacy-user"));
@@ -46,6 +47,22 @@ test("identity is rechecked after a file read and recovery quotas apply to unkno
 test("owner roster import stages source profiles without creating credentials or sending messages",async()=>{
  const s=setup();const job=await s.service.sync(s.actor);assert.equal(job.complete,true);assert.equal(job.processed,1);assert.ok(s.records.has("workforceHhaProfiles/101"));assert.equal(s.created.length,0);assert.equal(s.emails.length,0);
  s.records.set("workforceStaff/owner",{...s.actor.grant,permissions:["accounts.support"]});await assert.rejects(s.service.sync(s.actor),/workforce_forbidden/);
+});
+test("manual sync preserves its checkpoint when the background read budget fills",async()=>{
+ const s=setup(),read=s.source.profile;
+ let blocked=true;
+ s.source.profile=async id=>{
+   if(blocked)throw new WorkflowError("background_read_budget_reserved",429,30);
+   return read(id);
+ };
+ const paused=await s.service.sync(s.actor);
+ assert.deepEqual([paused.processed,paused.complete,paused.deferred,paused.busy],[0,false,true,true]);
+ blocked=false;
+ const resumed=await s.service.sync(s.actor,paused.jobId);
+ assert.equal(resumed.jobId,paused.jobId);
+ assert.equal(resumed.complete,true);
+ assert.ok(s.records.has("workforceHhaProfiles/101"));
+ assert.equal(s.emails.length,0);
 });
 
 test("partial initial roster cannot provision or link a seemingly unique source email",async()=>{const s=setup();s.records.delete("workforceHhaRosterReady/12");await s.service.stage(s.actor,"101");await s.service.requestAccess("legacy@example.invalid","network");assert.equal(s.created.length,0);assert.equal(s.emails.length,0);s.users.set("first",{uid:"first",email:"legacy@example.invalid",emailVerified:true,disabled:false});assert.equal(await s.service.link("first"),null);});

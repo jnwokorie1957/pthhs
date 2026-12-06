@@ -13,7 +13,7 @@ function deniedClient(failure: Error, context: TestContext) {
 }
 
 test("audited operational reads preserve known retry cursors even for single-attempt methods", async context => {
-  for (const operation of ["GetVisitInfoV3", "GetPatientDemographics", "GetVisitBillInfoV2", "GetVisitBillInfo"] as const) for (const code of ["read_budget_exhausted_retry_next_minute", "vendor_backoff_active"]) {
+  for (const operation of ["GetVisitInfoV3", "GetPatientDemographics", "GetVisitBillInfoV2", "GetVisitBillInfo"] as const) for (const code of ["read_budget_exhausted_retry_next_minute", "background_read_budget_reserved", "vendor_backoff_active"]) {
     const denied = deniedClient(new WorkflowError(code, 429, 17), context);
     await assert.rejects(operationalRead(denied.client, { operation, id: "14" }), error => error instanceof WorkflowError && error.code === code && error.status === 429 && error.retryAfterSeconds === 17);
     assert.deepEqual(denied.counts(), { admissions: 1, dispatches: 0 });
